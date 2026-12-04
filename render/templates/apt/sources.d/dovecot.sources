@@ -1,0 +1,5 @@
+Types: deb
+URIs: https://repo.dovecot.org/ce-2.4.5/ubuntu/noble
+Suites: noble
+Components: main
+Signed-By: /etc/apt/keyrings/dovecot.asc

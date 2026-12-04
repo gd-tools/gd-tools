@@ -1,0 +1,56 @@
+{{ define "content" }}
+
+<p>
+  {{ .Language.Text "Sie kennen das aktuelle Passwort und möchten ein neues Passwort setzen." "You know your current password and want to set a new one." }}
+</p>
+
+<p>
+  {{ .Language.Text "Verwenden Sie für unterschiedliche Dienste und Konten jeweils ein eigenes Passwort. So bleibt ein kompromittiertes Passwort auf einen einzelnen Zugang beschränkt." "Use a unique password for each service and account. This limits a compromised password to one account." }}
+</p>
+
+<form method="post" action="/password/change">
+
+  <label>
+    {{ .Language.Text "Aktuelles Passwort" "Current password" }}
+
+    <input
+      type="password"
+      name="current_password"
+      autocomplete="current-password"
+      autofocus
+      required>
+  </label>
+
+  <label>
+    {{ .Language.Text "Neues Passwort" "New password" }}
+
+    <input
+      type="password"
+      name="new_password"
+      autocomplete="new-password"
+      minlength="8"
+      required>
+  </label>
+
+  <label>
+    {{ .Language.Text "Neues Passwort wiederholen" "Confirm new password" }}
+
+    <input
+      type="password"
+      name="confirm_password"
+      autocomplete="new-password"
+      minlength="8"
+      required>
+  </label>
+
+  <button type="submit">
+    {{ .Language.Text "Passwort ändern" "Change password" }}
+  </button>
+
+</form>
+
+<p>
+  <a href="/">{{ .Language.Text "Zurück zur Startseite ohne zu speichern" "Return home without saving" }}</a>
+</p>
+
+{{ end }}

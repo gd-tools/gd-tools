@@ -1,0 +1,75 @@
+{{ define "base" }}
+
+<!doctype html>
+<html lang="{{ .Language }}">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>{{ .Title }}</title>
+
+  {{ if .HasFavicon }}<link rel="icon" type="image/png" href="/favicon.png">{{ end }}
+
+  <link rel="stylesheet" href="/static/pico.css">
+  <link rel="stylesheet" href="/static/gd.css">
+</head>
+
+<body>
+
+<header class="container">
+  <nav>
+    <ul>
+      <li>
+        <strong class="banner">
+          <img src="/logo.png" alt="" class="logo">
+          {{ .DisplayName }}
+        </strong>
+      </li>
+    </ul>
+
+    <ul>
+      <li><a href="/">{{ .Language.Text "Startseite" "Home" }}</a></li>
+      <li><a href="{{ .ImprintURL }}" target="_blank" rel="noopener">{{ .Language.Text "Impressum" "Legal notice" }}</a></li>
+      <li><a href="{{ .PrivacyURL }}" target="_blank" rel="noopener">{{ .Language.Text "Datenschutz" "Privacy" }}</a></li>
+{{ if .Session.Authorized }}
+      <li><a href="/logout">Logout</a></li>
+{{ else }}
+      <li><a href="/login">Login</a></li>
+{{ end }}
+    </ul>
+  </nav>
+</header>
+
+<hr>
+
+<main id="top" class="container">
+
+  <h1>{{ .Title }}</h1>
+
+{{ if .Session.Authorized }}
+  <article class="session-info">
+    {{ .Language.Text "Sie sind angemeldet als" "You are signed in as" }} <b>{{ .Session.Email }}</b>
+  </article>
+{{ end }}
+
+{{ if .Message }}
+  <article class="message {{ .Message.Type }}">
+    {{ .Message.Localize .Language }}
+  </article>
+{{ end }}
+
+  {{ template "content" . }}
+
+</main>
+
+<footer class="container">
+  <hr>
+
+  gd-tools{{ if .Version }} {{ .Version }}{{ end }}
+</footer>
+
+</body>
+</html>
+
+{{ end }}

@@ -1,0 +1,41 @@
+package deploy
+
+import (
+	"context"
+
+	"github.com/spf13/cobra"
+)
+
+const deploySystemDescribe = `Deploy the common infrastructure on the current server.
+
+The command runs through the Borg backup step, then applies service reloads
+and firewall rules.`
+
+func DeploySystemCmd(dctx *DeployContext) *cobra.Command {
+	return &cobra.Command{
+		Use:   "system",
+		Short: "Deploy system infrastructure upto backup",
+		Long:  deploySystemDescribe,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return deploySystemRun(cmd.Context(), dctx, true)
+		},
+		ValidArgsFunction: cobra.NoFileCompletions,
+	}
+}
+
+func deploySystemRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+	if err := deployBackupRun(ctx, dctx, false); err != nil {
+		return err
+	}
+
+	if finish {
+		if err := restartServices(ctx, dctx); err != nil {
+			return err
+		}
+		if err := updateFirewall(ctx, dctx); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

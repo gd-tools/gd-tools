@@ -1,0 +1,6 @@
+#!/bin/bash
+#
+# BorgBackup info
+#
+
+borg info {{ .Layout.BackupPath }}

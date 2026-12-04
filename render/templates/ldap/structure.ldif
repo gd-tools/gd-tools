@@ -1,0 +1,9 @@
+# Created by gd-tools - do not edit.
+
+dn: ou=users,{{ .BaseDN }}
+objectClass: organizationalUnit
+ou: users
+
+dn: ou=groups,{{ .BaseDN }}
+objectClass: organizationalUnit
+ou: groups

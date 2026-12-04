@@ -1,0 +1,125 @@
+{{ define "content" }}
+
+<article>
+  <strong>{{ .Language.Text "Hinweis" "Note" }}</strong>
+
+  <p>
+    {{ .Language.Text "Empfänger sehen bei Ihren E-Mails sowohl Ihren Namen als auch Ihre E-Mail-Adresse. Den angezeigten Namen können Sie hier selbst ändern. Die E-Mail-Adresse wird durch den Administrator verwaltet." "Recipients see both your name and your email address. You can change your display name here. Your administrator manages your email address." }}
+  </p>
+</article>
+
+<form method="post" action="/account/profile">
+  <input type="hidden" name="action" value="profile">
+
+  <label>
+    Name
+
+    <input
+      type="text"
+      name="real_name"
+      autocapitalize="none"
+      spellcheck="false"
+      value="{{ .Profile.RealName }}"
+      maxlength="100"
+      autofocus
+      required>
+  </label>
+
+  <button role="button" type="submit">
+    {{ .Language.Text "Name speichern" "Save name" }}
+  </button>
+</form>
+
+<h2>{{ .Language.Text "Kontodaten" "Account details" }}</h2>
+
+<table>
+  <tr>
+    <td>{{ .Language.Text "E-Mail-Adresse" "Email address" }}</td>
+    <td>{{ .Email }}</td>
+  </tr>
+
+  <tr>
+    <td>{{ .Language.Text "Wiederherstellungsadresse" "Recovery address" }}</td>
+    <td>{{ .Recovery }}</td>
+  </tr>
+</table>
+
+<h2>{{ .Language.Text "Aliase" "Aliases" }}</h2>
+
+{{ if .Aliases }}
+<ul>
+  {{ range .AliasList }}
+  <li>{{ . }}</li>
+  {{ end }}
+</ul>
+{{ else }}
+<p>{{ .Language.Text "Es sind keine Aliase eingerichtet." "No aliases are configured." }}</p>
+{{ end }}
+
+<article>
+  <strong>{{ .Language.Text "Hinweis" "Note" }}</strong>
+
+  <p>
+    {{ .Language.Text "Änderungen an E-Mail-Adresse, Wiederherstellungsadresse und Aliasen müssen durch einen Administrator erfolgen." "Contact your administrator to change your email address, recovery address, or aliases." }}
+  </p>
+</article>
+
+<h2>{{ .Language.Text "Weiterleitungen" "Forwarding" }}</h2>
+
+<p>
+  {{ .Language.Text "Hier können Sie E-Mails dieses Kontos an weitere Empfänger weiterleiten lassen." "You can forward this account’s email to additional recipients." }}
+</p>
+
+<h3>{{ .Language.Text "Aktuelle Weiterleitungen" "Current forwarding addresses" }}</h3>
+
+{{ if .Profile.Forwards }}
+<table class="striped">
+  <thead>
+    <tr>
+      <th scope="col">{{ .Language.Text "E-Mail-Adresse" "Email address" }}</th>
+      <th scope="col">{{ .Language.Text "Aktion" "Action" }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ range .Profile.ForwardList }}
+    <tr>
+      <td>{{ .Target }}</td>
+      <td><a href="/account/profile/delete/{{ .CRC32 }}">{{ $.Language.Text "Löschen" "Remove" }}</a></td>
+    </tr>
+  {{ end }}
+  </tbody>
+</table>
+{{ else }}
+<p>
+  {{ .Language.Text "Im Moment sind keine Weiterleitungen eingerichtet." "No forwarding addresses are currently configured." }}
+</p>
+{{ end }}
+
+<h3>{{ .Language.Text "Neue Weiterleitung" "New forwarding rule" }}</h3>
+
+<form method="post" action="/account/profile">
+  <input type="hidden" name="action" value="forward-add">
+
+  <label for="target">
+    {{ .Language.Text "Neue Weiterleitungsadresse" "New forwarding address" }}
+  </label>
+
+  <input id="target" name="target" type="email" maxlength="320" required>
+
+  <label class="bottom-margin">
+    <input type="checkbox" name="keep_messages" value="on" {{ if .Profile.KeepMessages }}checked{{ end }}>
+    {{ .Language.Text "Weitergeleitete E-Mails zusätzlich im Postfach speichern (gilt für alle Weiterleitungen)" "Keep forwarded messages in the mailbox as well (applies to all forwarding rules)" }}
+  </label>
+
+  <button type="submit">
+    {{ .Language.Text "Weiterleitung hinzufügen" "Add forwarding address" }}
+  </button>
+</form>
+
+<hr>
+
+<p>
+  <a href="/">{{ .Language.Text "Eingabe beenden und zurück zur Startseite" "Finish and return home" }}</a>
+</p>
+
+{{ end }}

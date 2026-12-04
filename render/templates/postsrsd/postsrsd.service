@@ -1,0 +1,13 @@
+[Unit]
+Description=Sender Rewriting Scheme daemon for Postfix
+Before=postfix.service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/postsrsd -C {{ .Organization.Layout.VmailPath "postsrsd.conf" }} -c {{ .Organization.Layout.VarPath "lib" "postsrsd" "chroot" }}
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

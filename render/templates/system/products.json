@@ -1,0 +1,92 @@
+[
+  {
+    "name": "postsrsd",
+    "source_url": "https://github.com/roehling/postsrsd/releases",
+    "default": "2.4.0",
+    "versions": [
+      {
+        "number": "2.4.0",
+        "download": {
+          "download_url": "https://github.com/roehling/postsrsd/releases/download/2.4.0/postsrsd-x86_64-musl.tar.gz",
+          "sha256": "9b625e3a72fadebe9e080306df776638af6f42a23adfd619b373f41632cbaa36",
+          "directory": "postsrsd-2.4.0"
+        }
+      }
+    ]
+  },
+  {
+    "name": "grav",
+    "source_url": "https://hub.docker.com/r/getgrav/grav",
+    "default": "php8.3",
+    "versions": [
+      {
+        "number": "php8.3",
+        "download": {
+          "download_url": "DOCKER",
+          "sha256": "",
+          "directory": ""
+        }
+      }
+    ]
+  },
+  {
+    "name": "nextcloud",
+    "source_url": "https://hub.docker.com/_/nextcloud",
+    "default": "35-apache",
+    "versions": [
+      {
+        "number": "35-apache",
+        "download": {
+          "download_url": "DOCKER",
+          "sha256": "",
+          "directory": ""
+        }
+      }
+    ]
+  },
+  {
+    "name": "owncloud",
+    "source_url": "https://hub.docker.com/r/owncloud/ocis",
+    "default": "8.2",
+    "versions": [
+      {
+        "number": "8.2",
+        "download": {
+          "download_url": "DOCKER",
+          "sha256": "",
+          "directory": ""
+        }
+      }
+    ]
+  },
+  {
+    "name": "wordpress",
+    "source_url": "https://hub.docker.com/_/wordpress",
+    "default": "7",
+    "versions": [
+      {
+        "number": "7",
+        "download": {
+          "download_url": "DOCKER",
+          "sha256": "",
+          "directory": ""
+        }
+      }
+    ]
+  },
+  {
+    "name": "yellow",
+    "source_url": "https://hub.docker.com/r/ex201/yellow",
+    "default": "latest",
+    "versions": [
+      {
+        "number": "latest",
+        "download": {
+          "download_url": "DOCKER",
+          "sha256": "",
+          "directory": ""
+        }
+      }
+    ]
+  }
+]

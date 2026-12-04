@@ -1,0 +1,8 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{{ .FQDN }} {
+	reverse_proxy 127.0.0.1:{{ .AppsPort }}
+}

@@ -1,0 +1,46 @@
+{{ define "content" }}
+
+<p>
+  {{ .Language.Text "Bitte geben Sie Ihre Email-Adresse und Ihr Passwort ein." "Enter your email address and password." }}
+</p>
+
+<form method="post" action="/login">
+
+  <input type="hidden" name="next" value="{{ .Next }}">
+
+  <label>
+    {{ .Language.Text "Email-Adresse" "Email address" }}
+
+    <input
+      type="email"
+      name="email"
+      autocomplete="username"
+      autocapitalize="none"
+      spellcheck="false"
+      autofocus
+      required>
+  </label>
+
+  <label>
+    {{ .Language.Text "Passwort" "Password" }}
+
+    <input
+      type="password"
+      name="password"
+      autocomplete="current-password"
+      required>
+  </label>
+
+  <button type="submit">
+    {{ .Language.Text "Anmelden" "Sign in" }}
+  </button>
+
+</form>
+
+<p>
+  <a href="/password/reset">
+    {{ .Language.Text "Passwort vergessen?" "Forgot your password?" }}
+  </a>
+</p>
+
+{{ end }}

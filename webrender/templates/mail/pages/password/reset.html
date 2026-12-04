@@ -1,0 +1,40 @@
+{{ define "content" }}
+
+<p>
+  {{ .Language.Text "Sie kennen Ihr Passwort nicht mehr oder haben Ihr E-Mail-Konto bisher noch nicht eingerichtet." "Use this form if you forgot your password or have not yet set up your email account." }}
+</p>
+
+<p>
+  {{ .Language.Text "Wir senden einen Link zur Vergabe eines neuen Passworts an Ihre Wiederherstellungsadresse. Dieser Link ist 60 Minuten lang gültig. Sie können nach Ablauf erneut einen Link anfordern." "We will send a link to set a new password to your recovery address. The link is valid for 60 minutes. You can request another link after it expires." }}
+</p>
+
+<p>
+  {{ .Language.Text "Falls keine Nachricht eintrifft, prüfen Sie bitte auch Ihren Spam-Ordner." "If no message arrives, check your spam folder." }}
+</p>
+
+<form method="post" action="/password/reset">
+
+  <label>
+    {{ .Language.Text "E-Mail-Adresse des Kontos" "Account email address" }}
+
+    <input
+      type="email"
+      name="email"
+      autocomplete="username"
+      autocapitalize="none"
+      spellcheck="false"
+      autofocus
+      required>
+  </label>
+
+  <button type="submit">
+    {{ .Language.Text "Reset-Link anfordern" "Request a reset link" }}
+  </button>
+
+</form>
+
+<p>
+  <a href="/">{{ .Language.Text "Zurück zur Startseite ohne Anforderung" "Return home without requesting a link" }}</a>
+</p>
+
+{{ end }}

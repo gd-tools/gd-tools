@@ -1,0 +1,83 @@
+#!/bin/bash
+#
+# BorgBackup exec (called from cron)
+#
+
+set -euo pipefail
+
+export LANG=C
+
+BORG_REPO="{{ .Layout.BackupPath }}"
+DATA_DIR="{{ .Layout.DataPath }}"
+BACKUP_DIR="{{ .Layout.BackupPath }}"
+HOOK_DIR="{{ .Layout.HooksPath }}"
+
+LOG_DIR="/var/log/borg"
+LOCK_FILE="/run/gd-tools/backup.lock"
+
+mkdir -p "$LOG_DIR"
+
+exec >"$LOG_DIR/backup.log.$(date +%A)" 2>&1
+
+exec 9>"$LOCK_FILE"
+flock -n 9 || {
+    echo "Backup already running: $(date)"
+    exit 0
+}
+
+echo "Backup started: $(date)"
+echo "Repository: $BORG_REPO"
+echo "Data dir:    $DATA_DIR"
+echo "Backup dir:  $BACKUP_DIR"
+echo "Hook dir:    $HOOK_DIR"
+
+# Check repository
+if ! borg list "$BORG_REPO" >/dev/null 2>&1; then
+    echo "Borg repository not initialized - trying to create one..."
+    borg init --encryption=none "$BORG_REPO"
+fi
+
+# Run pre-hooks
+if [[ -d "$HOOK_DIR" ]]; then
+    for hook in "$HOOK_DIR"/backup-pre-*; do
+        [[ -e "$hook" ]] || continue
+        [[ -x "$hook" ]] || continue
+
+        echo "Running pre-hook: $hook"
+        "$hook"
+    done
+fi
+
+# Create backup archive
+borg create -v --stats \
+    "$BORG_REPO::backup-$(date +%Y-%m-%d_%H-%M)" \
+    "$DATA_DIR" \
+    --exclude "$BACKUP_DIR" \
+    --exclude "$BORG_REPO" \
+    --exclude "*/cache/*" \
+    --exclude "*/tmp/*" \
+    --exclude "*/sessions/*" \
+    --exclude "*/lost+found"
+
+# Prune old archives
+borg prune -v --stats \
+    --keep-daily "{{ .BackupDays }}" \
+    --keep-weekly "{{ .BackupWeeks }}" \
+    --keep-monthly "{{ .BackupMonths }}" \
+    --glob-archives "backup-*" \
+    "$BORG_REPO"
+
+# Run post-hooks
+if [[ -d "$HOOK_DIR" ]]; then
+    for hook in "$HOOK_DIR"/backup-post-*; do
+        [[ -e "$hook" ]] || continue
+        [[ -x "$hook" ]] || continue
+
+        echo "Running post-hook: $hook"
+        if ! "$hook"; then
+            echo "Post-hook failed: $hook"
+        fi
+    done
+fi
+
+echo "Backup finished: $(date)"

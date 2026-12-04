@@ -1,0 +1,13 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{{ if .IsWWW }}
+{{ .FQDN }} {
+    redir https://{{ .LinkName }}{uri} permanent
+}
+{{ end }}
+{{ .LinkName }} {
+    redir {{ printf "%q" .Target }} {{ if .Temp }}temporary{{ else }}permanent{{ end }}
+}

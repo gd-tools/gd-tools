@@ -1,0 +1,9 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{{ range $index, $fqdn := .DiscoveryFQDNs }}{{ if $index }}, {{ end }}{{ $fqdn }}{{ end }} {
+	root * {{ .DiscoveryPath }}
+	file_server
+}

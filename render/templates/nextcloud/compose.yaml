@@ -1,0 +1,95 @@
+# Created by gd-tools - do not edit.
+
+name: {{ .Short }}
+
+services:
+  db:
+    image: mariadb:12.3
+    pull_policy: missing
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 30
+    command:
+      - --transaction-isolation=READ-COMMITTED
+      - --innodb-log-file-size=256M
+    environment:
+      MARIADB_ROOT_PASSWORD: {{ .ComposeDBPassword }}
+      MARIADB_DATABASE: nextcloud
+      MARIADB_USER: nextcloud
+      MARIADB_PASSWORD: {{ .ComposeDBPassword }}
+    volumes:
+      - {{ .Layout.DataPath .FQDN "db" }}:/var/lib/mysql
+
+  redis:
+    image: redis:8-alpine
+    pull_policy: missing
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(redis-cli ping)\" = PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    image: nextcloud:{{ .Version }}
+    pull_policy: missing
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:{{ .Port }}:80"
+    extra_hosts:
+      - "host.docker.internal:{{ .Server.DockerGateway .Port }}"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      TZ: "{{ .Organization.Timezone }}"
+      MYSQL_HOST: db
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: {{ .ComposeDBPassword }}
+      REDIS_HOST: redis
+      GD_TOOLS_ADMIN_USER: "{{ .Admin }}"
+      GD_TOOLS_ADMIN_PASSWORD: {{ .ComposeAdminPassword }}
+      NEXTCLOUD_TRUSTED_DOMAINS: "{{ .FQDN }}"
+      OVERWRITEPROTOCOL: https
+      OVERWRITEHOST: "{{ .FQDN }}"
+    volumes:
+      - {{ .Layout.DataPath .FQDN "html" }}:/var/www/html
+      - {{ .Layout.DataPath .FQDN "install.php" }}:/etc/gd-tools/install.php:ro
+      - {{ .Layout.DataPath .FQDN "occ.php" }}:/etc/gd-tools/occ.php:ro
+      - {{ .Layout.DataPath .FQDN "ready.php" }}:/etc/gd-tools/ready.php:ro
+    healthcheck:
+      test: ["CMD", "php", "/etc/gd-tools/ready.php", "127.0.0.1", "bootstrap"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 30
+
+  cron:
+    image: nextcloud:{{ .Version }}
+    pull_policy: missing
+    restart: unless-stopped
+    entrypoint: ["busybox", "crond", "-f", "-L", "/dev/stdout", "-c", "/etc/gd-tools/cron"]
+    command: []
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      TZ: "{{ .Organization.Timezone }}"
+    volumes:
+      - {{ .Layout.DataPath .FQDN "html" }}:/var/www/html
+      - {{ .Layout.DataPath .FQDN "ready.php" }}:/etc/gd-tools/ready.php:ro
+      - {{ .Layout.DataPath .FQDN "www-data" }}:/etc/gd-tools/cron/www-data:ro
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: {{ .Server.DockerSubnet .Port }}
+          gateway: {{ .Server.DockerGateway .Port }}

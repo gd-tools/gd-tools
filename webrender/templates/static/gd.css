@@ -1,0 +1,44 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.logo {
+  max-width: 5rem;
+  max-height: 5rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.message {
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  border-radius: 0.4rem;
+}
+
+.success {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.failure {
+  background: #fce8e6;
+  color: #a50e0e;
+}
+
+.info {
+  background: #e8f0fe;
+  color: #174ea6;
+}
+
+.bottom-margin {
+  margin-bottom: 1.5rem;
+}
+
+footer {
+  margin-top: 3rem;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}

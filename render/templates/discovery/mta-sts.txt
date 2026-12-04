@@ -1,0 +1,6 @@
+version: STSv1
+mode: testing
+{{- range .GetMXs }}
+mx: {{ .Value }}
+{{- end }}
+max_age: 86400

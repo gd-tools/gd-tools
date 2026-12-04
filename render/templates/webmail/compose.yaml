@@ -1,0 +1,29 @@
+# Created by gd-tools - do not edit.
+#
+# Based on the official Roundcube Docker image:
+# https://hub.docker.com/r/roundcube/roundcubemail/
+# https://github.com/roundcube/roundcubemail-docker
+
+name: {{ .Webmail.Short }}
+
+services:
+  roundcube:
+    image: roundcube/roundcubemail:1.7.x-apache
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:{{ .Webmail.Port }}:80"
+
+    environment:
+      ROUNDCUBEMAIL_DB_TYPE: sqlite
+      ROUNDCUBEMAIL_DEFAULT_HOST: "ssl://{{ .Organization.MailFQDN }}"
+      ROUNDCUBEMAIL_DEFAULT_PORT: "993"
+      ROUNDCUBEMAIL_SMTP_SERVER: "tls://{{ .Organization.MailFQDN }}"
+      ROUNDCUBEMAIL_SMTP_PORT: "587"
+      ROUNDCUBEMAIL_PLUGINS: managesieve,archive,zipdownload
+      ROUNDCUBEMAIL_SKIN: elastic
+
+    volumes:
+      - {{ .WebmailPath "data" }}:/var/roundcube/db
+      - {{ .WebmailPath "logo.png" }}:/var/www/html/logo.png:ro
+      - {{ .WebmailPath "branding.php" }}:/var/roundcube/config/branding.php:ro

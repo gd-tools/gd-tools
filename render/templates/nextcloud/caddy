@@ -1,0 +1,29 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{{ .FQDN }} {
+    header Strict-Transport-Security "max-age=15552000"
+
+    redir /.well-known/caldav {{ .SlashSubDir }}/remote.php/dav/ 301
+    redir /.well-known/carddav {{ .SlashSubDir }}/remote.php/dav/ 301
+
+    redir /.well-known/webfinger {{ .SlashSubDir }}/index.php/.well-known/webfinger 301
+    redir /.well-known/nodeinfo {{ .SlashSubDir }}/index.php/.well-known/nodeinfo 301
+
+    redir /.well-known/host-meta {{ .SlashSubDir }}/public.php?service=host-meta 301
+    redir /.well-known/host-meta.json {{ .SlashSubDir }}/public.php?service=host-meta-json 301
+
+{{- if .SlashSubDir }}
+
+    redir {{ .SlashSubDir }} {{ .SlashSubDir }}/ 308
+
+    handle_path {{ .SlashSubDir }}/* {
+        reverse_proxy 127.0.0.1:{{ .Port }}
+    }
+{{- else }}
+
+    reverse_proxy 127.0.0.1:{{ .Port }}
+{{- end }}
+}

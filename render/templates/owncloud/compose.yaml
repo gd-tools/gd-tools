@@ -1,0 +1,45 @@
+# Created by gd-tools - do not edit.
+#
+# Based on the official oCIS Docker image:
+# https://hub.docker.com/r/owncloud/ocis
+# https://github.com/owncloud/ocis
+# https://doc.owncloud.com/ocis/8.2/admin/depl-examples/ubuntu-compose/ubuntu-compose-hetzner.html#container
+
+name: {{ .Short }}
+
+services:
+  ocis:
+    image: owncloud/ocis:{{ .Version }}
+    pull_policy: missing
+    restart: unless-stopped
+
+    entrypoint: /bin/sh
+    command: ["-c", "(test -f /etc/ocis/ocis.yaml || ocis init) && exec ocis server"]
+
+    ports:
+      - "127.0.0.1:{{ .Port }}:9200"
+
+    environment:
+      OCIS_URL: https://{{ .FQDN }}
+      OCIS_INSECURE: false
+      PROXY_TLS: false
+
+      OCIS_ADMIN_PASSWORD: {{ printf "%q" .AdminPswd }}
+      IDM_ADMIN_PASSWORD: {{ printf "%q" .AdminPswd }}
+      IDM_CREATE_DEMO_USERS: false
+
+      OCIS_ADD_RUN_SERVICES: auth-app
+      PROXY_ENABLE_APP_AUTH: true
+
+      NOTIFICATIONS_SMTP_HOST: {{ .Organization.MailFQDN }}
+      NOTIFICATIONS_SMTP_PORT: "587"
+      NOTIFICATIONS_SMTP_SENDER: {{ printf "%q" .AdminEmail }}
+      NOTIFICATIONS_SMTP_USERNAME: {{ .Organization.RelayEmail }}
+      NOTIFICATIONS_SMTP_PASSWORD: {{ printf "%q" .Organization.RelayPswd }}
+      NOTIFICATIONS_SMTP_AUTHENTICATION: auto
+      NOTIFICATIONS_SMTP_ENCRYPTION: starttls
+      NOTIFICATIONS_SMTP_INSECURE: false
+
+    volumes:
+      - {{ .Layout.DataPath .FQDN "data" }}:/var/lib/ocis
+      - {{ .Layout.DataPath .FQDN "config" }}:/etc/ocis

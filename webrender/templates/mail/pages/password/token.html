@@ -1,0 +1,50 @@
+{{ define "content" }}
+
+<h1>{{ .Language.Text "Neues Passwort setzen" "Set a new password" }}</h1>
+
+<p>
+  {{ .Language.Text "Bitte vergeben Sie ein neues Passwort für Ihr E-Mail-Konto." "Set a new password for your email account." }}
+</p>
+
+<form method="post">
+
+  {{ if .Email }}
+  <p>
+    {{ .Language.Text "Konto:" "Account:" }} <strong>{{ .Email }}</strong>
+  </p>
+  {{ end }}
+
+  <label>
+    {{ .Language.Text "Neues Passwort" "New password" }}
+
+    <input
+      type="password"
+      name="new_password"
+      autocomplete="new-password"
+      minlength="8"
+      autofocus
+      required>
+  </label>
+
+  <label>
+    {{ .Language.Text "Neues Passwort wiederholen" "Confirm new password" }}
+
+    <input
+      type="password"
+      name="confirm_password"
+      autocomplete="new-password"
+      minlength="8"
+      required>
+  </label>
+
+  <button type="submit">
+    {{ .Language.Text "Passwort setzen" "Set password" }}
+  </button>
+
+</form>
+
+<p>
+  <a href="/">{{ .Language.Text "Zurück zur Startseite ohne zu speichern" "Return home without saving" }}</a>
+</p>
+
+{{ end }}

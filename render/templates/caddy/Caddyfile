@@ -1,0 +1,14 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{
+	email {{ .Email }}
+
+	storage file_system {
+		root {{ .Path }}
+	}
+}
+
+import sites/*.caddy

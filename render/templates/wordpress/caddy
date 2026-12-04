@@ -1,0 +1,13 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{{ if .IsWWW }}
+{{ .FQDN }} {
+    redir {{ .URL }}{uri} permanent
+}
+{{ end }}
+{{ .LinkName }} {
+    reverse_proxy 127.0.0.1:{{ .Port }}
+}

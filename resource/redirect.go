@@ -1,0 +1,81 @@
+package resource
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/gd-tools/gd-tools/protocol"
+	"github.com/spf13/cobra"
+)
+
+type Redirect struct {
+	// Common part: see resource/organization.go
+	AppHeader
+
+	Target string `json:"target"`
+	Temp   bool   `json:"temp"`
+}
+
+func (rdr Redirect) FQDN() string {
+	return protocol.MakeFQDN(rdr.HostName, rdr.DomainName)
+}
+
+func (rdr Redirect) IsWWW() bool {
+	return rdr.HostName == "www"
+}
+
+// LinkName returns the host that serves the redirect to the target.
+func (rdr Redirect) LinkName() string {
+	if rdr.IsWWW() {
+		return rdr.DomainName
+	}
+	return rdr.FQDN()
+}
+
+// LoadAllRedirects resolves hosting servers and runtime references.
+func (org *Organization) LoadAllRedirects() error {
+	sort.Slice(org.Redirects, func(i, j int) bool {
+		return org.Redirects[i].FQDN() < org.Redirects[j].FQDN()
+	})
+	for index := range org.Redirects {
+		rdr := &org.Redirects[index]
+		srv, _, err := org.FindServer(rdr.ServerFQDN)
+		if err != nil {
+			return fmt.Errorf("redirect %q: %w", rdr.FQDN(), err)
+		}
+		rdr.Server = srv
+		rdr.Layout = org.Layout
+		rdr.Organization = org
+	}
+	return nil
+}
+
+func (org *Organization) FindRedirect(fqdn string) (*Redirect, int, error) {
+	if org == nil {
+		panic("missing Organization in FindRedirect()")
+	}
+
+	for index := range org.Redirects {
+		rdr := &org.Redirects[index]
+
+		if rdr.FQDN() == fqdn {
+			return rdr, index, nil
+		}
+	}
+
+	return nil, -1, fmt.Errorf("could not find redirect %q", fqdn)
+}
+
+// CompleteRedirects returns redirect FQDNs matching the given prefix.
+func (org *Organization) CompleteRedirects(_ *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
+	var names []string
+	if len(args) == 0 {
+		for _, rdr := range org.Redirects {
+			if fqdn := rdr.FQDN(); strings.HasPrefix(fqdn, prefix) {
+				names = append(names, fqdn)
+			}
+		}
+	}
+	return names, cobra.ShellCompDirectiveNoFileComp
+}

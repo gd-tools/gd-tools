@@ -1,0 +1,14 @@
+Hallo,
+
+für das E-Mail-Konto {{ .Email }} wurde über {{ .MailFQDN }} ein Passwort-Reset angefordert.
+
+Wenn Sie diese Anfrage selbst gestellt haben, öffnen Sie bitte den folgenden Link:
+
+{{ .ResetURL }}
+
+Der Link ist 60 Minuten gültig und kann nur einmal verwendet werden.
+
+Wenn Sie diese Anfrage nicht gestellt haben, können Sie diese Nachricht ignorieren. Ihr Passwort bleibt unverändert.
+
+Mit freundlichen Grüßen
+{{ .Domain }} Mailverwaltung

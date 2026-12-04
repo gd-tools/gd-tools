@@ -1,0 +1,163 @@
+{{ define "content" }}
+
+<nav aria-label="{{ .Language.Text "Seitennavigation" "Page navigation" }}">
+  <ul>
+    <li><a target="_blank" href="https://{{ .WebmailFQDN }}/">Webmail</a></li>
+    <li><a href="#password">{{ .Language.Text "Passwort" "Password" }}</a></li>
+    <li><a href="#profile">{{ .Language.Text "Konto" "Account" }}</a></li>
+    <li><a href="#access">{{ .Language.Text "Zugang" "Access" }}</a></li>
+  </ul>
+</nav>
+
+<h2 id="password">{{ .Language.Text "Passwort" "Password" }}</h2>
+
+<div class="grid">
+
+  <article>
+    <h3>{{ .Language.Text "Passwort ändern" "Change password" }}</h3>
+
+    <p>
+      {{ .Language.Text "Sie kennen das aktuelle Passwort und möchten ein neues Passwort setzen." "You know your current password and want to set a new one." }}
+    </p>
+
+    <p>
+      <a href="/password/change" role="button">
+        {{ .Language.Text "Passwort ändern" "Change password" }}
+      </a>
+    </p>
+  </article>
+
+  <article>
+    <h3>{{ .Language.Text "Passwort zurücksetzen" "Reset password" }}</h3>
+
+    <p>
+      {{ .Language.Text "Falls für Ihr Konto eine Wiederherstellungsadresse hinterlegt ist, können Sie einen Passwort-Reset anfordern." "If your account has a recovery address, you can request a password reset." }}
+    </p>
+
+    <p>
+      <a href="/password/reset" role="button" class="secondary">
+        {{ .Language.Text "Passwort zurücksetzen" "Reset password" }}
+      </a>
+    </p>
+  </article>
+
+</div>
+
+<p>
+  <a href="#top">{{ .Language.Text "Nach oben" "Back to top" }}</a>
+</p>
+
+<h2 id="profile">{{ .Language.Text "Konto" "Account" }}</h2>
+
+<div class="grid">
+
+  <article>
+    <h3>{{ .Language.Text "Konto-Einstellungen" "Account settings" }}</h3>
+
+    <p>
+      {{ .Language.Text "Persönliche Daten ändern und Kontoinformationen anzeigen." "Edit your personal details and view your account information." }}
+    </p>
+
+    <p>
+      <a href="/account/profile" role="button" class="secondary">
+        {{ .Language.Text "Einstellungen" "Settings" }}
+      </a>
+    </p>
+  </article>
+
+  <article>
+    <h3>{{ .Language.Text "Whitelist" "Allowlist" }}</h3>
+
+    <p>
+      {{ .Language.Text "Kennzeichnen Sie bestimmte Absender, damit deren Nachrichten nicht durch den Spam-Filter blockiert werden. Komplette Domains können durch den Administrator hinzugefügt werden." "Allow messages from specific senders through the spam filter. Your administrator can allow entire domains." }}
+    </p>
+
+    <p>
+      <a href="/account/whitelist" role="button" class="secondary">
+        {{ .Language.Text "Whitelist" "Allowlist" }}
+      </a>
+    </p>
+  </article>
+</div>
+
+<p>
+  <a href="#top">{{ .Language.Text "Nach oben" "Back to top" }}</a>
+</p>
+
+<h2 id="access">{{ .Language.Text "Zugang zum E-Mail-Server" "Accessing the mail server" }}</h2>
+
+<article>
+  <h3>{{ .Language.Text "E-Mail im Web-Browser" "Email in your browser" }}</h3>
+
+  <p>
+    {{ .Language.Text "Auch ohne E-Mail-Programm haben Sie Zugriff auf Ihre E-Mails. Öffnen Sie dazu die" "You can access your messages without an email client. Open the" }}
+    <a target="_blank" href="https://{{ .WebmailFQDN }}/">{{ .Language.Text "Webmail-Seite" "webmail page" }}</a>.
+  </p>
+</article>
+
+<article>
+  <h3>{{ .Language.Text "E-Mail-Programm automatisch einrichten" "Automatic email client setup" }}</h3>
+
+  <p>
+    {{ .Language.Text "Die meisten E-Mail-Programme können dieses Konto automatisch einrichten. Die Konfiguration wird per Autoconfig und Autodiscover bereitgestellt." "Most email clients can set up this account automatically. Configuration is available through Autoconfig and Autodiscover." }}
+  </p>
+
+  <p>
+    {{ .Language.Text "Servernamen, Ports und Sicherheitseinstellungen müssen daher in der Regel nicht manuell eingetragen werden." "You usually do not need to enter server names, ports, or security settings manually." }}
+  </p>
+</article>
+
+<article>
+  <h3>{{ .Language.Text "Manuelle Einrichtung" "Manual setup" }}</h3>
+
+  <p>
+    {{ .Language.Text "Falls Ihr E-Mail-Programm Autoconfig oder Autodiscover nicht unterstützt, verwenden Sie bitte diese Einstellungen:" "If your email client does not support Autoconfig or Autodiscover, use these settings:" }}
+  </p>
+
+  <table>
+    <tbody>
+      <tr>
+        <th>{{ .Language.Text "Posteingang" "Incoming mail" }}</th>
+        <td>IMAP</td>
+      </tr>
+      <tr>
+        <th>Server</th>
+        <td>{{ .MailFQDN }}</td>
+      </tr>
+      <tr>
+        <th>Port</th>
+        <td>993 (SSL/TLS)</td>
+      </tr>
+      <tr>
+        <th>{{ .Language.Text "Postausgang" "Outgoing mail" }}</th>
+        <td>SMTP</td>
+      </tr>
+      <tr>
+        <th>Server</th>
+        <td>{{ .MailFQDN }}</td>
+      </tr>
+      <tr>
+        <th>Port</th>
+        <td>587 (STARTTLS)</td>
+      </tr>
+      <tr>
+        <th>{{ .Language.Text "Benutzername" "Username" }}</th>
+        <td>{{ .Language.Text "Ihre vollständige E-Mail-Adresse" "Your full email address" }}</td>
+      </tr>
+    </tbody>
+  </table>
+</article>
+
+<article>
+  <h3>{{ .Language.Text "Konto beantragen oder ändern" "Request or change an account" }}</h3>
+
+  <p>
+    {{ .Language.Text "Um ein E-Mail-Konto anzulegen, zu ändern oder zu löschen, wenden Sie sich bitte an den Administrator." "Contact your administrator to create, change, or delete an email account." }}
+  </p>
+</article>
+
+<p>
+  <a href="#top">{{ .Language.Text "Nach oben" "Back to top" }}</a>
+</p>
+
+{{ end }}

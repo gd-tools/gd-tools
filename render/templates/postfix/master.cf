@@ -1,0 +1,116 @@
+# ==========================================================================
+# Postfix master.cf (gd-tools clean + SNI safe)
+# ==========================================================================
+
+# ==========================================================================
+# service type  private unpriv  chroot  wakeup  maxproc command + args
+#               (yes)   (yes)   (no)    (never) (100)
+# ==========================================================================
+
+# --------------------------------------------------------------------------
+# SMTP (25)
+# --------------------------------------------------------------------------
+smtp       inet  n       -       n       -       -       smtpd
+
+smtp       unix  -       -       y       -       -       smtp
+
+# --------------------------------------------------------------------------
+# Submission (587) - STARTTLS
+# --------------------------------------------------------------------------
+submission inet n       -       n       -       -       smtpd
+  -o syslog_name=postfix/submission
+  -o smtpd_helo_restrictions=
+  -o smtpd_tls_security_level=encrypt
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_tls_auth_only=yes
+  -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
+  -o smtpd_recipient_restrictions=permit_sasl_authenticated,reject
+  -o smtpd_tls_session_cache_timeout=3600s
+  -o cleanup_service_name=cleanup-origin
+  -o milter_default_action=accept
+  -o smtpd_milters=inet:127.0.0.1:8891,inet:127.0.0.1:11332
+  -o non_smtpd_milters=inet:127.0.0.1:8891,inet:127.0.0.1:11332
+  -o milter_macro_daemon_name=ORIGINATING
+
+# --------------------------------------------------------------------------
+# Submissions (465) - Implicit TLS (SMTPS)
+# --------------------------------------------------------------------------
+submissions inet n      -       n       -       -       smtpd
+  -o syslog_name=postfix/submissions
+  -o smtpd_helo_restrictions=
+  -o smtpd_tls_wrappermode=yes
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_tls_auth_only=yes
+  -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
+  -o smtpd_recipient_restrictions=permit_sasl_authenticated,reject
+  -o cleanup_service_name=cleanup-origin
+  -o milter_default_action=accept
+  -o smtpd_milters=inet:127.0.0.1:8891,inet:127.0.0.1:11332
+  -o non_smtpd_milters=inet:127.0.0.1:8891,inet:127.0.0.1:11332
+  -o milter_macro_daemon_name=ORIGINATING
+
+# --------------------------------------------------------------------------
+# Sieve redirects - local reinjection from Dovecot/Pigeonhole
+# --------------------------------------------------------------------------
+127.0.0.1:10025 inet n - n - - smtpd
+  -o syslog_name=postfix/sieve-forward
+  -o smtpd_tls_security_level=none
+  -o smtpd_sasl_auth_enable=no
+  -o smtpd_relay_restrictions=permit_mynetworks,reject
+  -o smtpd_recipient_restrictions=permit_mynetworks,reject
+  -o cleanup_service_name=cleanup-srs
+  -o smtpd_milters=
+  -o non_smtpd_milters=
+
+# --------------------------------------------------------------------------
+# Delivery / internal services
+# --------------------------------------------------------------------------
+pickup     fifo  n       -       y       60      1       pickup
+
+# Default cleanup: no SRS sender rewriting.
+cleanup    unix  n       -       y       -       0       cleanup
+
+# Authenticated submission: no SRS sender rewriting.
+cleanup-origin unix n    -       y       -       0       cleanup
+
+# Sieve redirects: apply SRS to the envelope sender.
+cleanup-srs unix n       -       y       -       0       cleanup
+  -o sender_canonical_classes=envelope_sender
+  -o sender_canonical_maps=socketmap:inet:127.0.0.1:10001:forward
+
+qmgr       fifo  n       -       n       300     1       qmgr
+tlsmgr     unix  -       -       y       1000?   1       tlsmgr
+rewrite    unix  -       -       y       -       -       trivial-rewrite
+
+bounce     unix  -       -       y       -       0       bounce
+defer      unix  -       -       y       -       0       bounce
+trace      unix  -       -       y       -       0       bounce
+verify     unix  -       -       y       -       1       verify
+flush      unix  n       -       y       1000?   0       flush
+
+proxymap   unix  -       -       n       -       -       proxymap
+proxywrite unix  -       -       n       -       1       proxymap
+
+scache     unix  -       -       y       -       -       scache
+
+relay      unix  -       -       y       -       -       smtp
+  -o syslog_name=postfix/$service_name
+
+showq      unix  n       -       y       -       -       showq
+error      unix  -       -       y       -       0       error
+retry      unix  -       -       y       -       -       error
+discard    unix  -       -       y       -       -       discard
+
+anvil      unix  -       -       y       -       1       anvil
+postlog    unix-dgram n  -       n       -       1       postlogd
+
+# --------------------------------------------------------------------------
+# LMTP to Dovecot
+# --------------------------------------------------------------------------
+lmtp       unix  -       n       n       -       -       lmtp
+
+# --------------------------------------------------------------------------
+# Local delivery
+# --------------------------------------------------------------------------
+local      unix  -       n       n       -       -       local
+virtual    unix  -       n       n       -       -       virtual

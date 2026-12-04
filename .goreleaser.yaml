@@ -1,0 +1,40 @@
+version: 2
+
+before:
+  hooks:
+    - make release-materials VERSION={{ .Version }} DATE={{ .Date }}
+
+builds:
+  - id: gdt
+    main: ./gdt
+    binary: gdt
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    env: [CGO_ENABLED=0]
+    tags: [embedagent]
+    flags: [-trimpath]
+    ldflags:
+      - -X github.com/gd-tools/gd-tools/foundation.Version={{ .Version }}
+      - -X github.com/gd-tools/gd-tools/foundation.Date={{ .Date }}
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README*
+      - LICENSE*
+      - src: deploy/artifacts/release/licenses
+        dst: licenses
+
+checksum:
+  name_template: "checksums.txt"
+  extra_files:
+    - glob: "deploy/artifacts/release/gd-tools_{{ .Version }}_source.tar.gz"
+
+release:
+  github:
+    owner: gd-tools
+    name: gd-tools
+  extra_files:
+    - glob: "deploy/artifacts/release/gd-tools_{{ .Version }}_source.tar.gz"

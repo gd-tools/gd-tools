@@ -1,0 +1,15 @@
+#
+# Caddy configuration
+#
+# Created by gd-tools - do not edit.
+#
+{{ .CertSyncMail}}{{ .FQDN }}
+{{ .FQDN }} {
+	reverse_proxy 127.0.0.1:{{ .SelfcarePort }}
+}
+{{- range .MailAliasFQDNs }}
+
+{{ $.CertSyncMail }}{{ . }}
+{{ . }} {
+}
+{{- end }}

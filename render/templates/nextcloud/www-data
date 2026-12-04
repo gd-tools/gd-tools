@@ -1,0 +1,1 @@
+*/5 * * * * php /etc/gd-tools/ready.php app && test "$(php /var/www/html/occ config:app:get core backgroundjobs_mode 2>/dev/null)" = cron && php -f /var/www/html/cron.php

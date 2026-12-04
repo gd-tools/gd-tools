@@ -1,0 +1,18 @@
+# This file is managed by gd-tools.
+#
+# cloud-init 'manage_etc_hosts' is disabled on this system.
+# Any changes made outside of gd-tools may be overwritten.
+#
+# If you want to change this file, do so via gd-tools configuration.
+#
+# Hostname (short) is mapped to 127.0.1.1 as per Debian/Ubuntu convention.
+# FQDNs are intentionally NOT mapped here to avoid interfering with DNS,
+# ACME (mod_md), and DNSBL lookups.
+
+127.0.0.1   localhost
+127.0.1.1   {{ .HostName }}
+
+# The following lines are desirable for IPv6 capable hosts
+::1         localhost ip6-localhost ip6-loopback
+ff02::1     ip6-allnodes
+ff02::2     ip6-allrouters
