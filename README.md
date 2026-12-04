@@ -48,7 +48,8 @@ reference hosting environment.
 
 1. Download `gdt` for Linux or macOS on amd64 or arm64 from the
    [GitHub releases page](https://github.com/gd-tools/gd-tools/releases) and put
-   it on your `PATH`.
+   it on your `PATH`, or install it and its Bash, Zsh, and Fish completions
+   with `brew install gd-tools/gdt/gdt` from the [Homebrew tap](https://github.com/gd-tools/homebrew-gdt).
 2. From a dedicated private directory, create an organization. Replace
    `example.test` with a domain you administer.
 

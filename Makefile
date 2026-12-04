@@ -20,7 +20,7 @@ BUILD_INFO := bin/.build-info
 LOCAL_LDFLAGS = -X github.com/gd-tools/gd-tools/foundation.Version=$$(sed -n '1p' $(BUILD_INFO)) \
                 -X github.com/gd-tools/gd-tools/foundation.Date=$$(sed -n '2p' $(BUILD_INFO))
 
-.PHONY: all help binaries install format check vet test cover clean completion tags pull push embedded-agent embedded-gdt release-materials FORCE
+.PHONY: all help binaries install format check vet test cover clean completion tags pull push embedded-agent embedded-gdt release-materials release homebrew-tap FORCE
 
 all: binaries
 
@@ -47,10 +47,11 @@ help:
 		'  goreleaser check' \
 		'  goreleaser release --clean --skip=publish' \
 		'' \
-		'  After checking the archives in dist/ and setting GITHUB_TOKEN:' \
+		'  After checking the archives and setting GITHUB_TOKEN and HOMEBREW_TAP_TOKEN:' \
 		'  git push origin HEAD' \
 		'  git push origin v1.0.0' \
-		'  goreleaser release --clean' \
+		'  make release VERSION=v1.0.0' \
+		'  make homebrew-tap VERSION=v1.0.0  # retry only the tap update' \
 		'' \
 		'GoReleaser --clean replaces the contents of dist/.'
 
@@ -99,6 +100,15 @@ embedded-gdt: embedded-agent
 release-materials: embedded-agent
 	GO="$(GO)" GO_LICENSES="$(GO_LICENSES)" bash scripts/release-materials.sh \
 		deploy/artifacts/release "$(RELEASE_VERSION)" "$(RELEASE_DATE)" "$(GO_LICENSES_VERSION)"
+
+release:
+	@printf '%s\n' "$(VERSION)" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "Set VERSION to a stable release tag, such as v1.2.3" >&2; exit 1; }
+	@test -n "$$GITHUB_TOKEN" && test -n "$$HOMEBREW_TAP_TOKEN" || { echo "Set GITHUB_TOKEN and HOMEBREW_TAP_TOKEN before publishing" >&2; exit 1; }
+	GORELEASER_CURRENT_TAG="$(VERSION)" goreleaser release --clean
+	$(MAKE) homebrew-tap VERSION="$(VERSION)"
+
+homebrew-tap:
+	$(GO) run ./scripts/homebrew -publish "$(VERSION)"
 
 format:
 	goimports -w .

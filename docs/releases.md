@@ -17,6 +17,31 @@ in a checkout with an empty release output directory.
 Regular Go builds and tests require no generated agent. A `gdt` built
 without the `embedagent` build tag uses the `gd-tools` file next to it.
 
+## Publish the Homebrew formula
+
+After pushing the release commit and its stable tag, run
+`make release VERSION=vX.Y.Z`. This runs GoReleaser and, after it succeeds,
+invokes `make homebrew-tap VERSION=vX.Y.Z`. The tap target
+reads the public GitHub release, downloads `checksums.txt` and all five
+archives, and checks their SHA-256 digests against the manifest and GitHub
+metadata before updating `Formula/gdt.rb` in the tap's default branch.
+The formula installs the archive's `gdt` and generates Bash, Zsh, and Fish
+completions at install time.
+
+Set `GITHUB_TOKEN` with repository **Contents: Read and write** on
+`gd-tools/gd-tools` for GoReleaser. For the tap step, set
+`HOMEBREW_TAP_TOKEN` with **Contents: Read and write** on
+`gd-tools/homebrew-gdt`. A fine-grained PAT or a GitHub App installation
+token can be used for the tap. The token must be allowed to write to the
+tap's default branch under its repository rules.
+
+Retry a failed tap update with the same Make target and version. If the
+formula already matches, the target leaves it in place. An older release
+cannot replace a newer generated formula. To generate or
+review the formula locally, run `go run ./scripts/homebrew vX.Y.Z`.
+This prints the formula to standard output and requires no token. The
+initial tap formula uses the published v1.0.2 archives.
+
 ## Release licenses and corresponding source
 
 gd-tools is distributed under GPL-3.0. The release hook uses
