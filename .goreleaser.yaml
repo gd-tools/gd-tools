@@ -13,6 +13,15 @@ builds:
     env: [CGO_ENABLED=0]
     tags: [embedagent]
     flags: [-trimpath]
+    hooks:
+      pre:
+        # dist must stay empty until GoReleaser reaches the build stage.
+        # Parallel targets may all try to link the same source archive.
+        - cmd: >-
+            sh -ec 'ln "$1" "$2" || test "$1" -ef "$2"'
+            sh
+            "deploy/artifacts/release/gd-tools_{{ .Version }}_source.tar.gz"
+            "dist/gd-tools_{{ .Version }}_source.tar.gz"
     ldflags:
       - -X github.com/gd-tools/gd-tools/foundation.Version={{ .Version }}
       - -X github.com/gd-tools/gd-tools/foundation.Date={{ .Date }}
@@ -30,11 +39,11 @@ archives:
 checksum:
   name_template: "checksums.txt"
   extra_files:
-    - glob: "deploy/artifacts/release/gd-tools_{{ .Version }}_source.tar.gz"
+    - glob: "dist/gd-tools_{{ .Version }}_source.tar.gz"
 
 release:
   github:
     owner: gd-tools
     name: gd-tools
   extra_files:
-    - glob: "deploy/artifacts/release/gd-tools_{{ .Version }}_source.tar.gz"
+    - glob: "dist/gd-tools_{{ .Version }}_source.tar.gz"

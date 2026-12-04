@@ -207,8 +207,8 @@ Download `gd-tools_<version>_source.tar.gz` from the same
 the binaries at no additional charge. Keep this archive available
 alongside the binaries. It contains the project source, embedded
 templates, build scripts and vendored Go dependencies. Its checksum
-is included in `checksums.txt`. A local snapshot leaves this companion
-archive in `deploy/artifacts/release/`.
+is included in `checksums.txt`. A local snapshot places the companion
+archive alongside the binary archives in `dist/`.
 
 To rebuild locally from the unpacked source, use the Go version, release
 version and build date recorded in `licenses/BUILD-INFO`. Run
