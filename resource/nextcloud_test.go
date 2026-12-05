@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/layout"
 )
@@ -43,21 +42,13 @@ func TestLoadAllNextcloudsRejectsUnknownHostOrVersion(t *testing.T) {
 	}
 }
 
-func TestNextcloudIdentityAndMailFrom(t *testing.T) {
-	cloud := Nextcloud{SubDir: " /files/ ", AppHeader: AppHeader{Organization: &Organization{AppUsers: []app.User{{Login: "admin", Email: "admin@example.test"}}}, Admin: "admin"}}
+func TestNextcloudIdentity(t *testing.T) {
+	cloud := Nextcloud{SubDir: " /files/ "}
 	if cloud.SlashSubDir() != "/files" {
 		t.Error("unexpected normalized subdirectory")
 	}
 	if !regexp.MustCompile(`^oc[a-z0-9]{10}$`).MatchString(CreateInstanceID()) {
 		t.Error("invalid instance ID")
-	}
-	for part, want := range map[string]string{"local": "admin", "domain": "example.test"} {
-		if got, err := cloud.MailFrom(part); err != nil || got != want {
-			t.Errorf("MailFrom(%q) = %q, %v", part, got, err)
-		}
-	}
-	if _, err := cloud.MailFrom("unknown"); err == nil {
-		t.Error("accepted unknown address part")
 	}
 }
 

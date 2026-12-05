@@ -6,7 +6,6 @@ toolchain go1.26.1
 
 require (
 	github.com/carlos7ags/folio v0.11.0
-	github.com/go-ldap/ldap/v3 v3.4.15
 	github.com/hetznercloud/hcloud-go/v2 v2.37.0
 	github.com/pkg/sftp v1.13.6
 	github.com/sergeymakinen/go-crypt v1.0.6
@@ -24,12 +23,10 @@ require (
 )
 
 require (
-	github.com/Azure/go-ntlmssp v0.1.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/go-asn1-ber/asn1-ber v1.5.8 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/kr/fs v0.1.0 // indirect

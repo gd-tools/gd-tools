@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
@@ -31,7 +30,7 @@ var (
 	generatePassword   = protocol.CreatePassword
 	generatePassphrase = protocol.CreatePassphrase
 	generateBcrypt     = protocol.GenerateBcrypt
-	generateArgon2id   = app.Argon2id
+	generateArgon2id   = protocol.Argon2id
 )
 
 func PasswordCommand(_ *layout.Layout) *cobra.Command {

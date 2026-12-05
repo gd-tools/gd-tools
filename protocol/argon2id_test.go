@@ -1,4 +1,4 @@
-package app
+package protocol
 
 import (
 	"encoding/base64"
@@ -51,9 +51,6 @@ func TestArgon2idVerifyRejectsMalformedEncoding(t *testing.T) {
 		{"invalid hash encoding", "$argon2id$v=19$m=65536,t=3,p=2$c2FsdA$!", "invalid hash"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := (User{Login: "alice", Password: "synthetic-password", PswdHash: tt.hash}).ValidatePasswordData(); err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("structural validation = %v, want %q", err, tt.want)
-			}
 			ok, err := Argon2idVerify("synthetic-password", tt.hash)
 			if ok || err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("verification = %v, %v, want %q", ok, err, tt.want)
@@ -86,9 +83,6 @@ func TestArgon2idVerifyRejectsUnsupportedHashInputs(t *testing.T) {
 		{"oversized encoding", strings.Repeat("A", 257), "hash encoding is too long"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := (User{Login: "alice", Password: "synthetic-password", PswdHash: tt.encoded}).ValidatePasswordData(); err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("structural validation = %v, want %q", err, tt.want)
-			}
 			ok, err := Argon2idVerify("synthetic-password", tt.encoded)
 			if ok || err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("verification = %v, %v, want %q", ok, err, tt.want)

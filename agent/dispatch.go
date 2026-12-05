@@ -145,17 +145,6 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.Info(status)
 	}
 
-	// ----------- LDAP management (incl. users and groups) -----------
-
-	if req.LDAP != nil {
-		status, err := LDAPHandler(lyt, req.LDAP)
-		if err != nil {
-			return err
-		}
-
-		resp.Info(status)
-	}
-
 	// ----------- Docker container -----------
 
 	if req.Compose != nil {

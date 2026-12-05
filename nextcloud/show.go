@@ -57,6 +57,7 @@ func showNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 
 	ui.Printf("FQDN:          %s\n", nxt.FQDN())
 	ui.Printf("Server:        %s\n", nxt.ServerFQDN)
+	ui.Printf("Initial admin password: %s\n", ui.Hide(nxt.AdminPassword))
 	ui.Printf("Version:       %s\n", nxt.Version)
 	if nxt.SubDir != "" {
 		ui.Printf("Subdirectory:  %s\n", nxt.SubDir)
@@ -73,10 +74,6 @@ func showNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 
 	for _, folder := range nxt.Folders {
 		ui.Printf("Folder:        %s\n", folder)
-	}
-
-	for _, grant := range nxt.Grants {
-		ui.Printf("Grant:         %s -> %s\n", grant.Group, grant.Folder)
 	}
 
 	return nil

@@ -11,12 +11,12 @@ import (
 
 const deployBackupDescribe = `Deploy the Borg backup infrastructure on the current server.
 
-The command prepares the system through LDAP, installs the backup scripts
+The command prepares the system through Caddy, installs the backup scripts
 and schedules backups.`
 
 func DeployBackupCmd(dctx *DeployContext) *cobra.Command {
 	return &cobra.Command{
-		Use:   "06-backup",
+		Use:   "05-backup",
 		Short: "Deploy the Borg backup infrastructure",
 		Long:  deployBackupDescribe,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -27,7 +27,7 @@ func DeployBackupCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployBackupRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if err := deployLDAPRun(ctx, dctx, false); err != nil {
+	if err := deployCaddyRun(ctx, dctx, false); err != nil {
 		return err
 	}
 

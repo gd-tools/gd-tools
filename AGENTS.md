@@ -437,7 +437,7 @@ Reuse established conventions for:
 - database configuration
 - persistent storage
 - backup and restore
-- user and group management
+- initial administrator setup
 - application readiness
 - failure recovery
 
@@ -455,6 +455,13 @@ Distinguish between:
 
 Do not repeat initial installation procedures against an
 already initialized application.
+
+Application accounts, passwords, groups, and permissions belong to the
+application instance. Nextcloud resource commands edit the desired entries
+in the organization configuration. Deployment adds missing resources through
+Nextcloud’s native interfaces and preserves existing accounts, settings, and
+permissions. A deployment may bootstrap the initial administrator and must
+preserve subsequent account changes.
 
 Preserve existing application data, credentials, and identifiers.
 

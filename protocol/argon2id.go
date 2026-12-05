@@ -1,4 +1,4 @@
-package app
+package protocol
 
 import (
 	"crypto/rand"

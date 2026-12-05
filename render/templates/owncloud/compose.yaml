@@ -14,7 +14,14 @@ services:
     restart: unless-stopped
 
     entrypoint: /bin/sh
-    command: ["-c", "(test -f /etc/ocis/ocis.yaml || ocis init) && exec ocis server"]
+    command: ["-c", "(test -f /etc/ocis/ocis.yaml || IDM_ADMIN_PASSWORD=\"$$GD_TOOLS_ADMIN_PASSWORD\" ocis init >/dev/null) && unset GD_TOOLS_ADMIN_PASSWORD && exec ocis server"]
+
+    healthcheck:
+      test: ["CMD-SHELL", "ocis proxy health && ocis idp health && ocis idm health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
 
     ports:
       - "127.0.0.1:{{ .Port }}:9200"
@@ -24,8 +31,7 @@ services:
       OCIS_INSECURE: false
       PROXY_TLS: false
 
-      OCIS_ADMIN_PASSWORD: {{ printf "%q" .AdminPswd }}
-      IDM_ADMIN_PASSWORD: {{ printf "%q" .AdminPswd }}
+      GD_TOOLS_ADMIN_PASSWORD: {{ printf "%q" .AdminPassword }}
       IDM_CREATE_DEMO_USERS: false
 
       OCIS_ADD_RUN_SERVICES: auth-app
@@ -33,7 +39,7 @@ services:
 
       NOTIFICATIONS_SMTP_HOST: {{ .Organization.MailFQDN }}
       NOTIFICATIONS_SMTP_PORT: "587"
-      NOTIFICATIONS_SMTP_SENDER: {{ printf "%q" .AdminEmail }}
+      NOTIFICATIONS_SMTP_SENDER: {{ printf "%q" .Organization.RelayEmail }}
       NOTIFICATIONS_SMTP_USERNAME: {{ .Organization.RelayEmail }}
       NOTIFICATIONS_SMTP_PASSWORD: {{ printf "%q" .Organization.RelayPswd }}
       NOTIFICATIONS_SMTP_AUTHENTICATION: auto

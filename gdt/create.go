@@ -5,7 +5,6 @@ import (
 
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/domain"
-	"github.com/gd-tools/gd-tools/group"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
@@ -13,7 +12,6 @@ import (
 	"github.com/gd-tools/gd-tools/redirect"
 	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/server"
-	"github.com/gd-tools/gd-tools/user"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
 )
@@ -36,6 +34,11 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
+		nextcloud.ResourceCommand("create", "user"),
+		nextcloud.ResourceCommand("create", "group"),
+		nextcloud.ResourceCommand("create", "app"),
+		nextcloud.ResourceCommand("create", "folder"),
+		nextcloud.ResourceCommand("create", "grant"),
 		organization.CreateOrganizationCommand(lyt),
 		server.CreateServerCommand(lyt),
 
@@ -43,13 +46,7 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 		account.CreateAccountCommand(lyt),
 		reputation.CreateReputationCommand(lyt),
 
-		user.CreateUserCommand(lyt),
-		group.CreateGroupCommand(lyt),
-
 		nextcloud.CreateNextcloudCommand(lyt),
-		nextcloud.CreateNextAppCommand(lyt),
-		nextcloud.CreateNextFolderCommand(lyt),
-		nextcloud.CreateNextGrantCommand(lyt),
 
 		owncloud.CreateOwnCloudCommand(lyt),
 

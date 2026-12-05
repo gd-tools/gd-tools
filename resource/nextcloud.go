@@ -12,6 +12,8 @@ import (
 
 // Nextcloud describes a Nextcloud instance.
 type Nextcloud struct {
+	Admin         string `json:"admin"`
+	AdminPassword string `json:"admin_password"`
 	// Common part: see resource/organization.go
 	AppHeader
 
@@ -22,9 +24,11 @@ type Nextcloud struct {
 	Salt     string `json:"salt"`
 	Secret   string `json:"secret"`
 
-	Apps    []string             `json:"apps"`
-	Folders []string             `json:"folders"`
-	Grants  []protocol.NextGrant `json:"grants"`
+	Apps    []string                  `json:"apps"`
+	Folders []string                  `json:"folders"`
+	Users   []protocol.NextcloudUser  `json:"users,omitempty"`
+	Groups  []protocol.NextcloudGroup `json:"groups,omitempty"`
+	Grants  []protocol.NextcloudGrant `json:"grants,omitempty"`
 }
 
 // FQDN returns the fully qualified domain name of the Nextcloud instance.
@@ -57,75 +61,6 @@ func CreateInstanceID() string {
 	return string(id)
 }
 
-// AdminName returns the admin's full name.
-func (nxt Nextcloud) AdminName() (string, error) {
-	if nxt.Organization == nil {
-		panic("missing Organization in nextcloud.AdminName()")
-	}
-
-	usr, _, err := nxt.Organization.FindUser(nxt.AppHeader.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	return usr.FullName(), nil
-}
-
-// AdminEmail returns the admin's email address.
-func (nxt Nextcloud) AdminEmail() (string, error) {
-	if nxt.Organization == nil {
-		panic("missing Organization in nextcloud.AdminEmail()")
-	}
-
-	usr, _, err := nxt.Organization.FindUser(nxt.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	return usr.Email, nil
-}
-
-// AdminPswd returns the admin's password as cleartext.
-func (nxt Nextcloud) AdminPswd() (string, error) {
-	if nxt.Organization == nil {
-		panic("missing Organization in nextcloud.AdminPswd()")
-	}
-
-	usr, _, err := nxt.Organization.FindUser(nxt.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	return usr.Password, nil
-}
-
-// MailFrom returns the local or domain part of the administrator's email address.
-func (nxt Nextcloud) MailFrom(part string) (string, error) {
-	if nxt.Organization == nil {
-		panic("missing Organization in nextcloud.MailFrom()")
-	}
-
-	usr, _, err := nxt.Organization.FindUser(nxt.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	addr := protocol.MakeAddress(usr.Email)
-	if addr == nil {
-		return "", fmt.Errorf("invalid email address %q", usr.Email)
-	}
-
-	switch part {
-	case "local":
-		return addr.Local, nil
-	case "domain":
-		return addr.Domain, nil
-	}
-
-	return "", fmt.Errorf("invalid mail-from part %q", part)
-}
-
-// LoadAllNextclouds loads backward references for Nextcloud instances.
 func (org *Organization) LoadAllNextclouds() error {
 	if org == nil {
 		panic("missing Organization in LoadAllNextclouds()")

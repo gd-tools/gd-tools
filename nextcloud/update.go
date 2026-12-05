@@ -28,13 +28,11 @@ func UpdateNextcloudCommand(_ *layout.Layout) *cobra.Command {
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	Admin.StringAdd(cmd, "")
 	Language.StringAdd(cmd, "")
 	Region.StringAdd(cmd, "")
 	Provider.StringAdd(cmd, "")
 	dns.AddProviderOptions(cmd)
 	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.RegisterFlagCompletionFunc(Admin.Name, org.CompleteAppUsers)
 		cmd.ValidArgsFunction = org.CompleteNextclouds
 	}
 
@@ -56,18 +54,11 @@ func updateNextcloudRun(cmd *cobra.Command, fqdn string) error {
 	changed := false
 	ui.Reset()
 
-	Admin.StringUpdate(cmd, &updated.Admin, &changed, &updateErr)
 	Language.StringUpdate(cmd, &updated.Language, &changed, &updateErr)
 	Region.StringUpdate(cmd, &updated.Region, &changed, &updateErr)
 	Provider.StringUpdate(cmd, &updated.Provider, &changed, &updateErr)
 	if updateErr != nil {
 		return updateErr
-	}
-
-	if Admin.StringChanged(cmd) {
-		if _, _, err := org.FindUser(updated.Admin); err != nil {
-			return err
-		}
 	}
 
 	if !changed {

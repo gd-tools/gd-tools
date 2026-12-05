@@ -7,6 +7,10 @@ $args = json_decode(stream_get_contents(STDIN), true);
 if (!is_array($args) || !array_is_list($args) || array_filter($args, 'is_string') !== $args) {
     exit(1);
 }
+if (($args[0] ?? '') === '--password-input') {
+    array_shift($args);
+    putenv('OC_PASS=' . array_shift($args));
+}
 $_SERVER['argv'] = $argv = array_merge(['occ'], $args);
 $_SERVER['argc'] = $argc = count($argv);
 require '/var/www/html/console.php';

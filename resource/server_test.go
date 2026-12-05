@@ -35,8 +35,8 @@ func TestLoadAllServersPreparesDeploymentTargets(t *testing.T) {
 			t.Errorf("missing runtime links on %s", srv.FQDN())
 		}
 	}
-	wantApps := []string{"80/tcp", "443/tcp", "4711/tcp", "in from 172.30.0.0/16 to any port 389 proto tcp"}
-	wantMail := []string{"25/tcp", "80/tcp", "143/tcp", "443/tcp", "465/tcp", "587/tcp", "993/tcp", "4711/tcp", wantApps[len(wantApps)-1]}
+	wantApps := []string{"80/tcp", "443/tcp", "4711/tcp"}
+	wantMail := []string{"25/tcp", "80/tcp", "143/tcp", "443/tcp", "465/tcp", "587/tcp", "993/tcp", "4711/tcp"}
 	if !slices.Equal(apps.FireRules, wantApps) || !slices.Equal(other.FireRules, wantApps) || !slices.Equal(mail.FireRules, wantMail) {
 		t.Error("firewall rules did not distinguish the mail server and deduplicate ports")
 	}

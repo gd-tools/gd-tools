@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
@@ -31,7 +30,6 @@ func testOrganization(t *testing.T) (*resource.Organization, *bytes.Buffer) {
 			{HostName: "apps", DomainName: "example.test"},
 			{HostName: "other", DomainName: "example.test", AppDocks: []*resource.AppDock{{Port: resource.FirstPort}}},
 		},
-		AppUsers: []app.User{{Login: "admin"}, {Login: "editor"}},
 	}
 	org.CurrentServer = org.Servers[0].FQDN()
 	resource.SetCurrentOrganization(org)
@@ -58,7 +56,7 @@ func storedWordPresses(t *testing.T, org *resource.Organization) []resource.Word
 
 func createTestSite(t *testing.T, org *resource.Organization, flags ...string) {
 	t.Helper()
-	args := append([]string{"Blog", org.Origin, "--admin", "admin"}, flags...)
+	args := append([]string{"Blog", org.Origin}, flags...)
 	if err := executeWordPress(CreateWordPressCommand(org.Layout), args...); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +72,7 @@ func TestCreateWordPressUsesHostingServer(t *testing.T) {
 	}
 	wpr := stored[0]
 	if wpr.FQDN() != testSite || wpr.ServerFQDN != host || wpr.Port != resource.FirstPort+resource.PortStep ||
-		wpr.Version != baseline.DefaultVersion("wordpress") || wpr.Admin != "admin" || wpr.Locale() != "de_DE" {
+		wpr.Version != baseline.DefaultVersion("wordpress") || wpr.Locale() != "de_DE" {
 		t.Fatal("unexpected WordPress identity, host, port, version or locale")
 	}
 	if len(wpr.Password) != 20 || len(wpr.Salt) != 30 {
@@ -90,13 +88,12 @@ func TestCreateWordPressRejectsInvalidConfiguration(t *testing.T) {
 	for _, tc := range []struct {
 		flag, value, want string
 	}{
-		{"--admin", "missing", "could not find user"},
 		{"--server", "missing.example.test", "could not find server"},
 		{"--version", "unknown", "could not find release"},
 		{"--password", " ", "password must not be empty"},
 		{"--salt", "", "salt must not be empty"},
 	} {
-		err := executeWordPress(CreateWordPressCommand(org.Layout), "blog", org.Origin, "--admin", "admin", tc.flag, tc.value)
+		err := executeWordPress(CreateWordPressCommand(org.Layout), "blog", org.Origin, tc.flag, tc.value)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s returned %v, want %q", tc.flag, err, tc.want)
 		}

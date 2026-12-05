@@ -11,8 +11,9 @@ small and applying changes when you run an explicit deployment command.
 
 ## How it works
 
-An organization brings together your servers, domains, mail accounts,
-application users and groups, and application instances. It has one designated
+An organization brings together your servers, domains, mail accounts, and
+application instances. Each instance owns its user accounts and permissions.
+An organization has one designated
 mail server and can have additional servers for applications. Each application
 instance identifies the server that hosts it.
 
@@ -36,7 +37,7 @@ flowchart LR
 
 | Area | Support |
 | --- | --- |
-| System infrastructure | Caddy reverse proxy, OpenLDAP, firewall rules, and scheduled Borg backups |
+| System infrastructure | Caddy reverse proxy, firewall rules, and scheduled Borg backups |
 | Mail | Postfix, Dovecot, and Rspamd, with Roundcube webmail and a mail self-service site |
 | Applications | Nextcloud, ownCloud, and WordPress via Docker Compose, plus web redirects via Caddy |
 | Managed DNS | Cloudflare, Hetzner, and IONOS |

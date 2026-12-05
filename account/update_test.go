@@ -3,15 +3,15 @@ package account
 import (
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/layout"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 )
 
 func TestUpdateAccountSynchronizesPasswordHash(t *testing.T) {
 	const oldPassword = "synthetic-old-password"
 	const newPassword = "synthetic-new-password"
-	oldHash, err := app.Argon2id(oldPassword)
+	oldHash, err := protocol.Argon2id(oldPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestUpdateAccountSynchronizesPasswordHash(t *testing.T) {
 				}
 				if attempt == 0 {
 					updatedHash = acct.InitArgon
-					if ok, err := app.Argon2idVerify(newPassword, updatedHash); err != nil || !ok {
+					if ok, err := protocol.Argon2idVerify(newPassword, updatedHash); err != nil || !ok {
 						t.Fatal("stored hash does not match the new password")
 					}
 					if exists, err := lyt.Exists("Accounts/alice@example.test.pdf"); err != nil || !exists {

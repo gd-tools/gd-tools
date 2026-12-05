@@ -5,14 +5,12 @@ import (
 
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/domain"
-	"github.com/gd-tools/gd-tools/group"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
 	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/server"
-	"github.com/gd-tools/gd-tools/user"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
 )
@@ -34,12 +32,15 @@ func deleteCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
+		nextcloud.ResourceCommand("delete", "user"),
+		nextcloud.ResourceCommand("delete", "group"),
+		nextcloud.ResourceCommand("delete", "app"),
+		nextcloud.ResourceCommand("delete", "folder"),
+		nextcloud.ResourceCommand("delete", "grant"),
 		server.DeleteServerCommand(lyt),
 		domain.DeleteDomainCommand(lyt),
 		account.DeleteAccountCommand(lyt),
 		reputation.DeleteReputationCommand(lyt),
-		user.DeleteUserCommand(lyt),
-		group.DeleteGroupCommand(lyt),
 		nextcloud.DeleteNextcloudCommand(lyt),
 		owncloud.DeleteOwnCloudCommand(lyt),
 		wordpress.DeleteWordPressCommand(lyt),

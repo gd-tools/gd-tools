@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
@@ -34,25 +33,21 @@ func TestAppDeployPrerequisites(t *testing.T) {
 		t.Fatal(err)
 	}
 	org := &resource.Organization{
-		Layout: lyt, Origin: "example.test", MailHost: "mail", AppPassword: "synthetic",
-		Domains:  []resource.Domain{{DomName: "example.test"}},
-		AppUsers: []app.User{{Login: "admin", Email: "admin@example.test", Password: "synthetic-$HOME-\""}},
+		Layout: lyt, Origin: "example.test", MailHost: "mail", RelayLocal: "relay",
+		Domains: []resource.Domain{{DomName: "example.test"}},
 		Servers: []resource.Server{{
 			// Both PTR checks use the same local endpoint. No DNS records are written.
 			HostName: "localhost", IPv4Addr: "127.0.0.1", IPv6Addr: "127.0.0.1",
 			Transport: *keys, Baseline: bl, Layout: lyt,
 		}},
 	}
-	if _, err := org.AppUsers[0].EnsurePswdHash(); err != nil {
-		t.Fatal(err)
-	}
 	host := &org.Servers[0]
 	const fqdn = "app.example.test"
 	header := resource.AppHeader{
 		Layout: lyt, Organization: org, Server: host, ServerFQDN: host.FQDN(),
-		HostName: "app", DomainName: "example.test", Admin: "admin", AppDock: resource.AppDock{Port: 8040, Short: "app"},
+		HostName: "app", DomainName: "example.test", AppDock: resource.AppDock{Port: 8040, Short: "app"},
 	}
-	org.Nextclouds = []resource.Nextcloud{{AppHeader: header}}
+	org.Nextclouds = []resource.Nextcloud{{AppHeader: header, Admin: "admin", AdminPassword: "synthetic-$HOME-\""}}
 	org.OwnClouds = []resource.OwnCloud{{AppHeader: header}}
 	org.WordPresses = []resource.WordPress{{AppHeader: header, Password: "wordpress-db-fixture", Salt: "wordpress-salt-fixture"}}
 	org.Redirects = []resource.Redirect{{AppHeader: header, Target: "https://target.example.test"}}
@@ -117,9 +112,7 @@ func TestAppDeployPrerequisites(t *testing.T) {
 								stages = append(stages, "system")
 								return tc.response
 							}
-							if req.LDAP != nil {
-								stages = append(stages, "ldap")
-							}
+
 							if req.Compose != nil {
 								stages = append(stages, "start")
 								pull := req.Compose.Pull
@@ -222,10 +215,7 @@ func TestAppDeployPrerequisites(t *testing.T) {
 						t.Fatal(agentErr)
 					}
 					wantStages := "hello,system"
-					appFiles := ",ldap,app"
-					if name == "wordpress" {
-						appFiles = ",app"
-					}
+					appFiles := ",app"
 					if tc.failAt != "" {
 						wantStages += appFiles + ",start"
 						if tc.failAt != "start" {
@@ -272,7 +262,7 @@ func assertAppComposeTemplate(t *testing.T, app, compose string) {
 	t.Helper()
 	want := []string{"pull_policy: missing", "restart: unless-stopped"}
 	if app == "owncloud" {
-		want = append(want, "(test -f /etc/ocis/ocis.yaml || ocis init) && exec ocis server")
+		want = append(want, "test -f /etc/ocis/ocis.yaml", "ocis init", "exec ocis server", "ocis proxy health && ocis idp health && ocis idm health")
 	} else {
 		want = append(want, "healthcheck.sh", "--innodb_initialized", "condition: service_healthy")
 	}
@@ -282,8 +272,8 @@ func assertAppComposeTemplate(t *testing.T, app, compose string) {
 	if app == "nextcloud" {
 		want = append(want, "cron:", "/etc/gd-tools/ready.php", "/etc/gd-tools/cron/www-data",
 			"depends_on:\n      app:\n        condition: service_healthy", `"127.0.0.1", "bootstrap"`)
-		if !strings.Contains(compose, `GD_TOOLS_ADMIN_PASSWORD: "synthetic-$$HOME-\""`) {
-			t.Error("Nextcloud admin password is not escaped for Compose")
+		if strings.Contains(compose, "synthetic-") {
+			t.Error("Nextcloud Compose contains the bootstrap admin password")
 		}
 		if strings.Contains(compose, "NEXTCLOUD_ADMIN_USER") || strings.Contains(compose, "post-installation") ||
 			strings.Contains(compose, "NEXTCLOUD_INIT_HTACCESS") {
@@ -347,10 +337,10 @@ func TestNextcloudPublicPaths(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			lyt := layout.Test(t.TempDir())
-			org := &resource.Organization{Origin: "example.test", AppUsers: []app.User{{Login: "admin", Email: "admin@example.test"}}}
+			org := &resource.Organization{Origin: "example.test"}
 			nxt := &resource.Nextcloud{
 				AppHeader: resource.AppHeader{
-					Organization: org, Server: &resource.Server{}, HostName: "cloud", DomainName: "example.test", Admin: "admin",
+					Organization: org, Server: &resource.Server{}, HostName: "cloud", DomainName: "example.test",
 					AppDock: resource.AppDock{Port: 8040},
 				},
 				SubDir: tc.input,

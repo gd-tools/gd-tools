@@ -4,7 +4,7 @@ define('OC_CONSOLE', true);
 chdir('/var/www/html');
 ini_set('zend.exception_ignore_args', '1');
 $values = json_decode(stream_get_contents(STDIN), true);
-if (!is_array($values) || !array_is_list($values) || count($values) !== 3 ||
+if (!is_array($values) || !array_is_list($values) || count($values) !== 5 ||
     array_filter($values, 'is_string') !== $values) {
     echo "initialization refused: invalid identity input\n";
     exit(1);
@@ -42,7 +42,8 @@ try {
         }
     }
 
-    $identity = array_combine(['instanceid', 'passwordsalt', 'secret'], $values);
+    [$instanceID, $salt, $secret, $admin, $adminPassword] = $values;
+    $identity = ['instanceid' => $instanceID, 'passwordsalt' => $salt, 'secret' => $secret];
     foreach ($identity as $key => $want) {
         $have = $config->getSystemValue($key, '');
         if ($have !== '' && $have !== $want) {
@@ -71,8 +72,8 @@ try {
         '--database-name=' . getenv('MYSQL_DATABASE'),
         '--database-user=' . getenv('MYSQL_USER'),
         '--database-pass=' . getenv('MYSQL_PASSWORD'),
-        '--admin-user=' . getenv('GD_TOOLS_ADMIN_USER'),
-        '--admin-pass=' . getenv('GD_TOOLS_ADMIN_PASSWORD'),
+        '--admin-user=' . $admin,
+        '--admin-pass=' . $adminPassword,
         '--password-salt=' . $identity['passwordsalt'],
         '--server-secret=' . $identity['secret'],
     ];

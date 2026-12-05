@@ -19,7 +19,7 @@ func TestShowOwnCloudListsAndDisplaysInstance(t *testing.T) {
 	if err := runOwnCloudCommand(ShowOwnCloudCommand(org.Layout), testOwnCloud); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{testOwnCloud, org.Servers[1].FQDN(), "Admin:         admin", org.OwnClouds[0].Version} {
+	for _, want := range []string{testOwnCloud, org.Servers[1].FQDN(), org.OwnClouds[0].Version} {
 		if !strings.Contains(output.String(), want) {
 			t.Errorf("detail output omits %q", want)
 		}

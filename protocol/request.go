@@ -2,8 +2,6 @@ package protocol
 
 import (
 	"time"
-
-	"github.com/gd-tools/gd-tools/app"
 )
 
 const (
@@ -42,7 +40,7 @@ const (
 //
 // Keep this model explicit and small.
 // New application support should prefer composition of existing protocol
-// primitives such as files, services, packages, downloads, or app users.
+// primitives such as files, services, packages, downloads, or application operations.
 //
 // Add a new top-level request field only if prod requires distinct semantics
 // that cannot be expressed cleanly through existing primitives.
@@ -71,9 +69,6 @@ type Request struct {
 	// General: services to (re)start or enable
 	Services Builder     `json:"services"`
 	Reload   ServiceList `json:"reload"`
-
-	// Apps: users and groups via LDAP.
-	LDAP *app.LDAP `json:"ldap"`
 
 	// Apps: Docker container management
 	Compose *Compose `json:"compose"`

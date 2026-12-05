@@ -62,7 +62,10 @@ func reconcileNextcloud(ctx context.Context, lyt *layout.Layout, nxt *protocol.N
 		return nil, err
 	}
 	if !installed {
-		input, err := json.Marshal([]string{cfg.InstanceID, cfg.Salt, cfg.Secret})
+		if cfg.Admin == "" || cfg.AdminPassword == "" {
+			return nil, fmt.Errorf("missing initial Nextcloud administrator credentials")
+		}
+		input, err := json.Marshal([]string{cfg.InstanceID, cfg.Salt, cfg.Secret, cfg.Admin, cfg.AdminPassword})
 		if err != nil {
 			return nil, fmt.Errorf("encode installation identity: %w", err)
 		}
@@ -96,29 +99,9 @@ func reconcileNextcloud(ctx context.Context, lyt *layout.Layout, nxt *protocol.N
 	if err := nextcloudConfigure(ctx, lyt, fqdn, cfg); err != nil {
 		return nil, err
 	}
-	if _, err := nextcloudApps(ctx, lyt, fqdn, []string{"user_ldap"}); err != nil {
+	if err := nextcloudResources(ctx, lyt, nxt, &result); err != nil {
 		return nil, err
 	}
-	if err := nextcloudLDAP(ctx, lyt, fqdn, cfg); err != nil {
-		return nil, err
-	}
-
-	lines, err := nextcloudApps(ctx, lyt, fqdn, nxt.Apps)
-	if err != nil {
-		return nil, err
-	}
-	result.Append(lines...)
-	lines, err = nextcloudFolders(ctx, lyt, fqdn, nxt.Folders)
-	if err != nil {
-		return nil, err
-	}
-	result.Append(lines...)
-	lines, err = nextcloudGrants(ctx, lyt, fqdn, nxt.Grants)
-	if err != nil {
-		return nil, err
-	}
-	result.Append(lines...)
-
 	if _, err := nextcloudExec(ctx, lyt, fqdn, nil, "php", "/etc/gd-tools/ready.php", "127.0.0.1"); err != nil || ctx.Err() != nil {
 		return nil, fmt.Errorf("local Nextcloud HTTP readiness check failed")
 	}
@@ -163,23 +146,6 @@ func nextcloudConfigure(ctx context.Context, lyt *layout.Layout, fqdn string, cf
 		}
 	}
 
-	out, err = nextcloudOCC(ctx, lyt, fqdn, "user:info", cfg.Admin, "--output=json")
-	if err != nil {
-		return fmt.Errorf("verify configured local administrator: %w", err)
-	}
-	var admin struct {
-		ID      string   `json:"user_id"`
-		Backend string   `json:"backend"`
-		Groups  []string `json:"groups"`
-		Name    string   `json:"display_name"`
-		Email   string   `json:"email"`
-		Enabled bool     `json:"enabled"`
-	}
-	if err := json.Unmarshal([]byte(out), &admin); err != nil || admin.ID != cfg.Admin ||
-		admin.Backend != "Database" || !admin.Enabled || !slices.Contains(admin.Groups, "admin") {
-		return fmt.Errorf("configured administrator does not match an enabled local Nextcloud administrator")
-	}
-
 	// Caddy strips the public prefix. Apache always rewrites relative to its own root.
 	const rewriteBase = "/"
 	settings := []nextcloudSystemSetting{
@@ -198,7 +164,6 @@ func nextcloudConfigure(ctx context.Context, lyt *layout.Layout, fqdn string, cf
 		{key: "simpleSignUpLink.shown", value: "false", kind: "boolean"},
 		{key: "knowledgebaseenabled", value: "false", kind: "boolean"},
 		{key: "profile.enabled", value: "false", kind: "boolean"},
-		{key: "lost_password_link", value: "false", kind: "boolean"},
 	}
 	if cfg.SubDir != "" || current.System["overwritewebroot"] != nil {
 		settings = append(settings, nextcloudSystemSetting{key: "overwritewebroot", value: cfg.SubDir})
@@ -247,16 +212,6 @@ func nextcloudConfigure(ctx context.Context, lyt *layout.Layout, fqdn string, cf
 		}
 	}
 
-	if cfg.AdminName != "" && (admin.Name == "" || admin.Name == cfg.Admin) && admin.Name != cfg.AdminName {
-		if _, err := nextcloudOCC(ctx, lyt, fqdn, "user:setting", cfg.Admin, "settings", "display_name", cfg.AdminName); err != nil {
-			return err
-		}
-	}
-	if cfg.AdminEmail != "" && admin.Email == "" {
-		if _, err := nextcloudOCC(ctx, lyt, fqdn, "user:setting", cfg.Admin, "settings", "email", cfg.AdminEmail); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

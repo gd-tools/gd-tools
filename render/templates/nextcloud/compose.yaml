@@ -40,8 +40,6 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:{{ .Port }}:80"
-    extra_hosts:
-      - "host.docker.internal:{{ .Server.DockerGateway .Port }}"
     depends_on:
       db:
         condition: service_healthy
@@ -54,8 +52,6 @@ services:
       MYSQL_USER: nextcloud
       MYSQL_PASSWORD: {{ .ComposeDBPassword }}
       REDIS_HOST: redis
-      GD_TOOLS_ADMIN_USER: "{{ .Admin }}"
-      GD_TOOLS_ADMIN_PASSWORD: {{ .ComposeAdminPassword }}
       NEXTCLOUD_TRUSTED_DOMAINS: "{{ .FQDN }}"
       OVERWRITEPROTOCOL: https
       OVERWRITEHOST: "{{ .FQDN }}"

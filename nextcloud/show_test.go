@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -18,7 +17,6 @@ func TestShowNextcloudListsAndDisplaysInstance(t *testing.T) {
 	nxt.Admin = "admin"
 	nxt.Apps = []string{"calendar"}
 	nxt.Folders = []string{"Files"}
-	nxt.Grants = []protocol.NextGrant{{Group: "staff", Folder: "Files"}}
 
 	if err := executeNextcloudCommand(ShowNextcloudCommand(org.Layout)); err != nil {
 		t.Fatal(err)
@@ -41,7 +39,7 @@ func TestShowNextcloudListsAndDisplaysInstance(t *testing.T) {
 	}
 	for _, want := range []string{
 		testCloud, testHost, "Subdirectory:  cloud", "Admin:         admin",
-		"App:           calendar", "Folder:        Files", "Grant:         staff -> Files",
+		"App:           calendar", "Folder:        Files",
 	} {
 		if !strings.Contains(output.String(), want) {
 			t.Errorf("instance output omits %q", want)

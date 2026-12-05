@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"fmt"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	_ "modernc.org/sqlite"
@@ -162,7 +161,7 @@ func CredentialVerify(lyt *layout.Layout, email, password string) (bool, error) 
 	}
 
 	if userHash.Valid {
-		ok, err := app.Argon2idVerify(password, userHash.String)
+		ok, err := protocol.Argon2idVerify(password, userHash.String)
 		if err != nil {
 			return false, err
 		}
@@ -171,5 +170,5 @@ func CredentialVerify(lyt *layout.Layout, email, password string) (bool, error) 
 		}
 	}
 
-	return app.Argon2idVerify(password, initHash)
+	return protocol.Argon2idVerify(password, initHash)
 }

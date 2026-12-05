@@ -19,12 +19,6 @@ var (
 		Usage: "short name for docker container",
 	}
 
-	Admin = resource.StringFlag{
-		Name:  "admin",
-		Field: "Admin",
-		Usage: "Administrator login",
-	}
-
 	Provider = resource.StringFlag{
 		Name:  "provider",
 		Field: "Provider",

@@ -65,7 +65,6 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 	ui.Printf("Relay user password: %s\n", ui.Hide(org.RelayPswd))
 
 	ui.Printf("postSRSd secret:     %s\n", ui.Hide(org.PostSRSdSecret))
-	ui.Printf("LDAP bind password:  %s\n", ui.Hide(org.AppPassword))
 
 	ui.Printf("\n")
 	ui.Printf("DNS provider:       %s\n", ui.Dash(org.Provider))
@@ -84,22 +83,6 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 	ui.Printf("SpamRATS key:       %s\n", ui.Hide(org.SpamratsKey))
 	ui.Printf("Account offset:     %s\n", org.AccountOffset)
 	ui.Printf("Domain offset:      %s\n", org.DomainOffset)
-
-	if count := len(org.AppUsers); count > 0 {
-		ui.Printf("\n")
-		ui.Printf("App users:\n")
-		for _, usr := range org.AppUsers {
-			ui.Printf("  %s (%s)\n", usr.Login, usr.FullName())
-		}
-	}
-
-	if count := len(org.AppGroups); count > 0 {
-		ui.Printf("\n")
-		ui.Printf("App groups:\n")
-		for _, grp := range org.AppGroups {
-			ui.Printf("  %s (%s)\n", grp.Name, grp.MemberList(","))
-		}
-	}
 
 	if count := len(org.Servers); count > 0 {
 		ui.Printf("\n")

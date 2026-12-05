@@ -24,7 +24,7 @@ Homepage ...: https://nextcloud.com/de/
 Docker .....: https://hub.docker.com/_/nextcloud
 Docker .....: https://github.com/docker-library/docs/blob/master/nextcloud/README.md
 Installation: https://docs.nextcloud.com/server/35/developer_manual/
-LDAP Support: https://docs.nextcloud.com/server/35/admin_manual/configuration_user/user_auth_ldap.html`
+`
 
 func CreateNextcloudCommand(lyt *layout.Layout) *cobra.Command {
 	cmd := &cobra.Command{
@@ -54,8 +54,7 @@ func CreateNextcloudCommand(lyt *layout.Layout) *cobra.Command {
 
 	Short.StringAdd(cmd, "")
 
-	Admin.StringAdd(cmd, "")
-	cmd.RegisterFlagCompletionFunc("admin", org.CompleteAppUsers)
+	Admin.StringAdd(cmd, "admin")
 
 	version := baseline.DefaultVersion("nextcloud")
 	Version.StringAdd(cmd, version)
@@ -95,7 +94,6 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 	nxt := resource.Nextcloud{
 		Apps:    []string{},
 		Folders: []string{},
-		Grants:  []protocol.NextGrant{},
 	}
 
 	if _, _, err := org.FindNextcloud(fqdn); err == nil {
@@ -125,10 +123,7 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 	}
 	Short.StringCreate(cmd, &nxt.V_Short, defaultShort, &createErr)
 
-	Admin.StringCreate(cmd, &nxt.Admin, "", &createErr)
-	if _, _, err := org.FindUser(nxt.Admin); err != nil {
-		createErr = err
-	}
+	Admin.StringCreate(cmd, &nxt.Admin, "admin", &createErr)
 
 	if createErr == nil {
 		version := baseline.DefaultVersion("nextcloud")
@@ -149,6 +144,7 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 
 	Provider.StringCreate(cmd, &nxt.Provider, org.Provider, &createErr)
 
+	nxt.AdminPassword = protocol.CreatePassword(24)
 	if createErr != nil {
 		return createErr
 	}

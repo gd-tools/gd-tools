@@ -54,7 +54,7 @@ func DeployOwnCloudCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployOwnCloudRun(ctx context.Context, dctx *DeployContext) error {
-	if err := deployLDAPRun(ctx, dctx, false); err != nil {
+	if err := deployCaddyRun(ctx, dctx, false); err != nil {
 		return err
 	}
 	if ui.Dry() {

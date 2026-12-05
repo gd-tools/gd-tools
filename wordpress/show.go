@@ -56,7 +56,6 @@ func showWordPressRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 	ui.Printf("FQDN:          %s\n", wpr.FQDN())
 	ui.Printf("Server:        %s\n", wpr.ServerFQDN)
 	ui.Printf("Version:       %s\n", wpr.Version)
-	ui.Printf("Admin:         %s\n", wpr.Admin)
 	ui.Printf("Language:      %s\n", wpr.Language)
 	ui.Printf("Region:        %s\n", wpr.Region)
 	ui.Printf("DNS provider:  %s\n", wpr.Provider)

@@ -114,7 +114,6 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		DeployDirectoriesCmd(dctx),
 		DeployDNSCmd(dctx),
 		DeployCaddyCmd(dctx),
-		DeployLDAPCmd(dctx),
 		DeployBackupCmd(dctx),
 
 		DeployEmailCmd(dctx),

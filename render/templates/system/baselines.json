@@ -11,8 +11,6 @@
       "rsync",
       "rclone",
       "sqlite3",
-      "slapd",
-      "ldap-utils",
       "file",
       "tree",
       "unzip",

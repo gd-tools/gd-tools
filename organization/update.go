@@ -64,7 +64,6 @@ func updateOrganizationRun(_ *layout.Layout, cmd *cobra.Command, args []string) 
 	RelayPswd.StringUpdate(cmd, &org.RelayPswd, &changed, &updateErr)
 
 	PostSRSdSecret.StringUpdate(cmd, &org.PostSRSdSecret, &changed, &updateErr)
-	AppPassword.StringUpdate(cmd, &org.AppPassword, &changed, &updateErr)
 
 	Provider.StringUpdate(cmd, &org.Provider, &changed, &updateErr)
 	CloudflareKey.StringUpdate(cmd, &org.CloudflareKey, &changed, &updateErr)

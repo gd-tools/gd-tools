@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/spf13/cobra"
@@ -58,7 +57,7 @@ func (acct *Account) EnsurePassword() (bool, error) {
 	}
 
 	if acct.InitArgon != "" {
-		ok, err := app.Argon2idVerify(acct.Password, acct.InitArgon)
+		ok, err := protocol.Argon2idVerify(acct.Password, acct.InitArgon)
 		if err != nil {
 			return false, err
 		}
@@ -68,7 +67,7 @@ func (acct *Account) EnsurePassword() (bool, error) {
 		}
 	}
 	if acct.InitArgon == "" {
-		pswdHash, err := app.Argon2id(acct.Password)
+		pswdHash, err := protocol.Argon2id(acct.Password)
 		if err != nil {
 			return false, err
 		}

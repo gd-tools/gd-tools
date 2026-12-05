@@ -99,7 +99,7 @@ func execute(lyt *layout.Layout, args []string) error {
 			break
 		}
 	}
-	if dry || isDomainOverview(lyt, args) {
+	if dry || isDomainOverview(lyt, args) || isNextcloudResourceShow(lyt, args) {
 		load = resource.TryLoadOrganizationReadOnly
 	}
 
@@ -144,4 +144,14 @@ func parseDryRun(lyt *layout.Layout, args []string) (bool, error) {
 		}
 	}
 	return false, fmt.Errorf("--dry is only supported by deploy commands")
+}
+
+// A resource overview reads the workspace without updating server selection or defaults.
+func isNextcloudResourceShow(lyt *layout.Layout, args []string) bool {
+	if !slices.Contains(args, "show") {
+		return false
+	}
+	cmd, _, err := NewRootCommand(lyt).Find(args)
+	return err == nil && cmd.Parent() != nil && cmd.Parent().Name() == "show" &&
+		strings.HasPrefix(cmd.Name(), "nextcloud:")
 }

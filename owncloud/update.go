@@ -28,11 +28,9 @@ func UpdateOwnCloudCommand(_ *layout.Layout) *cobra.Command {
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	Admin.StringAdd(cmd, "")
 	Provider.StringAdd(cmd, "")
 	dns.AddProviderOptions(cmd)
 	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.RegisterFlagCompletionFunc(Admin.Name, org.CompleteAppUsers)
 		cmd.ValidArgsFunction = org.CompleteOwnClouds
 	}
 
@@ -54,16 +52,9 @@ func updateOwnCloudRun(cmd *cobra.Command, fqdn string) error {
 	changed := false
 	ui.Reset()
 
-	Admin.StringUpdate(cmd, &updated.Admin, &changed, &updateErr)
 	Provider.StringUpdate(cmd, &updated.Provider, &changed, &updateErr)
 	if updateErr != nil {
 		return updateErr
-	}
-
-	if Admin.StringChanged(cmd) {
-		if _, _, err := org.FindUser(updated.Admin); err != nil {
-			return err
-		}
 	}
 
 	if !changed {

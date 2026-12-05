@@ -5,7 +5,6 @@ import (
 	"io"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
@@ -33,7 +32,6 @@ func ownCloudTestOrganization(t *testing.T) (*resource.Organization, *bytes.Buff
 			{HostName: "mail", DomainName: "example.test"},
 			{HostName: "apps", DomainName: "example.test", AppDocks: []*resource.AppDock{{Port: resource.FirstPort}}},
 		},
-		AppUsers: []app.User{{Login: "admin"}, {Login: "editor"}},
 	}
 	org.CurrentServer = org.Servers[0].FQDN()
 	resource.SetCurrentOrganization(org)
@@ -58,7 +56,7 @@ func storedOwnClouds(t *testing.T, org *resource.Organization) []resource.OwnClo
 
 func createTestOwnCloud(t *testing.T, org *resource.Organization) {
 	t.Helper()
-	if err := runOwnCloudCommand(CreateOwnCloudCommand(org.Layout), "Cloud", "Example.Test", "--admin", "admin", "--server", org.Servers[1].FQDN()); err != nil {
+	if err := runOwnCloudCommand(CreateOwnCloudCommand(org.Layout), "Cloud", "Example.Test", "--server", org.Servers[1].FQDN()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -74,14 +72,14 @@ func TestCreateOwnCloudPersistsOrganizationResource(t *testing.T) {
 	if org.CurrentServer != got[0].ServerFQDN {
 		t.Fatalf("unexpected selection: %q", org.CurrentServer)
 	}
-	if err := runOwnCloudCommand(CreateOwnCloudCommand(org.Layout), "cloud", org.Origin, "--admin", "admin"); err == nil {
+	if err := runOwnCloudCommand(CreateOwnCloudCommand(org.Layout), "cloud", org.Origin); err == nil {
 		t.Fatal("duplicate instance was accepted")
 	}
 }
 
 func TestCreateOwnCloudRejectsUnknownHostingServer(t *testing.T) {
 	org, _ := ownCloudTestOrganization(t)
-	err := runOwnCloudCommand(CreateOwnCloudCommand(org.Layout), "cloud", org.Origin, "--admin", "admin", "--server", "unknown.example.test")
+	err := runOwnCloudCommand(CreateOwnCloudCommand(org.Layout), "cloud", org.Origin, "--server", "unknown.example.test")
 	if err == nil || len(org.OwnClouds) != 0 {
 		t.Fatal("unknown server was accepted")
 	}

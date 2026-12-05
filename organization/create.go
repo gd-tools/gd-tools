@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
@@ -101,9 +100,6 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 		Domains:  []resource.Domain{},
 		Accounts: []resource.Account{},
 
-		AppUsers:  []app.User{},
-		AppGroups: []app.Group{},
-
 		Nextclouds: []resource.Nextcloud{},
 		OwnClouds:  []resource.OwnCloud{},
 	}
@@ -138,7 +134,6 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 	RelayPswd.StringCreate(cmd, &org.RelayPswd, protocol.CreatePassphrase(3), &createErr)
 
 	PostSRSdSecret.StringCreate(cmd, &org.PostSRSdSecret, protocol.CreatePassword(32), &createErr)
-	AppPassword.StringCreate(cmd, &org.AppPassword, protocol.CreatePassword(20), &createErr)
 
 	Provider.StringCreate(cmd, &org.Provider, "", &createErr)
 	CloudflareKey.StringCreate(cmd, &org.CloudflareKey, "", &createErr)

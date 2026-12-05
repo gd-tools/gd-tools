@@ -98,40 +98,6 @@ func basicsSetup(ctx context.Context, dctx *DeployContext) error {
 		Group:   "root",
 	})
 
-	req.AddDirectory(protocol.Directory{
-		Path:    lyt.LibStatePath("ldap"),
-		DirMode: 0o700,
-		User:    "root",
-		Group:   "root",
-	})
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.LibStatePath("ldap", "structure.ldif"),
-		Content: render.Parse("ldap/structure.ldif", org),
-		Mode:    0o600,
-		User:    "root",
-		Group:   "root",
-	})
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.LibStatePath("ldap", "argon2.ldif"),
-		Content: render.Parse("ldap/argon2.ldif", org),
-		Mode:    0o600,
-		User:    "root",
-		Group:   "root",
-	})
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.LibStatePath("ldap", "password"),
-		Content: []byte(org.AppPassword),
-		Mode:    0o600,
-		User:    "root",
-		Group:   "root",
-	})
-
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}

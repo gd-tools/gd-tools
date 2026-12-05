@@ -30,7 +30,7 @@ func TestTryLoadOrganizationNormalizesStableConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if org.Layout != lyt || org.MailFQDN() != "mail.example.test" || org.AdminEmail() != "admin@example.test" ||
-		org.AdminPswd == "" || org.RelayPswd == "" || org.AppPassword == "" {
+		org.AdminPswd == "" || org.RelayPswd == "" {
 		t.Fatal("missing defaults or runtime links")
 	}
 	before, err := lyt.ReadFile(path)
@@ -43,24 +43,6 @@ func TestTryLoadOrganizationNormalizesStableConfiguration(t *testing.T) {
 	after, err := lyt.ReadFile(path)
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatal("second load changed persisted organization")
-	}
-}
-
-func TestTryLoadOrganizationRejectsDanglingGroupMember(t *testing.T) {
-
-	lyt := layout.Test(t.TempDir())
-
-	const path = "organization.json"
-	original := []byte(`{"origin":"example.test","app_groups":[{"name":"staff","members":["missing"]}]}`)
-	if _, err := SaveFile(lyt.FS, path, original); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := TryLoadOrganization(lyt); got != nil || err == nil || !strings.Contains(err.Error(), `invalid user "missing" in group "staff"`) {
-		t.Errorf("invalid organization error = %v", err)
-	}
-	after, err := lyt.ReadFile(path)
-	if err != nil || !bytes.Equal(after, original) {
-		t.Fatal("invalid organization was rewritten")
 	}
 }
 

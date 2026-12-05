@@ -6,12 +6,10 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
-	"github.com/spf13/cobra"
 )
 
 const (
@@ -47,9 +45,6 @@ type AppHeader struct {
 	DomainName string `json:"domain_name"`
 	ServerFQDN string `json:"server_fqdn"`
 	Version    string `json:"version"`
-
-	// App admin (app.User)
-	Admin string `json:"admin"`
 
 	AppDock
 
@@ -122,11 +117,6 @@ type Organization struct {
 	AccountOffset string `json:"account_offset"`
 	DomainOffset  string `json:"domain_offset"`
 
-	// Application users and groups, via LDAP
-	AppPassword string      `json:"app_password"`
-	AppUsers    []app.User  `json:"app_users"`
-	AppGroups   []app.Group `json:"app_groups"`
-
 	// Registered Docker infos to avoid collisions
 	AppDocks []*AppDock `json:"-"`
 
@@ -187,17 +177,6 @@ func (org Organization) PostmasterEmail() string {
 // RelayEmail returns the relay email.
 func (org Organization) RelayEmail() string {
 	return org.RelayLocal + "@" + org.Origin
-}
-
-// BaseDN returns the LDAP base DN derived from the organization origin.
-func (org Organization) BaseDN() string {
-	parts := strings.Split(strings.TrimSuffix(org.Origin, "."), ".")
-
-	for i, part := range parts {
-		parts[i] = "dc=" + part
-	}
-
-	return strings.Join(parts, ",")
 }
 
 // MakeShort returns reasonable names for Docker container.
@@ -295,38 +274,6 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 	}
 	if org.RelayPswd == "" {
 		org.RelayPswd = protocol.CreatePassphrase(3)
-	}
-
-	// Ensure AppPassword (for OpenLDAP).
-	if org.AppPassword == "" {
-		org.AppPassword = protocol.CreatePassword(20)
-	}
-
-	// Normalize application users.
-	if len(org.AppUsers) == 0 {
-		org.AppUsers = []app.User{}
-	}
-	for index := range org.AppUsers {
-		usr := &org.AppUsers[index]
-		if usr.FirstName == "" && usr.LastName == "" {
-			usr.LastName = usr.Login
-		}
-		if err := usr.ValidatePasswordData(); err != nil {
-			return nil, err
-		}
-	}
-
-	// Normalize application groups.
-	if len(org.AppGroups) == 0 {
-		org.AppGroups = []app.Group{}
-	}
-	for index := range org.AppGroups {
-		grp := &org.AppGroups[index]
-		for _, login := range grp.Members {
-			if _, _, err := org.FindUser(login); err != nil {
-				return nil, fmt.Errorf("invalid user %q in group %q", login, grp.Name)
-			}
-		}
 	}
 
 	// Resolve runtime references within the organization.
@@ -462,78 +409,4 @@ func (org *Organization) SaveOrganization() error {
 	}
 
 	return nil
-}
-
-func (org *Organization) FindUser(login string) (*app.User, int, error) {
-	if org == nil {
-		panic("missing Organization in FindUser()")
-	}
-	if login == "" {
-		return nil, -1, fmt.Errorf("no user given")
-	}
-
-	for index := range org.AppUsers {
-		usr := &org.AppUsers[index]
-
-		if usr.Login == login {
-			return usr, index, nil
-		}
-	}
-
-	return nil, -1, fmt.Errorf("could not find user %q", login)
-}
-
-func (org *Organization) CompleteAppUsers(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-	if org == nil {
-		panic("missing Organization in CompleteAppUsers()")
-	}
-
-	var names []string
-	for _, usr := range org.AppUsers {
-		if strings.HasPrefix(usr.Login, toComplete) {
-			names = append(names, usr.Login)
-		}
-	}
-
-	return names, cobra.ShellCompDirectiveNoFileComp
-}
-
-func (org *Organization) FindGroup(name string) (*app.Group, int, error) {
-	if org == nil {
-		panic("missing Organization in FindGroup()")
-	}
-
-	for index := range org.AppGroups {
-		grp := &org.AppGroups[index]
-
-		if grp.Name == name {
-			return grp, index, nil
-		}
-	}
-
-	return nil, -1, fmt.Errorf("could not find group %q", name)
-}
-
-// CompleteAppGroups completes a group name followed by application user logins.
-func (org *Organization) CompleteAppGroups(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-	if org == nil {
-		panic("missing Organization in CompleteAppGroups()")
-	}
-
-	if len(args) > 0 {
-		return org.CompleteAppUsers(cmd, args, toComplete)
-	}
-
-	if cmd.Parent().Name() == "create" {
-		return cobra.NoFileCompletions(cmd, args, toComplete)
-	}
-
-	var names []string
-	for _, grp := range org.AppGroups {
-		if strings.HasPrefix(grp.Name, toComplete) {
-			names = append(names, grp.Name)
-		}
-	}
-
-	return names, cobra.ShellCompDirectiveNoFileComp
 }

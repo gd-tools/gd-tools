@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
 	"golang.org/x/crypto/bcrypt"
@@ -119,7 +118,7 @@ func TestPasswordCommandHashes(t *testing.T) {
 	if err := bcrypt.CompareHashAndPassword([]byte(lines[1]), []byte(lines[0])); err != nil {
 		t.Fatal("bcrypt hash does not match the emitted password")
 	}
-	if ok, err := app.Argon2idVerify(lines[0], lines[2]); err != nil || !ok {
+	if ok, err := protocol.Argon2idVerify(lines[0], lines[2]); err != nil || !ok {
 		t.Fatal("Argon2id hash does not match the emitted password")
 	}
 }

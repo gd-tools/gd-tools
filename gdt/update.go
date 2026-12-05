@@ -5,7 +5,6 @@ import (
 
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/domain"
-	"github.com/gd-tools/gd-tools/group"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
@@ -13,7 +12,6 @@ import (
 	"github.com/gd-tools/gd-tools/redirect"
 	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/server"
-	"github.com/gd-tools/gd-tools/user"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
 )
@@ -36,15 +34,17 @@ func updateCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
+		nextcloud.ResourceCommand("update", "user"),
+		nextcloud.ResourceCommand("update", "group"),
+		nextcloud.ResourceCommand("update", "app"),
+		nextcloud.ResourceCommand("update", "folder"),
+		nextcloud.ResourceCommand("update", "grant"),
 		organization.UpdateOrganizationCommand(lyt),
 		server.UpdateServerCommand(lyt),
 
 		domain.UpdateDomainCommand(lyt),
 		account.UpdateAccountCommand(lyt),
 		reputation.UpdateReputationCommand(lyt),
-
-		user.UpdateUserCommand(lyt),
-		group.UpdateGroupCommand(lyt),
 
 		nextcloud.UpdateNextcloudCommand(lyt),
 		owncloud.UpdateOwnCloudCommand(lyt),

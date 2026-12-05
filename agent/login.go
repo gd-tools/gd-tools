@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/protocol"
 )
 
@@ -105,7 +104,7 @@ func (sm *SessionManager) ServeAuthenticate(addr protocol.Address, password stri
 		return fmt.Errorf("load credentials: %w", err)
 	}
 
-	ok, err := app.Argon2idVerify(password, hash)
+	ok, err := protocol.Argon2idVerify(password, hash)
 	if err != nil {
 		return err
 	}

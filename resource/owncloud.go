@@ -12,18 +12,12 @@ import (
 
 // OwnCloud describes an ownCloud Infinite Scale instance.
 type OwnCloud struct {
+	AdminPassword string `json:"admin_password"`
 	// Common part: see resource/organization.go
 	AppHeader
 
 	// Dedicated resources
-	Spaces []string        `json:"spaces"`
-	Grants []OwnCloudGrant `json:"grants"`
-}
-
-type OwnCloudGrant struct {
-	Group string `json:"group"`
-	Space string `json:"space"`
-	Role  string `json:"role"`
+	Spaces []string `json:"spaces"`
 }
 
 // FQDN returns the fully qualified domain name of the ownCloud instance.
@@ -31,49 +25,6 @@ func (ocl OwnCloud) FQDN() string {
 	return protocol.MakeFQDN(ocl.HostName, ocl.DomainName)
 }
 
-// AdminName returns the admin's full name.
-func (ocl OwnCloud) AdminName() (string, error) {
-	if ocl.Organization == nil {
-		panic("missing Organization in owncloud.AdminName()")
-	}
-
-	usr, _, err := ocl.Organization.FindUser(ocl.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	return usr.FullName(), nil
-}
-
-// AdminEmail returns the admin's email address.
-func (ocl OwnCloud) AdminEmail() (string, error) {
-	if ocl.Organization == nil {
-		panic("missing Organization in owncloud.AdminEmail()")
-	}
-
-	usr, _, err := ocl.Organization.FindUser(ocl.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	return usr.Email, nil
-}
-
-// AdminPswd returns the admin's password as cleartext.
-func (ocl OwnCloud) AdminPswd() (string, error) {
-	if ocl.Organization == nil {
-		panic("missing Organization in owncloud.AdminPswd()")
-	}
-
-	usr, _, err := ocl.Organization.FindUser(ocl.Admin)
-	if err != nil {
-		return "", err
-	}
-
-	return usr.Password, nil
-}
-
-// LoadAllOwnClouds loads backward references for ownCloud instances.
 func (org *Organization) LoadAllOwnClouds() error {
 	sort.Slice(org.OwnClouds, func(i, j int) bool {
 		return org.OwnClouds[i].FQDN() < org.OwnClouds[j].FQDN()

@@ -41,7 +41,7 @@ func TestRequestJSON(t *testing.T) {
 	req.Firewall.Add("443/tcp")
 	assertWireJSON(t, req, &Request{}, `{
 "hello":"test","system":null,"system_user":null,"directories":null,"debian":"","files":null,"downloads":null,
-"services":["caddy"],"reload":{"services":null},"ldap":null,"compose":{"path":"/example","pull":true,"build":false,"domain":"example.test"},
+"services":["caddy"],"reload":{"services":null},"compose":{"path":"/example","pull":true,"build":false,"domain":"example.test"},
 "firewall":["443/tcp"],"mail_deployment":"","credentials":null,"nextcloud":null,"own_cloud":null,"word_press":null
 }`)
 }

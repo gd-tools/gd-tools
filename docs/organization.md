@@ -2,8 +2,7 @@
 
 An organization is the unit of configuration in gd-tools. Keep each organization's
 configuration in its own local directory. Run `gdt` from that directory to work
-with its servers, domains, mail accounts, application users, groups, and app
-instances.
+with its servers, domains, mail accounts, and application instances.
 
 ## Set up the first server
 
@@ -31,8 +30,8 @@ with Git.
 
 Each organization has one designated mail server. It can serve multiple mail
 domains. You can register additional servers and choose which server hosts each
-application instance. Mail accounts belong to a domain. Application users and
-groups are defined at the organization level.
+application instance. Mail accounts belong to a domain. Application accounts
+and permissions are stored by the application instance.
 
 Use `gdt show server <fqdn>` to select the server for commands such as
 `gdt deploy system`. Application deploy commands take the application's fully

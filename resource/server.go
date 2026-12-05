@@ -164,11 +164,6 @@ func (srv *Server) OpenFirewall(isMailServer bool) {
 			last = port
 		}
 	}
-
-	// Allow Docker containers to access the host's OpenLDAP.
-	srv.FireRules = append(srv.FireRules,
-		fmt.Sprintf("in from 172.%d.0.0/16 to any port 389 proto tcp", DockerNet),
-	)
 }
 
 // DockerSubnet returns the Docker subnet for a port.

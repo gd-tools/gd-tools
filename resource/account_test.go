@@ -3,7 +3,7 @@ package resource
 import (
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
+	"github.com/gd-tools/gd-tools/protocol"
 )
 
 func TestAccountEnsurePasswordUpdatesHashOnlyWhenNeeded(t *testing.T) {
@@ -19,7 +19,7 @@ func TestAccountEnsurePasswordUpdatesHashOnlyWhenNeeded(t *testing.T) {
 	if changed, err := acct.EnsurePassword(); err != nil || !changed || acct.InitArgon == initial {
 		t.Fatalf("password update = %t, %v", changed, err)
 	}
-	if ok, err := app.Argon2idVerify(acct.Password, acct.InitArgon); err != nil || !ok {
+	if ok, err := protocol.Argon2idVerify(acct.Password, acct.InitArgon); err != nil || !ok {
 		t.Fatalf("verification = %t, %v", ok, err)
 	}
 }

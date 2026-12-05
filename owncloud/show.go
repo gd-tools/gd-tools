@@ -56,15 +56,12 @@ func showOwnCloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 
 	ui.Printf("FQDN:          %s\n", ocl.FQDN())
 	ui.Printf("Server:        %s\n", ocl.ServerFQDN)
+	ui.Printf("Initial admin password: %s\n", ui.Hide(ocl.AdminPassword))
 	ui.Printf("Version:       %s\n", ocl.Version)
-	ui.Printf("Admin:         %s\n", ocl.Admin)
 	ui.Printf("Provider:      %s\n", ocl.Provider)
 
 	for _, space := range ocl.Spaces {
 		ui.Printf("Space:         %s\n", space)
-	}
-	for _, grant := range ocl.Grants {
-		ui.Printf("Grant:         %s -> %s (%s)\n", grant.Group, grant.Space, grant.Role)
 	}
 
 	return nil

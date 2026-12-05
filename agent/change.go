@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/gd-tools/gd-tools/app"
+	"github.com/gd-tools/gd-tools/protocol"
 )
 
 const (
@@ -72,7 +72,7 @@ func (sm *SessionManager) ServePasswordChange() http.HandlerFunc {
 				return
 			}
 
-			userArgon, err := app.Argon2id(newPassword)
+			userArgon, err := protocol.Argon2id(newPassword)
 			if err != nil {
 				FlashFailure(w, passwordHashFailed)
 				http.Redirect(w, r, ProfileURL, http.StatusSeeOther)

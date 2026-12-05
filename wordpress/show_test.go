@@ -19,7 +19,7 @@ func TestShowWordPressOverviewAndDetails(t *testing.T) {
 	if err := executeWordPress(ShowWordPressCommand(org.Layout), testSite); err != nil {
 		t.Fatal(err)
 	}
-	for _, label := range []string{testSite, "apps.example.test", "Version:", "Admin:"} {
+	for _, label := range []string{testSite, "apps.example.test", "Version:"} {
 		if !strings.Contains(out.String(), label) {
 			t.Errorf("show details omit %q", label)
 		}

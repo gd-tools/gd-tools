@@ -126,13 +126,6 @@ var (
 		Hide:  true,
 	}
 
-	AppPassword = resource.StringFlag{
-		Name:  "app-password",
-		Field: "AppPassword",
-		Usage: "LDAP administrator password for application integration",
-		Hide:  true,
-	}
-
 	Provider = resource.StringFlag{
 		Name:  "provider",
 		Field: "Provider",
@@ -219,7 +212,6 @@ func organizationCommonFlags(cmd *cobra.Command) {
 	RelayPswd.StringAdd(cmd, "")
 
 	PostSRSdSecret.StringAdd(cmd, "")
-	AppPassword.StringAdd(cmd, "")
 
 	Provider.StringAdd(cmd, "")
 	dns.AddProviderOptions(cmd)

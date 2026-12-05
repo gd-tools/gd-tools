@@ -43,13 +43,10 @@ func CreateOwnCloudCommand(lyt *layout.Layout) *cobra.Command {
 		server = ownCloudDefaultServer(org)
 		provider = org.Provider
 		cmd.RegisterFlagCompletionFunc(Server.Name, org.CompleteServers)
-		cmd.RegisterFlagCompletionFunc(Admin.Name, org.CompleteAppUsers)
 	}
 	Server.StringAdd(cmd, server)
 
 	Short.StringAdd(cmd, "")
-
-	Admin.StringAdd(cmd, "")
 
 	version := baseline.DefaultVersion("owncloud")
 	Version.StringAdd(cmd, version)
@@ -91,9 +88,9 @@ func createOwnCloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) erro
 	}
 
 	ocl := resource.OwnCloud{
-		AppHeader: srv.NewAppHeader(host, domain),
-		Spaces:    []string{},
-		Grants:    []resource.OwnCloudGrant{},
+		AppHeader:     srv.NewAppHeader(host, domain),
+		AdminPassword: protocol.CreatePassword(24),
+		Spaces:        []string{},
 	}
 
 	defaultShort := resource.MakeShort(fqdn)
@@ -101,8 +98,6 @@ func createOwnCloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) erro
 		defaultShort = host
 	}
 	Short.StringCreate(cmd, &ocl.V_Short, defaultShort, &createErr)
-
-	Admin.StringCreate(cmd, &ocl.Admin, "", &createErr)
 
 	version := baseline.DefaultVersion("owncloud")
 	Version.StringCreate(cmd, &ocl.Version, version, &createErr)
@@ -117,10 +112,6 @@ func createOwnCloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) erro
 		return err
 	}
 	if _, _, err := baseline.FindRelease("owncloud", ocl.Version); err != nil {
-		return err
-	}
-
-	if _, _, err := org.FindUser(ocl.Admin); err != nil {
 		return err
 	}
 

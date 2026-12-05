@@ -16,7 +16,7 @@ func TestOwnCloudCreateFlags(t *testing.T) {
 	if got := cmd.Flags().Lookup("version"); got.DefValue != baseline.DefaultVersion("owncloud") || !strings.Contains(got.Usage, "Available versions:") {
 		t.Fatalf("unexpected version flag: %+v", got)
 	}
-	err := runOwnCloudCommand(cmd, "cloud", org.Origin, "--admin", "admin", "--server= ")
+	err := runOwnCloudCommand(cmd, "cloud", org.Origin, "--server= ")
 	if err == nil || !strings.Contains(err.Error(), "server must not be empty") {
 		t.Fatalf("error = %v, want empty server error", err)
 	}

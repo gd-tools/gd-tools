@@ -3,7 +3,6 @@ package main
 import (
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/domain"
-	"github.com/gd-tools/gd-tools/group"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
@@ -11,7 +10,6 @@ import (
 	"github.com/gd-tools/gd-tools/redirect"
 	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/server"
-	"github.com/gd-tools/gd-tools/user"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
 )
@@ -35,14 +33,16 @@ func showCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
+		nextcloud.ResourceCommand("show", "user"),
+		nextcloud.ResourceCommand("show", "group"),
+		nextcloud.ResourceCommand("show", "app"),
+		nextcloud.ResourceCommand("show", "folder"),
+		nextcloud.ResourceCommand("show", "grant"),
 		organization.ShowOrganizationCommand(lyt),
 		server.ShowServerCommand(lyt),
 		domain.ShowDomainCommand(lyt),
 		account.ShowAccountCommand(lyt),
 		reputation.ShowReputationCommand(lyt),
-
-		user.ShowUserCommand(lyt),
-		group.ShowGroupCommand(lyt),
 
 		nextcloud.ShowNextcloudCommand(lyt),
 		owncloud.ShowOwnCloudCommand(lyt),

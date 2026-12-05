@@ -44,7 +44,7 @@ func DeployNextcloudCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployNextcloudRun(ctx context.Context, dctx *DeployContext) error {
-	if err := deployLDAPRun(ctx, dctx, false); err != nil {
+	if err := deployCaddyRun(ctx, dctx, false); err != nil {
 		return err
 	}
 	if ui.Dry() {
@@ -117,18 +117,14 @@ func nextcloudFiles(ctx context.Context, dctx *DeployContext) error {
 		})
 	}
 
-	adminPassword, err := nxt.AdminPswd()
-	if err != nil {
-		return err
-	}
 	quoteCompose := func(password string) string {
 		encoded, _ := json.Marshal(password)
 		return strings.ReplaceAll(string(encoded), "$", "$$")
 	}
 	compose := struct {
 		*resource.Nextcloud
-		ComposeDBPassword, ComposeAdminPassword string
-	}{nxt, quoteCompose(nxt.Password), quoteCompose(adminPassword)}
+		ComposeDBPassword string
+	}{nxt, quoteCompose(nxt.Password)}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
@@ -194,30 +190,14 @@ func nextcloudCaddy(dctx *DeployContext) {
 
 func nextcloudSettings(dctx *DeployContext) (protocol.NextcloudSettings, error) {
 	nxt := dctx.Nextcloud
-	adminName, err := nxt.AdminName()
-	if err != nil {
-		return protocol.NextcloudSettings{}, err
-	}
-	adminEmail, err := nxt.AdminEmail()
-	if err != nil {
-		return protocol.NextcloudSettings{}, err
-	}
-	mailLocal, err := nxt.MailFrom("local")
-	if err != nil {
-		return protocol.NextcloudSettings{}, err
-	}
-	mailDomain, err := nxt.MailFrom("domain")
-	if err != nil {
-		return protocol.NextcloudSettings{}, err
-	}
 	return protocol.NextcloudSettings{
 		InstanceID: nxt.Instance, Salt: nxt.Salt, Secret: nxt.Secret,
-		Admin: nxt.Admin, AdminName: adminName, AdminEmail: adminEmail,
-		LDAPBase: dctx.Organization.BaseDN(), LDAPPassword: dctx.Organization.AppPassword,
+		Admin: nxt.Admin, AdminPassword: nxt.AdminPassword,
+
 		TrustedProxy: nxt.Server.DockerGateway(nxt.Port), URL: "https://" + nxt.FQDN() + nxt.SlashSubDir(),
 		SubDir: nxt.SlashSubDir(), Region: dctx.Organization.Region, Language: dctx.Organization.Language,
 		MailHost: dctx.Organization.MailFQDN(), MailUser: dctx.Organization.RelayEmail(),
-		MailPassword: dctx.Organization.RelayPswd, MailLocal: mailLocal, MailDomain: mailDomain,
+		MailPassword: dctx.Organization.RelayPswd, MailLocal: dctx.Organization.RelayLocal, MailDomain: dctx.Organization.Origin,
 	}, nil
 }
 
@@ -231,6 +211,8 @@ func nextcloudResources(ctx context.Context, dctx *DeployContext, cfg protocol.N
 
 		Apps:    nxt.Apps,
 		Folders: nxt.Folders,
+		Users:   nxt.Users,
+		Groups:  nxt.Groups,
 		Grants:  nxt.Grants,
 	}
 

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gd-tools/gd-tools/app"
+	"github.com/gd-tools/gd-tools/protocol"
 )
 
 const (
@@ -259,7 +259,7 @@ func (sm *SessionManager) ServePasswordToken() http.HandlerFunc {
 				return
 			}
 
-			hash, err := app.Argon2id(newPassword)
+			hash, err := protocol.Argon2id(newPassword)
 			if err == nil {
 				err = passwordTokenSavePassword(db, rawToken, hash)
 			}

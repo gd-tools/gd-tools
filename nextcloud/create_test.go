@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
@@ -37,8 +36,6 @@ func nextcloudTestOrganization(t *testing.T) (*resource.Organization, *bytes.Buf
 		HelpFQDN:      testHost,
 		CurrentServer: testHost,
 		Servers:       []resource.Server{{HostName: "apps", DomainName: "example.test"}},
-		AppUsers:      []app.User{{Login: "admin"}},
-		AppGroups:     []app.Group{{Name: "staff"}, {Name: "editors"}},
 	}
 	org.CurrentServer = org.Servers[0].FQDN()
 	resource.SetCurrentOrganization(org)
@@ -119,7 +116,6 @@ func TestCreateNextcloudRejectsInvalidConfiguration(t *testing.T) {
 		want string
 	}{
 		{"invalid host", []string{"bad host", "example.test"}, "invalid label"},
-		{"unknown admin", []string{"other", "example.test", "--admin", "missing"}, "could not find user"},
 		{"unknown version", []string{"other", "example.test", "--admin", "admin", "--version", "missing"}, "could not find release"},
 		{"duplicate", []string{"cloud", "example.test", "--admin", "admin"}, "exists already"},
 	} {

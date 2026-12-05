@@ -49,9 +49,6 @@ func CreateWordPressCommand(lyt *layout.Layout) *cobra.Command {
 	_ = cmd.RegisterFlagCompletionFunc(Server.Name, org.CompleteServers)
 	Short.StringAdd(cmd, "")
 
-	Admin.StringAdd(cmd, "")
-	cmd.RegisterFlagCompletionFunc("admin", org.CompleteAppUsers)
-
 	version := baseline.DefaultVersion("wordpress")
 	Version.StringAdd(cmd, version)
 	baseline.AddVersionOptions(cmd, "wordpress", version)
@@ -108,8 +105,6 @@ func createWordPressRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 	}
 	Short.StringCreate(cmd, &wpr.V_Short, defaultShort, &createErr)
 
-	Admin.StringCreate(cmd, &wpr.Admin, "", &createErr)
-
 	version := baseline.DefaultVersion("wordpress")
 	Version.StringCreate(cmd, &wpr.Version, version, &createErr)
 
@@ -125,10 +120,6 @@ func createWordPressRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 	}
 
 	if _, _, err := baseline.FindRelease("wordpress", wpr.Version); err != nil {
-		return err
-	}
-
-	if _, _, err := org.FindUser(wpr.Admin); err != nil {
 		return err
 	}
 

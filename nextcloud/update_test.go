@@ -3,14 +3,12 @@ package nextcloud
 import (
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/baseline"
 )
 
 func TestUpdateNextcloudPersistsConfiguration(t *testing.T) {
 	org, _ := nextcloudTestOrganization(t)
 	nxt := addTestNextcloud(t, org)
-	org.AppUsers = append(org.AppUsers, app.User{Login: "editor"})
 	nxt.UpdatedAt = 1
 	nxt.SubDir = "old"
 	nxt.Instance = "oc0123456789"
@@ -19,13 +17,13 @@ func TestUpdateNextcloudPersistsConfiguration(t *testing.T) {
 
 	nxt.Version = baseline.DefaultVersion("nextcloud")
 	err := executeNextcloudCommand(UpdateNextcloudCommand(org.Layout), testCloud,
-		"--admin", "editor", "--language", "de", "--region", "DE", "--provider", "hetzner")
+		"--language", "de", "--region", "DE", "--provider", "hetzner")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	stored := readStoredNextclouds(t, org)[0]
-	if stored.Admin != "editor" || stored.Version != nxt.Version ||
+	if stored.Admin != nxt.Admin || stored.Version != nxt.Version ||
 		stored.Language != "de" || stored.Region != "DE" || stored.Provider != "hetzner" || stored.UpdatedAt <= 1 {
 		t.Fatal("unexpected updated configuration")
 	}
@@ -45,7 +43,6 @@ func TestUpdateNextcloudRejectsInvalidChanges(t *testing.T) {
 	for _, tt := range []struct {
 		flag, value, want string
 	}{
-		{"--admin", "missing", "could not find user"},
 		{"--language", "", "language must not be empty"},
 	} {
 		t.Run(tt.flag+"="+tt.value, func(t *testing.T) {

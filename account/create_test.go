@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gd-tools/gd-tools/app"
 	"github.com/gd-tools/gd-tools/layout"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -80,7 +80,7 @@ func TestCreateAccountUsesDomainFromAddress(t *testing.T) {
 	if org.Accounts[0].Domain != &org.Domains[1] || org.Accounts[0].Server != org.MailServer {
 		t.Fatal("account domain or server was not resolved from the address")
 	}
-	if ok, err := app.Argon2idVerify(password, acct.InitArgon); err != nil || !ok {
+	if ok, err := protocol.Argon2idVerify(password, acct.InitArgon); err != nil || !ok {
 		t.Fatal("stored Argon2id hash does not match the initial password")
 	}
 	if strings.Contains(output.String(), password) {
