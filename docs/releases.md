@@ -17,6 +17,38 @@ in a checkout with an empty release output directory.
 Regular Go builds and tests require no generated agent. A `gdt` built
 without the `embedagent` build tag uses the `gd-tools` file next to it.
 
+## Continuous integration
+
+CI runs on branch pushes and pull requests on a GitHub-hosted Ubuntu runner.
+New runs cancel older runs for the same branch or pull request. CI uses
+read-only repository permissions and runs the snapshot without publishing.
+
+The workflow pins Go 1.27.4, goimports v0.53.0, go-licenses v2.0.1 and
+GoReleaser v2.20.4. To reproduce the checks locally on Linux/amd64, install
+the same tool versions and use a checkout with the full Git history, tags,
+and an empty `dist/` directory. Put the installed tools on your `PATH`.
+The race detector also needs a C compiler.
+
+```sh
+go install golang.org/x/tools/cmd/goimports@v0.53.0
+go install github.com/google/go-licenses/v2@v2.0.1
+make format-check
+make check
+make test-race
+goreleaser check
+goreleaser release --snapshot
+make check-snapshot
+```
+
+`make format-check` reports files that need goimports formatting. Use
+`make format` to apply formatting and update module metadata.
+`make check-snapshot` verifies the checksums of the four client archives
+and the source archive. It also checks the static Linux/amd64 agent
+using the existing embedding test and the snapshot's build metadata.
+
+A future release workflow must run its own quality checks before publishing.
+Once publication starts, it must be allowed to finish when newer work arrives.
+
 ## Publish the Homebrew formula
 
 After pushing the release commit and its stable tag, run

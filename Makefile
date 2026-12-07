@@ -4,12 +4,14 @@ GO        ?= go
 RELEASE_DATE    := $(or $(DATE),$(shell date -u +%Y-%m-%dT%H:%M:%SZ))
 RELEASE_VERSION := $(or $(VERSION),0.0.0-dev.t$(shell date -u +%Y%m%d%H%M%S))
 
-LDFLAGS   := -X 'github.com/gd-tools/gd-tools/foundation.Version=$(RELEASE_VERSION)' \
+LDFLAGS   = -X 'github.com/gd-tools/gd-tools/foundation.Version=$(RELEASE_VERSION)' \
              -X 'github.com/gd-tools/gd-tools/foundation.Date=$(RELEASE_DATE)'
 
 EMBEDDED_AGENT := deploy/artifacts/gd-tools-linux-amd64
 GO_LICENSES ?= go-licenses
 GO_LICENSES_VERSION := v2.0.1
+RELEASE_MATERIALS := deploy/artifacts/release
+SNAPSHOT_BUILD_INFO := $(RELEASE_MATERIALS)/licenses/BUILD-INFO
 
 # Include untracked source files and the assets compiled into both binaries.
 SRC := $(sort $(shell find . -type d \
@@ -20,7 +22,7 @@ BUILD_INFO := bin/.build-info
 LOCAL_LDFLAGS = -X github.com/gd-tools/gd-tools/foundation.Version=$$(sed -n '1p' $(BUILD_INFO)) \
                 -X github.com/gd-tools/gd-tools/foundation.Date=$$(sed -n '2p' $(BUILD_INFO))
 
-.PHONY: all help binaries install format check vet test cover clean completion tags pull push embedded-agent embedded-gdt release-materials release homebrew-tap FORCE
+.PHONY: all help binaries install format format-check check vet test test-race check-snapshot cover clean completion tags pull push embedded-agent embedded-gdt release-materials release homebrew-tap FORCE
 
 all: binaries
 
@@ -30,6 +32,9 @@ help:
 		'  make           Build the local binaries incrementally' \
 		'  make check     Run go vet and go test' \
 		'  make format    Run goimports and go mod tidy' \
+		'  make format-check     Check Go formatting without editing files' \
+		'  make test-race        Run Go tests with the race detector' \
+		'  make check-snapshot   Verify snapshot checksums and the embedded agent' \
 		'  make install   Install gdt with the embedded agent in /usr/local/bin' \
 		'  make tags      Regenerate ctags' \
 		'' \
@@ -99,7 +104,7 @@ embedded-gdt: embedded-agent
 
 release-materials: embedded-agent
 	GO="$(GO)" GO_LICENSES="$(GO_LICENSES)" bash scripts/release-materials.sh \
-		deploy/artifacts/release "$(RELEASE_VERSION)" "$(RELEASE_DATE)" "$(GO_LICENSES_VERSION)"
+		$(RELEASE_MATERIALS) "$(RELEASE_VERSION)" "$(RELEASE_DATE)" "$(GO_LICENSES_VERSION)"
 
 release:
 	@printf '%s\n' "$(VERSION)" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "Set VERSION to a stable release tag, such as v1.2.3" >&2; exit 1; }
@@ -114,6 +119,16 @@ format:
 	goimports -w .
 	$(GO) mod tidy
 
+format-check:
+	@output=$$(bash -o pipefail -c 'git ls-files -z --cached --others --exclude-standard -- "*.go" | \
+		while IFS= read -r -d "" file; do \
+			if [ -f "$$file" ]; then printf "%s\0" "./$$file"; fi; \
+		done | xargs -0 goimports -l') || exit $$?; \
+		if [ -n "$$output" ]; then \
+			printf '%s\n' 'Go files requiring goimports:' "$$output" >&2; \
+			exit 1; \
+		fi
+
 check: vet test
 
 vet:
@@ -121,6 +136,20 @@ vet:
 
 test:
 	$(GO) test -vet=off ./...
+
+test-race:
+	CGO_ENABLED=1 $(GO) test -race -vet=off ./...
+
+# Reuse the agent that GoReleaser already built for the snapshot.
+check-snapshot: RELEASE_VERSION = $(shell sed -n 's/^Version: //p' $(SNAPSHOT_BUILD_INFO))
+check-snapshot: RELEASE_DATE = $(shell sed -n 's/^Build date: //p' $(SNAPSHOT_BUILD_INFO))
+check-snapshot:
+	@test -s "$(SNAPSHOT_BUILD_INFO)" && test -n "$(RELEASE_VERSION)" && test -n "$(RELEASE_DATE)" || \
+		{ echo "Missing snapshot build metadata. Run goreleaser release --snapshot first." >&2; exit 1; }
+	cd dist && sha256sum --strict -c checksums.txt
+	@test "$$(wc -l < dist/checksums.txt)" -eq 5 || \
+		{ echo "Expected checksums for four client archives and one source archive." >&2; exit 1; }
+	$(GO) test -tags embedagent -ldflags "$(LDFLAGS)" ./deploy -run '^TestEmbeddedAgentTargetAndVersion$$'
 
 cover:
 	$(GO) test -cover ./...
