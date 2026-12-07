@@ -46,33 +46,73 @@ make check-snapshot
 and the source archive. It also checks the static Linux/amd64 agent
 using the existing embedding test and the snapshot's build metadata.
 
-A future release workflow must run its own quality checks before publishing.
-Once publication starts, it must be allowed to finish when newer work arrives.
+## Automated release
 
-## Publish the Homebrew formula
+Push the release commit to `main`, then create and push a new stable
+`vMAJOR.MINOR.PATCH` tag explicitly. Use an unused version. For example:
 
-After pushing the release commit and its stable tag, run
-`make release VERSION=vX.Y.Z`. This runs GoReleaser and, after it succeeds,
-invokes `make homebrew-tap VERSION=vX.Y.Z`. The tap target
-reads the public GitHub release, downloads `checksums.txt` and all five
-archives, and checks their SHA-256 digests against the manifest and GitHub
-metadata before updating `Formula/gdt.rb` in the tap's default branch.
-The formula installs the archive's `gdt` and generates Bash, Zsh, and Fish
-completions at install time.
+```sh
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git push origin vX.Y.Z
+```
 
-Set `GITHUB_TOKEN` with repository **Contents: Read and write** on
-`gd-tools/gd-tools` for GoReleaser. For the tap step, set
-`HOMEBREW_TAP_TOKEN` with **Contents: Read and write** on
-`gd-tools/homebrew-gdt`. A fine-grained PAT or a GitHub App installation
-token can be used for the tap. The token must be allowed to write to the
-tap's default branch under its repository rules.
+The **Release** workflow validates the tag and checks that its commit is in
+`origin/main`. Its **Publish** job runs formatting, vet, tests, the race
+detector, and a verified GoReleaser snapshot before publishing. These checks
+run independently of CI. A newer run does not cancel an active publication.
+The workflow uses the tag as the release version.
 
-Retry a failed tap update with the same Make target and version. If the
-formula already matches, the target leaves it in place. An older release
-cannot replace a newer generated formula. To generate or
-review the formula locally, run `go run ./scripts/homebrew vX.Y.Z`.
-This prints the formula to standard output and requires no token. The
-initial tap formula uses the published v1.0.2 archives.
+### GitHub configuration and permissions
+
+- Set the repository's default Actions permissions to read-only and
+  require full commit SHAs for actions. Protect release tags from updates
+  and deletion. Limit tag creation to maintainers authorized to release.
+- The **Publish** job uses the run's short-lived `GITHUB_TOKEN` with
+  `contents: write` on `gd-tools/gd-tools`. Its checkout does not persist
+  Git credentials. Both jobs use GitHub-hosted runners and pinned actions.
+- The **Homebrew** job has `contents: read` on `gd-tools/gd-tools`.
+  Configure the `release` environment to allow only tags matching `v*`.
+  Set the environment variable `HOMEBREW_APP_CLIENT_ID` and environment
+  secret `HOMEBREW_APP_PRIVATE_KEY`.
+- Install the private `gd-tools-homebrew-release` app only on
+  `gd-tools/homebrew-gdt` with Contents read/write and Metadata read.
+  The tap's branch rules must permit the App to update the default branch.
+  The job creates a short-lived installation token scoped to that repository
+  and passes it only to the generator as `HOMEBREW_TAP_TOKEN`. Rotate the
+  stored App private key as part of normal credential maintenance.
+
+### Homebrew update and retry
+
+After publication the generator downloads the public release manifest and
+all five archives. It checks their SHA-256 digests against the manifest and
+GitHub metadata before updating `Formula/gdt.rb`. The formula installs
+`gdt` and generates Bash, Zsh, and Fish completions.
+
+If **Publish** succeeded and **Homebrew** failed, use **Re-run failed jobs**
+in that workflow run. The Homebrew job creates a fresh token. An identical
+formula is left in place, and the generator rejects replacing a newer
+formula with an older one. If publication itself failed, check the GitHub
+release and its assets before retrying Publish. A partially published
+release may require operator intervention.
+
+## Local release fallback
+
+Choose one publisher for each tag. Pushing a new tag with the Release
+workflow present starts Actions automatically. For an intentionally local
+release, disable the automated Release workflow before pushing the tag.
+If a run already started, let it finish and inspect the release before
+deciding whether a local fallback is needed.
+
+After pushing the release commit and its tag, set both local tokens and
+run `make release VERSION=vX.Y.Z`. Use a `GITHUB_TOKEN` with Contents
+read/write on `gd-tools/gd-tools` and a `HOMEBREW_TAP_TOKEN` with Contents
+read/write on `gd-tools/homebrew-gdt`. Run the quality checks listed above
+before using this fallback. The target checks both tokens before calling
+`publish-release` and then updates the tap.
+
+To retry only the tap locally, run `make homebrew-tap VERSION=vX.Y.Z`
+with `HOMEBREW_TAP_TOKEN`. To inspect the generated formula without
+writing to the tap, run `go run ./scripts/homebrew vX.Y.Z`.
 
 ## Release licenses and corresponding source
 

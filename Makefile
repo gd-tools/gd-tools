@@ -22,7 +22,7 @@ BUILD_INFO := bin/.build-info
 LOCAL_LDFLAGS = -X github.com/gd-tools/gd-tools/foundation.Version=$$(sed -n '1p' $(BUILD_INFO)) \
                 -X github.com/gd-tools/gd-tools/foundation.Date=$$(sed -n '2p' $(BUILD_INFO))
 
-.PHONY: all help binaries install format format-check check vet test test-race check-snapshot cover clean completion tags pull push embedded-agent embedded-gdt release-materials release homebrew-tap FORCE
+.PHONY: all help binaries install format format-check check vet test test-race check-snapshot cover clean completion tags pull push embedded-agent embedded-gdt release-materials validate-release-version publish-release release homebrew-tap FORCE
 
 all: binaries
 
@@ -44,19 +44,15 @@ help:
 		'  make embedded-gdt' \
 		'  dist/local/gdt --version' \
 		'' \
-		'Public release example (v1.0.0)' \
-		'  git add <files>' \
-		'  git commit -m "Prepare release v1.0.0"' \
-		'  git status --short  # must be empty before tagging' \
-		'  git tag -a v1.0.0 -m "Release v1.0.0"' \
-		'  goreleaser check' \
-		'  goreleaser release --clean --skip=publish' \
+		'Automated release from main (example vX.Y.Z)' \
+		'  git tag -a vX.Y.Z -m "Release vX.Y.Z"' \
+		'  git push origin vX.Y.Z' \
+		'  Watch the Release workflow. Rerun a failed Homebrew job on its own.' \
 		'' \
-		'  After checking the archives and setting GITHUB_TOKEN and HOMEBREW_TAP_TOKEN:' \
-		'  git push origin HEAD' \
-		'  git push origin v1.0.0' \
-		'  make release VERSION=v1.0.0' \
-		'  make homebrew-tap VERSION=v1.0.0  # retry only the tap update' \
+		'Local release fallback (see docs/releases.md)' \
+		'  Use one publisher per tag. Set GITHUB_TOKEN and HOMEBREW_TAP_TOKEN.' \
+		'  make release VERSION=vX.Y.Z' \
+		'  make homebrew-tap VERSION=vX.Y.Z  # retry only the tap update' \
 		'' \
 		'GoReleaser --clean replaces the contents of dist/.'
 
@@ -106,14 +102,23 @@ release-materials: embedded-agent
 	GO="$(GO)" GO_LICENSES="$(GO_LICENSES)" bash scripts/release-materials.sh \
 		$(RELEASE_MATERIALS) "$(RELEASE_VERSION)" "$(RELEASE_DATE)" "$(GO_LICENSES_VERSION)"
 
-release:
-	@printf '%s\n' "$(VERSION)" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "Set VERSION to a stable release tag, such as v1.2.3" >&2; exit 1; }
-	@test -n "$$GITHUB_TOKEN" && test -n "$$HOMEBREW_TAP_TOKEN" || { echo "Set GITHUB_TOKEN and HOMEBREW_TAP_TOKEN before publishing" >&2; exit 1; }
-	GORELEASER_CURRENT_TAG="$(VERSION)" goreleaser release --clean
-	$(MAKE) homebrew-tap VERSION="$(VERSION)"
+validate-release-version publish-release homebrew-tap: private export RELEASE_TAG := $(value VERSION)
 
-homebrew-tap:
-	$(GO) run ./scripts/homebrew -publish "$(VERSION)"
+validate-release-version:
+	@bash -c '[[ $$RELEASE_TAG =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$$ ]]' || \
+		{ echo "Set VERSION to a stable release tag, such as v1.2.3" >&2; exit 1; }
+
+publish-release: validate-release-version
+	@test -n "$$GITHUB_TOKEN" || { echo "Set GITHUB_TOKEN before publishing" >&2; exit 1; }
+	GORELEASER_CURRENT_TAG="$$RELEASE_TAG" goreleaser release --clean
+
+release: validate-release-version
+	@test -n "$$GITHUB_TOKEN" && test -n "$$HOMEBREW_TAP_TOKEN" || { echo "Set GITHUB_TOKEN and HOMEBREW_TAP_TOKEN before publishing" >&2; exit 1; }
+	$(MAKE) publish-release
+	$(MAKE) homebrew-tap
+
+homebrew-tap: validate-release-version
+	$(GO) run ./scripts/homebrew -publish "$$RELEASE_TAG"
 
 format:
 	goimports -w .
