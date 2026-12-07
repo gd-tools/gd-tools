@@ -1,5 +1,7 @@
 # gd-tools
 
+[![Release](https://img.shields.io/github/v/release/gd-tools/gd-tools)](https://github.com/gd-tools/gd-tools/releases/latest)
+
 gd-tools helps administrators deploy and maintain self-hosted infrastructure on
 Ubuntu servers. It brings mail, DNS, backups, and web applications into one
 configuration you can review and apply from your workstation.
