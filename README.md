@@ -3,6 +3,7 @@
 [![Release](https://img.shields.io/github/v/release/gd-tools/gd-tools)](https://github.com/gd-tools/gd-tools/releases/latest)
 [![Go](https://img.shields.io/github/go-mod/go-version/gd-tools/gd-tools)](https://go.dev/)
 [![License](https://img.shields.io/github/license/gd-tools/gd-tools)](https://github.com/gd-tools/gd-tools/blob/HEAD/LICENSE)
+[![Homebrew](https://img.shields.io/badge/homebrew-available-orange?logo=homebrew)](https://github.com/gd-tools/homebrew-gdt)
 
 gd-tools helps administrators deploy and maintain self-hosted infrastructure on
 Ubuntu servers. It brings mail, DNS, backups, and web applications into one
