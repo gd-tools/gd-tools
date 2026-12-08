@@ -53,10 +53,23 @@ reference hosting environment.
 
 ## Get started
 
-1. Download `gdt` for Linux or macOS on amd64 or arm64 from the
+1. Install `gdt` with Homebrew on Linux or macOS (amd64 or arm64).
+
+   ```sh
+   brew install gd-tools/gdt/gdt
+   ```
+
+   To upgrade later, run:
+
+   ```sh
+   brew update
+   brew upgrade gdt
+   ```
+
+   You can also download the matching archive from the
    [GitHub releases page](https://github.com/gd-tools/gd-tools/releases) and put
-   it on your `PATH`, or install it and its Bash, Zsh, and Fish completions
-   with `brew install gd-tools/gdt/gdt` from the [Homebrew tap](https://github.com/gd-tools/homebrew-gdt).
+   `gdt` on your `PATH`.
+
 2. From a dedicated private directory, create an organization. Replace
    `example.test` with a domain you administer.
 
