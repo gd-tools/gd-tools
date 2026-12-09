@@ -81,12 +81,12 @@ func TestSeafileAdministrativeLifecycle(t *testing.T) {
 	reject("unsupported Seafile Professional version", "create", "seafile", "files", "example.test", "--version", "14.0.0")
 	reject("claimed by", "create", "seafile", "cloud", "example.test")
 	run("create", "seafile", "files", "example.test", "--server", "apps.example.test")
-	run("create", "seafile", "second", "example.test", "--server", "apps.example.test")
+	run("create", "seafile", "second", "example.test", "--server", "apps.example.test", "--version", "13.0")
 	run("update", "seafile", seafileFQDN, "--language", "en", "--region", "GB")
 	stored := resource.GetCurrentOrganization()
 	sea := stored.Seafiles[0]
 	if sea.FQDN() != seafileFQDN || sea.Admin != "admin@example.test" || sea.AdminPassword == "" ||
-		sea.Version != "13.0.32" || sea.Language != "en" || sea.Region != "GB" || sea.Server == nil ||
+		sea.Version != "13.0" || sea.Language != "en" || sea.Region != "GB" || sea.Server == nil ||
 		sea.Server.FQDN() != "apps.example.test" || sea.Port == stored.Nextclouds[0].Port || sea.Port == stored.Seafiles[1].Port ||
 		sea.Port == sea.Server.AppsPort {
 		t.Fatalf("unexpected Seafile instance identity, version, host, port or settings")
@@ -168,9 +168,29 @@ func TestSeafileAdministrativeLifecycle(t *testing.T) {
 	}
 }
 
-func TestSeafileLoaderRejectsConflictsAndDanglingReferences(t *testing.T) {
+func TestSeafileLoadsLegacyVersion(t *testing.T) {
 	lyt, _ := seafileWorkspaceTest(t)
 	const entry = `{"host_name":"files","domain_name":"example.test","server_fqdn":"apps.example.test","version":"13.0.32","admin":"admin@example.test","port":8090}`
+	config := strings.TrimSuffix(seafileWorkspace, "}") + `,"seafiles":[` + entry + `]}`
+	if err := lyt.WriteFile(resource.OrganizationFile, []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	org, err := resource.TryLoadOrganizationReadOnly(lyt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := org.Seafiles[0].Version; got != "13.0" {
+		t.Fatalf("loaded version %q, want 13.0", got)
+	}
+	after, err := lyt.ReadFile(resource.OrganizationFile)
+	if err != nil || string(after) != config {
+		t.Fatalf("read-only load changed organization.json: %v", err)
+	}
+}
+
+func TestSeafileLoaderRejectsConflictsAndDanglingReferences(t *testing.T) {
+	lyt, _ := seafileWorkspaceTest(t)
+	const entry = `{"host_name":"files","domain_name":"example.test","server_fqdn":"apps.example.test","version":"13.0","admin":"admin@example.test","port":8090}`
 	for _, tt := range []struct {
 		old, new, want string
 	}{
@@ -210,7 +230,7 @@ func TestSeafileCompletion(t *testing.T) {
 		want string
 	}{
 		{[]string{"show", "seafile", "fil"}, seafileFQDN},
-		{[]string{"create", "seafile", "files", "example.test", "--version", "13"}, "13.0.32"},
+		{[]string{"create", "seafile", "files", "example.test", "--version", "13"}, "13.0"},
 		{[]string{"create", "seafile", "files", "example.test", "--server", "app"}, "apps.example.test"},
 		{[]string{"delete", "seafile:user", seafileFQDN, "ali"}, "alice@example.test"},
 		{[]string{"update", "seafile:group", seafileFQDN, "staff", "--add-user", "ali"}, "alice@example.test"},

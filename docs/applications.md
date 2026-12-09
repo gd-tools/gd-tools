@@ -85,3 +85,15 @@ plugin or theme updates.
 | Image change with existing data | Verify the new image and preserved database, uploads, plugins and themes. Exercise the native database upgrade prompt separately |
 | Reboot | Existing site returns without gdt, including with delayed MariaDB startup |
 | Interrupted deployment | Retry the same command after interruption before readiness and after Caddy file publication |
+
+## Seafile Professional version policy
+
+The administrative configuration uses the supported version series `13.0`.
+Future deployment will use `seafileltd/seafile-pro-mc:13.0-latest` as its
+sole default image. It will follow the Nextcloud and WordPress Compose
+policy, using `--pull missing` for regular deployments and `--pull always`
+when the operator requests `--pull`. This lets operators pick up patch
+and security updates within 13.0 without a gd-tools release.
+
+Unqualified `latest` tags, testing images, beta releases, and automatic
+major version upgrades are excluded.

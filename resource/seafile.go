@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const SeafileVersion = "13.0.32"
+const SeafileVersion = "13.0"
 
 // Seafile describes the desired configuration of a Seafile Professional instance.
 type Seafile struct {
@@ -55,12 +55,18 @@ func (sea Seafile) FQDN() string {
 
 func ValidateSeafileVersion(_ string, value *string) error {
 	if *value != SeafileVersion {
-		return fmt.Errorf("unsupported Seafile Professional version %q, expected %s", *value, SeafileVersion)
+		return fmt.Errorf("unsupported Seafile Professional version series %q, expected %s", *value, SeafileVersion)
 	}
 	return nil
 }
 
 func (org *Organization) LoadAllSeafiles() error {
+	for i := range org.Seafiles {
+		// Earlier CLI versions stored the fixed patch version.
+		if org.Seafiles[i].Version == "13.0.32" {
+			org.Seafiles[i].Version = SeafileVersion
+		}
+	}
 	if err := org.prepareSeafiles(org.Seafiles); err != nil {
 		return err
 	}
