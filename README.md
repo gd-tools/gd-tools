@@ -53,28 +53,23 @@ reference hosting environment.
 
 ## Get started
 
-1. Install `gdt` with Homebrew on Linux or macOS (amd64 or arm64).
+1. Download the matching archive and `checksums.txt` from the official
+   [GitHub releases page](https://github.com/gd-tools/gd-tools/releases).
+   Workstation archives are available for Linux and macOS, each on amd64 and
+   arm64. Verify the archive's SHA-256 checksum, extract it, put `gdt` in a
+   directory on your `PATH`, and run `gdt --version`. The single executable
+   contains the embedded production agent. No package manager or separate
+   agent installation is required on the workstation.
 
-   ```sh
-   brew install gd-tools/gdt/gdt
-   ```
-
-   To upgrade later, run:
-
-   ```sh
-   brew update
-   brew upgrade gdt
-   ```
-
-   You can also download the matching archive from the
-   [GitHub releases page](https://github.com/gd-tools/gd-tools/releases) and put
-   `gdt` on your `PATH`.
+   If you already use Homebrew, `brew install gd-tools/gdt/gdt` is an optional
+   alternative. See [Installation & Bootstrap](https://github.com/gd-tools/gd-tools/wiki/01-Installation-%26-Bootstrap)
+   for exact archive names, checksum verification, shell completion, and
+   upgrades for both installation methods.
 
 2. From a dedicated private directory, create an organization. Replace
    `example.test` with a domain you administer.
 
    ```sh
-   gdt --version
    gdt create organization --name "Example Organization" --origin example.test
    gdt show organization
    ```
