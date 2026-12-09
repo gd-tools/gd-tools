@@ -80,10 +80,13 @@ func TestAppDeployPrerequisites(t *testing.T) {
 				response  protocol.Response
 				wantError string
 				pull      bool
+				resources bool
 				failAt    string
 			}{
 				{name: "first deployment"},
 				{name: "explicit pull on deployment", pull: true},
+				{name: "provision resources", resources: true},
+				{name: "resource provisioning fails", resources: true, failAt: "https", wantError: "create Seafile library failed"},
 				{name: "database timeout", failAt: "start", wantError: "db healthcheck timed out"},
 				{name: "not ready locally", failAt: "reconcile", wantError: "local readiness failed"},
 				{name: "TLS certificate pending", failAt: "https", wantError: "HTTPS readiness failed"},
@@ -92,10 +95,19 @@ func TestAppDeployPrerequisites(t *testing.T) {
 				{name: "reboot breakpoint", response: protocol.Response{Breakpoint: "reboot required after package upgrade"}, wantError: "reboot required"},
 				{name: "failed prerequisite", response: protocol.Response{Error: "synthetic setup error"}, wantError: "synthetic setup error"},
 			} {
-				if tc.pull && name == "redirect" || tc.failAt != "" && !fullDeployment || tc.failAt == "https" && name != "seafile" {
+				if tc.pull && name == "redirect" || tc.failAt != "" && !fullDeployment || (tc.failAt == "https" || tc.resources) && name != "seafile" {
 					continue
 				}
 				t.Run(tc.name, func(t *testing.T) {
+					if tc.resources {
+						sea := &org.Seafiles[0]
+						initial := *sea
+						t.Cleanup(func() { *sea = initial })
+						sea.Users = []resource.SeafileUser{{Login: "user@example.test", InitialPassword: "synthetic-user-password"}}
+						sea.Groups = []resource.SeafileGroup{{Name: "Readers", Members: []string{"user@example.test"}}}
+						sea.Libraries = []string{"Documents"}
+						sea.Grants = []resource.SeafileGrant{{Library: "Documents", Group: "Readers", Permission: resource.SeafileRead}}
+					}
 					listener, err := tls.Listen("tcp4", "127.0.0.1:0", config)
 					if err != nil {
 						t.Fatal(err)
@@ -185,15 +197,27 @@ func TestAppDeployPrerequisites(t *testing.T) {
 								sea := req.Seafile
 								if sea.VerifyHTTPS {
 									stages = append(stages, "https")
-									if sea.FQDN != fqdn || sea.AdminPassword != "" {
-										t.Error("Seafile HTTPS probe targeted the wrong instance or included credentials")
+									if sea.FQDN != fqdn || sea.HasResources() != tc.resources {
+										t.Error("Seafile HTTPS request targeted the wrong instance or lost its provisioning mode")
+									}
+									if tc.resources {
+										configured := org.Seafiles[0]
+										if sea.Admin != configured.Admin || sea.AdminPassword != configured.AdminPassword ||
+											len(sea.Users) != 1 || sea.Users[0] != protocol.SeafileUser(configured.Users[0]) ||
+											len(sea.Groups) != 1 || sea.Groups[0].Name != "Readers" || !slices.Equal(sea.Groups[0].Members, configured.Groups[0].Members) ||
+											!slices.Equal(sea.Libraries, configured.Libraries) || len(sea.Grants) != 1 ||
+											sea.Grants[0] != (protocol.SeafileGrant{Library: "Documents", Group: "Readers", Permission: "r"}) {
+											t.Error("Seafile HTTPS request lost desired resources or administrator credentials")
+										}
+									} else if sea.Admin != "" || sea.AdminPassword != "" {
+										t.Error("Seafile HTTPS probe included credentials without resources")
 									}
 									if tc.failAt == "https" {
 										return protocol.Response{Error: tc.wantError}
 									}
 									return protocol.Response{}
 								}
-								if sea.FQDN != fqdn || sea.Project != header.Short || sea.Port != header.Port || sea.Pull != tc.pull ||
+								if sea.HasResources() || sea.FQDN != fqdn || sea.Project != header.Short || sea.Port != header.Port || sea.Pull != tc.pull ||
 									sea.Admin != org.Seafiles[0].Admin || sea.AdminPassword != org.Seafiles[0].AdminPassword {
 									t.Error("Seafile request lost its target, pull strategy or bootstrap credentials")
 								}
@@ -322,7 +346,17 @@ func assertAppComposeTemplate(t *testing.T, app, compose string) {
 		want = append(want, "name: app", "image: seafileltd/seafile-pro-mc:13.0-latest", "image: mariadb:10.11",
 			"image: redis:7.4", "127.0.0.1:8040:80", "/db:/var/lib/mysql", "/shared:/shared", "subnet:", "gateway:",
 			"SEAFILE_SERVER_HOSTNAME: \"app.example.test\"", "SEAFILE_SERVER_PROTOCOL: https",
-			"INIT_SEAFILE_ADMIN_EMAIL:", "INIT_SEAFILE_ADMIN_PASSWORD:", "JWT_PRIVATE_KEY:", "CACHE_PROVIDER: redis",
+			`MARIADB_ROOT_PASSWORD: "${GDT_SEAFILE_DB_ROOT_PASSWORD:?missing database root password}"`,
+			`INIT_SEAFILE_MYSQL_ROOT_PASSWORD: "${GDT_SEAFILE_DB_ROOT_PASSWORD:?missing database root password}"`,
+			"SEAFILE_MYSQL_DB_HOST: db\n", `SEAFILE_MYSQL_DB_PORT: "3306"`, "SEAFILE_MYSQL_DB_USER: seafile\n",
+			`SEAFILE_MYSQL_DB_PASSWORD: "${GDT_SEAFILE_DB_PASSWORD:?missing database password}"`,
+			"SEAFILE_MYSQL_DB_CCNET_DB_NAME: ccnet_db\n",
+			"SEAFILE_MYSQL_DB_SEAFILE_DB_NAME: seafile_db\n",
+			"SEAFILE_MYSQL_DB_SEAHUB_DB_NAME: seahub_db\n",
+			`INIT_SEAFILE_ADMIN_EMAIL: "${GDT_SEAFILE_ADMIN:?missing initial administrator}"`,
+			`INIT_SEAFILE_ADMIN_PASSWORD: "${GDT_SEAFILE_ADMIN_PASSWORD:?missing initial administrator password}"`,
+			`JWT_PRIVATE_KEY: "${GDT_SEAFILE_JWT_KEY:?missing JWT key}"`,
+			"CACHE_PROVIDER: redis\n", "REDIS_HOST: redis\n", `REDIS_PORT: "6379"`,
 			"ENABLE_SEADOC: \"false\"", "ENABLE_NOTIFICATION_SERVER: \"false\"")
 		if strings.Count(compose, "    image:") != 3 || strings.Contains(compose, "synthetic-seafile-password") {
 			t.Error("Seafile Compose must contain exactly three images and keep bootstrap credentials in the environment file")

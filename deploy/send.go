@@ -74,7 +74,11 @@ func Send(ctx context.Context, dctx *DeployContext, req *protocol.Request) (*pro
 		defer cancel()
 	case req.Seafile != nil && req.Seafile.VerifyHTTPS:
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, protocol.SeafileHTTPSTimeout+15*time.Second)
+		timeout := protocol.SeafileHTTPSTimeout + 15*time.Second
+		if req.Seafile.HasResources() {
+			timeout += protocol.SeafileResourcesTimeout
+		}
+		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
 	case req.Seafile != nil:
 		var cancel context.CancelFunc

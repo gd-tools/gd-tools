@@ -76,6 +76,21 @@ func deploySeafileRun(ctx context.Context, dctx *DeployContext) error {
 	if err := restartServices(ctx, dctx); err != nil {
 		return err
 	}
-	_, err := Send(ctx, dctx, &protocol.Request{Seafile: &protocol.Seafile{FQDN: fqdn, VerifyHTTPS: true}})
+	verify := &protocol.Seafile{FQDN: fqdn, VerifyHTTPS: true, Libraries: sea.Libraries}
+	for _, user := range sea.Users {
+		verify.Users = append(verify.Users, protocol.SeafileUser(user))
+	}
+	for _, group := range sea.Groups {
+		verify.Groups = append(verify.Groups, protocol.SeafileGroup(group))
+	}
+	for _, grant := range sea.Grants {
+		verify.Grants = append(verify.Grants, protocol.SeafileGrant{
+			Library: grant.Library, Group: grant.Group, Permission: string(grant.Permission),
+		})
+	}
+	if verify.HasResources() {
+		verify.Admin, verify.AdminPassword = sea.Admin, sea.AdminPassword
+	}
+	_, err := Send(ctx, dctx, &protocol.Request{Seafile: verify})
 	return err
 }

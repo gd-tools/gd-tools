@@ -32,7 +32,11 @@ func handleSeafile(lyt *layout.Layout, sea *protocol.Seafile) ([]string, error) 
 		if err := waitSeafileLogin(ctx, sea); err != nil {
 			return nil, fmt.Errorf("Seafile %s: HTTPS through Caddy: %w", fqdn, err)
 		}
-		return []string{fmt.Sprintf("[ok] %s: Seafile login and TLS certificate are ready through Caddy", fqdn)}, nil
+		status := []string{fmt.Sprintf("[ok] %s: Seafile login and TLS certificate are ready through Caddy", fqdn)}
+		if !sea.HasResources() {
+			return status, nil
+		}
+		return provisionSeafileResources(sea, status)
 	}
 	if sea.Project == "" || sea.Port < 1 || sea.Port > 65535 {
 		return nil, fmt.Errorf("Seafile deployment requires a project and local port")
@@ -187,22 +191,28 @@ func seafileSearchConfig(config string) string {
 	return result.String()
 }
 
-func waitSeafileLogin(ctx context.Context, sea *protocol.Seafile) error {
+func seafileHTTPClient(https bool, timeout time.Duration) *http.Client {
 	transport := &http.Transport{}
-	defer transport.CloseIdleConnections()
-	origin := "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(sea.Port))
-	if sea.VerifyHTTPS {
+	if https {
 		// Check the public hostname and certificate through local Caddy. The
 		// Caddy activation already checks public DNS against the hosting server.
-		origin = "https://" + sea.FQDN
 		dialer := &net.Dialer{}
 		transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return dialer.DialContext(ctx, network, "127.0.0.1:443")
 		}
 	}
-	client := &http.Client{
-		Transport: transport, Timeout: 5 * time.Second,
+	return &http.Client{
+		Transport: transport, Timeout: timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+func waitSeafileLogin(ctx context.Context, sea *protocol.Seafile) error {
+	client := seafileHTTPClient(sea.VerifyHTTPS, 5*time.Second)
+	defer client.CloseIdleConnections()
+	origin := "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(sea.Port))
+	if sea.VerifyHTTPS {
+		origin = "https://" + sea.FQDN
 	}
 	url := origin + "/accounts/login/"
 	ticker := time.NewTicker(2 * time.Second)

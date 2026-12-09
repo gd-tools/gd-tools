@@ -49,8 +49,8 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		return nil
 	}
 
-	// Serialize the Compose file writes, credential initialization and startup.
-	if req.Seafile != nil && !req.Seafile.VerifyHTTPS {
+	// Serialize Seafile startup and resource reconciliation with other Seafile writes.
+	if req.Seafile != nil && (!req.Seafile.VerifyHTTPS || req.Seafile.HasResources()) {
 		seafileDeployMu.Lock()
 		defer seafileDeployMu.Unlock()
 	}

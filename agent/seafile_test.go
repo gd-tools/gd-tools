@@ -95,6 +95,20 @@ func TestSeafileDeploy(t *testing.T) {
 	if err != nil || !strings.Contains(string(firstEnv), `GDT_SEAFILE_ADMIN_PASSWORD="synthetic-$$HOME-\""`) {
 		t.Fatal("initial administrator secret was not persisted literally")
 	}
+	values := make(map[string]string)
+	for line := range strings.SplitSeq(string(firstEnv), "\n") {
+		if key, value, ok := strings.Cut(line, "="); ok {
+			values[key] = value
+		}
+	}
+	if values["GDT_SEAFILE_ADMIN"] != `"admin@example.test"` {
+		t.Error("credentials file is missing the initial administrator email")
+	}
+	for _, key := range []string{"GDT_SEAFILE_DB_ROOT_PASSWORD", "GDT_SEAFILE_DB_PASSWORD", "GDT_SEAFILE_JWT_KEY"} {
+		if values[key] == "" {
+			t.Errorf("credentials file is missing a value for %s", key)
+		}
+	}
 	if info, err := lyt.FS.Stat(envPath); err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatal("credentials file must have mode 0600")
 	}

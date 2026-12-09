@@ -97,3 +97,61 @@ and security updates within 13.0 without a gd-tools release.
 
 Unqualified `latest` tags, testing images, beta releases, and automatic
 major version upgrades are excluded.
+
+### Seafile Professional initial setup and retry
+
+The [official Professional 13 Compose template](https://raw.githubusercontent.com/haiwen/seafile-admin-docs/13.0/manual/repo/docker/pro/seafile-server.yml)
+passes the database names to the Seafile container. The
+[13.0 bootstrap script](https://github.com/haiwen/seafile-docker/blob/master/scripts/scripts_13.0/bootstrap.py)
+passes empty values to the native setup command when those variables are
+absent. The command rejects the empty CCNet name during parameter validation
+and exits with status 255. The earlier gd-tools template omitted all three
+names.
+
+| Container variable | Value |
+| --- | --- |
+| `SEAFILE_MYSQL_DB_HOST` | `db` |
+| `SEAFILE_MYSQL_DB_PORT` | `3306` |
+| `SEAFILE_MYSQL_DB_USER` | `seafile` |
+| `SEAFILE_MYSQL_DB_CCNET_DB_NAME` | `ccnet_db` |
+| `SEAFILE_MYSQL_DB_SEAFILE_DB_NAME` | `seafile_db` |
+| `SEAFILE_MYSQL_DB_SEAHUB_DB_NAME` | `seahub_db` |
+| `SEAFILE_SERVER_HOSTNAME`, `SEAFILE_SERVER_PROTOCOL` | Instance FQDN and `https` |
+| `CACHE_PROVIDER`, `REDIS_HOST`, `REDIS_PORT` | `redis`, `redis`, `6379` |
+
+Compose reads the root password, application database password, initial
+administrator email and password, and JWT key from the generated `.env`
+file. The same persisted root password feeds MariaDB's
+`MARIADB_ROOT_PASSWORD` and Seafile's `INIT_SEAFILE_MYSQL_ROOT_PASSWORD`.
+The fixed database names and ports live in Compose, so existing credential
+files need no migration.
+
+After this parameter validation failure, rerun `gdt deploy seafile <fqdn>`
+with a build that includes the corrected template. Keep the original `.env`
+and both data directories. Compose recreates the Seafile container when its
+environment changes, and the native entrypoint runs setup again if
+`/shared/seafile/seafile-data` is absent. The missing-name error occurs before
+schema generation, so this failure alone requires no manual cleanup.
+
+If a later failure has already produced the Seafile data directory or a
+partial schema, inspect the state before retrying. The entrypoint uses the
+data directory to skip setup, and gd-tools preserves the existing data and
+credentials. Readiness requires the existing Seahub login checks and an
+active administrator before Caddy activates the route.
+
+### Seafile Professional resource provisioning
+
+After checking HTTPS readiness, `gdt deploy seafile <fqdn> [--pull]` asks
+the agent to add the users, groups, group memberships, libraries, and
+group shares declared in the organization configuration. Users sign in
+with their email address. The configured administrator owns the libraries
+and authenticates the provisioning requests. Deployments with resources
+require the administrator's current password in the organization configuration.
+The agent uses a Seafile account token held in memory for the request.
+
+A redeploy reuses matching resources and adds missing entries. It reports
+existing shares whose permissions differ from the requested `r` or `rw`.
+Manage existing passwords, permissions, and other settings in Seafile.
+Removing an entry from the organization configuration leaves the resource
+in Seafile. If provisioning fails, rerun deployment after fixing the reported
+operation to resume from the resources already created.
