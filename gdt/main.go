@@ -99,7 +99,7 @@ func execute(lyt *layout.Layout, args []string) error {
 			break
 		}
 	}
-	if dry || isDomainOverview(lyt, args) || isNextcloudResourceShow(lyt, args) {
+	if dry || isDomainOverview(lyt, args) || isNextcloudResourceShow(lyt, args) || isSeafileCommand(lyt, args) {
 		load = resource.TryLoadOrganizationReadOnly
 	}
 
@@ -154,4 +154,18 @@ func isNextcloudResourceShow(lyt *layout.Layout, args []string) bool {
 	cmd, _, err := NewRootCommand(lyt).Find(args)
 	return err == nil && cmd.Parent() != nil && cmd.Parent().Name() == "show" &&
 		strings.HasPrefix(cmd.Name(), "nextcloud:")
+}
+
+// Seafile commands save only explicit changes to the admin JSON.
+func isSeafileCommand(lyt *layout.Layout, args []string) bool {
+	if !slices.ContainsFunc(args, func(arg string) bool {
+		return arg == "seafile" || strings.HasPrefix(arg, "seafile:")
+	}) {
+		return false
+	}
+	if len(args) > 0 && (args[0] == "__complete" || args[0] == "__completeNoDesc") {
+		args = args[1:]
+	}
+	cmd, _, err := NewRootCommand(lyt).Find(args)
+	return err == nil && (cmd.Name() == "seafile" || strings.HasPrefix(cmd.Name(), "seafile:"))
 }

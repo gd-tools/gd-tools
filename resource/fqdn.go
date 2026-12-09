@@ -24,6 +24,9 @@ func (org *Organization) appSites() []appSite {
 	for _, app := range org.Nextclouds {
 		add("Nextcloud", app.FQDN(), "", app.ServerFQDN)
 	}
+	for _, app := range org.Seafiles {
+		add("Seafile", app.FQDN(), "", app.ServerFQDN)
+	}
 	for _, app := range org.OwnClouds {
 		add("ownCloud", app.FQDN(), "", app.ServerFQDN)
 	}

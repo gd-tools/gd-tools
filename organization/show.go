@@ -128,6 +128,13 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 		}
 	}
 
+	if len(org.Seafiles) > 0 {
+		ui.Printf("\nSeafile:\n")
+		for _, sea := range org.Seafiles {
+			printHostedApp(sea.FQDN(), "", sea.ServerFQDN)
+		}
+	}
+
 	if count := len(org.OwnClouds); count > 0 {
 		ui.Printf("\n")
 		ui.Printf("OwnClouds:\n")

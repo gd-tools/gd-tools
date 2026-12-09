@@ -11,6 +11,7 @@ import (
 	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
 	"github.com/gd-tools/gd-tools/reputation"
+	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
@@ -46,6 +47,11 @@ func updateCommand(lyt *layout.Layout) *cobra.Command {
 		account.UpdateAccountCommand(lyt),
 		reputation.UpdateReputationCommand(lyt),
 
+		seafile.UpdateSeafileCommand(),
+		seafile.ResourceCommand("update", "user"),
+		seafile.ResourceCommand("update", "group"),
+		seafile.ResourceCommand("update", "library"),
+		seafile.ResourceCommand("update", "grant"),
 		nextcloud.UpdateNextcloudCommand(lyt),
 		owncloud.UpdateOwnCloudCommand(lyt),
 

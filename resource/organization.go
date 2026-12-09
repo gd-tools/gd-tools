@@ -130,6 +130,7 @@ type Organization struct {
 	Reputations []Reputation `json:"reputations"`
 
 	Nextclouds []Nextcloud `json:"nextclouds"`
+	Seafiles   []Seafile   `json:"seafiles,omitempty"`
 	OwnClouds  []OwnCloud  `json:"own_clouds"`
 
 	WordPresses []WordPress `json:"word_presses"`
@@ -293,6 +294,10 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 	}
 
 	if err := org.LoadAllNextclouds(); err != nil {
+		return nil, err
+	}
+
+	if err := org.LoadAllSeafiles(); err != nil {
 		return nil, err
 	}
 

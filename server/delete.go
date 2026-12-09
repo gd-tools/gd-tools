@@ -55,6 +55,11 @@ func deleteServerRun(name string) error {
 			return fmt.Errorf("cannot delete server %q: still hosts %q", name, instance.FQDN())
 		}
 	}
+	for _, instance := range org.Seafiles {
+		if instance.ServerFQDN == name {
+			return fmt.Errorf("cannot delete server %q: still hosts %q", name, instance.FQDN())
+		}
+	}
 	for _, instance := range org.OwnClouds {
 		if instance.ServerFQDN == name {
 			return fmt.Errorf("cannot delete server %q: still hosts %q", name, instance.FQDN())
