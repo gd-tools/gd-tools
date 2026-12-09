@@ -1,0 +1,71 @@
+# Created by gd-tools - do not edit.
+
+name: {{ .Short }}
+
+services:
+  db:
+    image: mariadb:10.11
+    pull_policy: missing
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: "${GDT_SEAFILE_DB_ROOT_PASSWORD:?missing database root password}"
+    volumes:
+      - {{ .Layout.DataPath .FQDN "db" }}:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 30
+
+  redis:
+    image: redis:7.4
+    pull_policy: missing
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  seafile:
+    image: seafileltd/seafile-pro-mc:{{ .Version }}-latest
+    pull_policy: missing
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:{{ .Port }}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      INIT_SEAFILE_MYSQL_ROOT_PASSWORD: "${GDT_SEAFILE_DB_ROOT_PASSWORD:?missing database root password}"
+      SEAFILE_MYSQL_DB_HOST: db
+      SEAFILE_MYSQL_DB_USER: seafile
+      SEAFILE_MYSQL_DB_PASSWORD: "${GDT_SEAFILE_DB_PASSWORD:?missing database password}"
+      INIT_SEAFILE_ADMIN_EMAIL: "${GDT_SEAFILE_ADMIN:?missing initial administrator}"
+      INIT_SEAFILE_ADMIN_PASSWORD: "${GDT_SEAFILE_ADMIN_PASSWORD:?missing initial administrator password}"
+      JWT_PRIVATE_KEY: "${GDT_SEAFILE_JWT_KEY:?missing JWT key}"
+      SEAFILE_SERVER_HOSTNAME: "{{ .FQDN }}"
+      SEAFILE_SERVER_PROTOCOL: https
+      CACHE_PROVIDER: redis
+      REDIS_HOST: redis
+      ENABLE_SEADOC: "false"
+      ENABLE_NOTIFICATION_SERVER: "false"
+    volumes:
+      - {{ .Layout.DataPath .FQDN "shared" }}:/shared
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "--header", "Host: {{ .FQDN }}", "--header", "X-Forwarded-Proto: https", "http://127.0.0.1/accounts/login/"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 30
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: {{ .Server.DockerSubnet .Port }}
+          gateway: {{ .Server.DockerGateway .Port }}

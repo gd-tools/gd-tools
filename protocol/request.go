@@ -89,6 +89,9 @@ type Request struct {
 
 	// App: WordPress
 	WordPress *WordPress `json:"word_press"`
+
+	// App: Seafile Professional
+	Seafile *Seafile `json:"seafile,omitempty"`
 }
 
 // MakeFQDN combines a host and domain name into a fully qualified domain name.

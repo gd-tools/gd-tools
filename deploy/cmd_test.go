@@ -22,6 +22,7 @@ func TestDeployConfigureResolvesExplicitAppHost(t *testing.T) {
 	org.Nextclouds = []resource.Nextcloud{{AppHeader: header}}
 	org.OwnClouds = []resource.OwnCloud{{AppHeader: header}}
 	org.WordPresses = []resource.WordPress{{AppHeader: header}}
+	org.Seafiles = []resource.Seafile{{AppHeader: header}}
 
 	previous := resource.GetCurrentOrganization()
 	t.Cleanup(func() { resource.SetCurrentOrganization(previous) })
@@ -34,6 +35,7 @@ func TestDeployConfigureResolvesExplicitAppHost(t *testing.T) {
 		{"nextcloud", func(d *DeployContext) bool { return d.Nextcloud == &org.Nextclouds[0] }},
 		{"owncloud", func(d *DeployContext) bool { return d.OwnCloud == &org.OwnClouds[0] }},
 		{"wordpress", func(d *DeployContext) bool { return d.WordPress == &org.WordPresses[0] }},
+		{"seafile", func(d *DeployContext) bool { return d.Seafile == &org.Seafiles[0] }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cmd := &cobra.Command{Use: tc.name + " <fqdn>"}
@@ -103,5 +105,27 @@ func TestFinishAppDeploymentSelectsHostOnSuccess(t *testing.T) {
 				t.Fatalf("server selection = %q in memory, %q on disk, error %v", org.CurrentServer, data, err)
 			}
 		})
+	}
+}
+
+func TestDeploySeafileCompletions(t *testing.T) {
+	previous := resource.GetCurrentOrganization()
+	t.Cleanup(func() { resource.SetCurrentOrganization(previous) })
+	resource.SetCurrentOrganization(&resource.Organization{Seafiles: []resource.Seafile{
+		{AppHeader: resource.AppHeader{HostName: "files", DomainName: "example.test"}},
+		{AppHeader: resource.AppHeader{HostName: "other", DomainName: "example.test"}},
+	}})
+
+	cmd, _, err := DeployCommand(layout.Test(t.TempDir())).Find([]string{"seafile"})
+	if err != nil || cmd.Name() != "seafile" {
+		t.Fatalf("Seafile command missing: %v", err)
+	}
+	names, directive := cmd.ValidArgsFunction(cmd, nil, "fil")
+	if len(names) != 1 || names[0] != "files.example.test" || directive != cobra.ShellCompDirectiveNoFileComp {
+		t.Fatalf("unexpected completions: %v (%v)", names, directive)
+	}
+	names, _ = cmd.ValidArgsFunction(cmd, names, "")
+	if len(names) != 0 {
+		t.Fatalf("unexpected completions after the FQDN: %v", names)
 	}
 }

@@ -48,6 +48,7 @@ type DeployContext struct {
 	Nextcloud    *resource.Nextcloud
 	OwnCloud     *resource.OwnCloud
 	WordPress    *resource.WordPress
+	Seafile      *resource.Seafile
 	Redirect     *resource.Redirect
 
 	Timeout     int
@@ -129,6 +130,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		DeployNextcloudCmd(dctx),
 		DeployOwnCloudCmd(dctx),
 		DeployWordPressCmd(dctx),
+		DeploySeafileCmd(dctx),
 		DeployRedirectCmd(dctx),
 	)
 
@@ -186,6 +188,13 @@ func (dctx *DeployContext) resolveTarget(command string, args []string) (*resour
 		}
 		dctx.WordPress = wpr
 		return wpr.Server, nil
+	case "seafile":
+		sea, _, err := org.FindSeafile(args[0])
+		if err != nil {
+			return nil, err
+		}
+		dctx.Seafile = sea
+		return sea.Server, nil
 	case "redirect":
 		fqdn := args[0]
 		if err := resource.ValidateDomainName(&fqdn); err != nil {

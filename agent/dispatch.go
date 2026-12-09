@@ -49,6 +49,12 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		return nil
 	}
 
+	// Serialize the Compose file writes, credential initialization and startup.
+	if req.Seafile != nil && !req.Seafile.VerifyHTTPS {
+		seafileDeployMu.Lock()
+		defer seafileDeployMu.Unlock()
+	}
+
 	// ----------- System - mandatory -----------
 
 	if req.System != nil {
@@ -179,6 +185,15 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 	if req.WordPress != nil {
 		status, err := WordPressHandler(lyt, req.WordPress)
+		if err != nil {
+			return err
+		}
+
+		resp.Info(status)
+	}
+
+	if req.Seafile != nil {
+		status, err := handleSeafile(lyt, req.Seafile)
 		if err != nil {
 			return err
 		}
