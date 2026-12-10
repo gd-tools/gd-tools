@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/spf13/afero"
 )
 
 const seafileWorkspace = `{
@@ -96,11 +98,46 @@ func TestSeafileAdministrativeLifecycle(t *testing.T) {
 	const login = "alice@example.test"
 	run("create", "seafile:user", seafileFQDN, login)
 	initialPassword := resource.GetCurrentOrganization().Seafiles[0].Users[0].InitialPassword
-	run("update", "seafile:user", seafileFQDN, login, "--display-name", "Alice Example", "--new-initial-password")
-	password := resource.GetCurrentOrganization().Seafiles[0].Users[0].InitialPassword
-	if password == "" || password == initialPassword {
-		t.Fatal("initial user password was not regenerated")
+	if strings.Count(initialPassword, "-") != 2 {
+		t.Fatal("expected a three-word initial passphrase")
 	}
+	run("update", "seafile:user", seafileFQDN, login, "--display-name", "Alice Example")
+	if resource.GetCurrentOrganization().Seafiles[0].Users[0].InitialPassword != initialPassword {
+		t.Fatal("update without --password changed the initial password")
+	}
+
+	runUserWithPassword := func(verb, login, password string) {
+		t.Helper()
+		output.Reset()
+		cmd := NewRootCommand(lyt)
+		cmd.SetOut(output)
+		cmd.SetErr(output)
+		cmd.SetArgs([]string{verb, "seafile:user", seafileFQDN, login, "--password", password})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("%s seafile:user: %v", verb, err)
+		}
+		if strings.Contains(output.String(), password) {
+			t.Fatalf("%s exposed the initial password", verb)
+		}
+	}
+	const replacement = " synthetic replacement! "
+	runUserWithPassword("update", login, replacement)
+	if resource.GetCurrentOrganization().Seafiles[0].Users[0].InitialPassword != replacement {
+		t.Fatal("update did not store the supplied initial password")
+	}
+	run("update", "seafile:user", seafileFQDN, login, "--password", "")
+	password := resource.GetCurrentOrganization().Seafiles[0].Users[0].InitialPassword
+	if strings.Count(password, "-") != 2 || password == initialPassword {
+		t.Fatal("initial user passphrase was not regenerated")
+	}
+
+	const explicit = " synthetic initial! "
+	runUserWithPassword("create", "bob@example.test", explicit)
+	if resource.GetCurrentOrganization().Seafiles[0].Users[1].InitialPassword != explicit {
+		t.Fatal("create did not store the supplied initial password")
+	}
+	run("delete", "seafile:user", seafileFQDN, "bob@example.test")
+	reject("password must not be empty", "create", "seafile:user", seafileFQDN, "bob@example.test", "--password=")
 	run("create", "seafile:group", seafileFQDN, "staff")
 	reject("could not find Seafile user", "update", "seafile:group", seafileFQDN, "staff", "--add-user", "missing@example.test")
 	run("update", "seafile:group", seafileFQDN, "staff", "--add-user", login)
@@ -246,5 +283,63 @@ func TestSeafileCompletion(t *testing.T) {
 		if err := cmd.Execute(); err != nil || !strings.Contains(output.String(), tt.want+"\n") {
 			t.Fatalf("%v: got %q (%v), want %q", tt.args, output.String(), err, tt.want)
 		}
+	}
+}
+
+func TestResourceMembershipUpdateRollsBackOnSaveFailure(t *testing.T) {
+	lyt, output := seafileWorkspaceTest(t)
+	for _, args := range [][]string{
+		{"create", "seafile", "files", "example.test", "--server", "apps.example.test"},
+		{"create", "nextcloud:user", "cloud.example.test", "alice"},
+		{"create", "nextcloud:user", "cloud.example.test", "bob"},
+		{"create", "nextcloud:group", "cloud.example.test", "staff"},
+		{"update", "nextcloud:group", "cloud.example.test", "staff", "--add-user", "alice"},
+		{"update", "nextcloud:group", "cloud.example.test", "staff", "--add-user", "bob"},
+		{"create", "seafile:user", seafileFQDN, "alice@example.test"},
+		{"create", "seafile:user", seafileFQDN, "bob@example.test"},
+		{"create", "seafile:group", seafileFQDN, "staff"},
+		{"update", "seafile:group", seafileFQDN, "staff", "--add-user", "alice@example.test"},
+		{"update", "seafile:group", seafileFQDN, "staff", "--add-user", "bob@example.test"},
+	} {
+		if err := execute(lyt, args); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+	before, err := lyt.ReadFile(resource.OrganizationFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lyt.FS = afero.NewReadOnlyFs(lyt.FS)
+	org := resource.GetCurrentOrganization()
+	for _, tc := range []struct {
+		command, fqdn, login string
+		members              []string
+	}{
+		{"nextcloud:group", "cloud.example.test", "alice", org.Nextclouds[0].Groups[0].Members},
+		{"seafile:group", seafileFQDN, "alice@example.test", org.Seafiles[0].Groups[0].Members},
+	} {
+		output.Reset()
+		ui.Default = ui.New(output, output)
+		expected := slices.Clone(tc.members)
+		cmd := updateCommand(lyt)
+		cmd.SilenceUsage, cmd.SilenceErrors = true, true
+		cmd.SetArgs([]string{tc.command, tc.fqdn, "staff", "--remove-user", tc.login})
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "failed to create temporary file for "+resource.OrganizationFile) {
+			t.Fatalf("%s: expected a save failure, got %v", tc.command, err)
+		}
+		if !slices.Equal(tc.members, expected) {
+			t.Errorf("%s: failed update mutated the previous member slice", tc.command)
+		}
+		if strings.Contains(output.String(), "configuration for") {
+			t.Errorf("%s: failed update reported success", tc.command)
+		}
+	}
+	if !slices.Equal(org.Nextclouds[0].Groups[0].Members, []string{"alice", "bob"}) ||
+		!slices.Equal(org.Seafiles[0].Groups[0].Members, []string{"alice@example.test", "bob@example.test"}) {
+		t.Error("failed updates changed the organization in memory")
+	}
+	after, err := lyt.ReadFile(resource.OrganizationFile)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("failed updates changed organization.json: %v", err)
 	}
 }

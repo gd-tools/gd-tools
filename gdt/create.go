@@ -35,11 +35,11 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		nextcloud.ResourceCommand("create", "user"),
-		nextcloud.ResourceCommand("create", "group"),
-		nextcloud.ResourceCommand("create", "app"),
-		nextcloud.ResourceCommand("create", "folder"),
-		nextcloud.ResourceCommand("create", "grant"),
+		nextcloud.CreateUserCommand(),
+		nextcloud.CreateGroupCommand(),
+		nextcloud.CreateAppCommand(),
+		nextcloud.CreateFolderCommand(),
+		nextcloud.CreateGrantCommand(),
 		organization.CreateOrganizationCommand(lyt),
 		server.CreateServerCommand(lyt),
 
@@ -48,10 +48,10 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 		reputation.CreateReputationCommand(lyt),
 
 		seafile.CreateSeafileCommand(),
-		seafile.ResourceCommand("create", "user"),
-		seafile.ResourceCommand("create", "group"),
-		seafile.ResourceCommand("create", "library"),
-		seafile.ResourceCommand("create", "grant"),
+		seafile.CreateUserCommand(),
+		seafile.CreateGroupCommand(),
+		seafile.CreateLibraryCommand(),
+		seafile.CreateGrantCommand(),
 		nextcloud.CreateNextcloudCommand(lyt),
 
 		owncloud.CreateOwnCloudCommand(lyt),

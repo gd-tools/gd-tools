@@ -34,11 +34,11 @@ func showCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		nextcloud.ResourceCommand("show", "user"),
-		nextcloud.ResourceCommand("show", "group"),
-		nextcloud.ResourceCommand("show", "app"),
-		nextcloud.ResourceCommand("show", "folder"),
-		nextcloud.ResourceCommand("show", "grant"),
+		nextcloud.ShowUserCommand(),
+		nextcloud.ShowGroupCommand(),
+		nextcloud.ShowAppCommand(),
+		nextcloud.ShowFolderCommand(),
+		nextcloud.ShowGrantCommand(),
 		organization.ShowOrganizationCommand(lyt),
 		server.ShowServerCommand(lyt),
 		domain.ShowDomainCommand(lyt),
@@ -46,10 +46,10 @@ func showCommand(lyt *layout.Layout) *cobra.Command {
 		reputation.ShowReputationCommand(lyt),
 
 		seafile.ShowSeafileCommand(),
-		seafile.ResourceCommand("show", "user"),
-		seafile.ResourceCommand("show", "group"),
-		seafile.ResourceCommand("show", "library"),
-		seafile.ResourceCommand("show", "grant"),
+		seafile.ShowUserCommand(),
+		seafile.ShowGroupCommand(),
+		seafile.ShowLibraryCommand(),
+		seafile.ShowGrantCommand(),
 		nextcloud.ShowNextcloudCommand(lyt),
 		owncloud.ShowOwnCloudCommand(lyt),
 		wordpress.ShowWordPressCommand(lyt),

@@ -20,10 +20,11 @@ func provisionSeafileResources(sea *protocol.Seafile, status []string) ([]string
 	api := seafileAPI{client: client, origin: "https://" + sea.FQDN}
 	result := protocol.Builder{}
 	err := api.provision(ctx, sea, &result)
+	status = append(status, result.Lines()...)
 	if err != nil {
-		return append(status, result.Lines()...), fmt.Errorf("Seafile %s: %w", sea.FQDN, err)
+		return status, fmt.Errorf("Seafile %s: %w", sea.FQDN, err)
 	}
-	return append(status, result.Lines()...), nil
+	return status, nil
 }
 
 func (api *seafileAPI) provision(ctx context.Context, sea *protocol.Seafile, result *protocol.Builder) error {
@@ -98,7 +99,7 @@ func (api *seafileAPI) provisionUsers(ctx context.Context, sea *protocol.Seafile
 			if err := api.request(ctx, seafilePage(path, page)+"&source="+source, nil, &listing); err != nil {
 				return nil, fmt.Errorf("list Seafile users: %w", err)
 			}
-			if !validSeafilePage(len(listing.Data), listing.Data == nil, listing.Total, page) {
+			if !validSeafilePage(listing.Data, listing.Total, page) {
 				return nil, fmt.Errorf("invalid Seafile user list response")
 			}
 			for _, entry := range listing.Data {
@@ -153,8 +154,9 @@ func (api *seafileAPI) provisionUsers(ctx context.Context, sea *protocol.Seafile
 	return users, nil
 }
 
-func validSeafilePage(count int, missing bool, total *int, page int) bool {
-	return !missing && total != nil && *total >= 0 && count <= seafilePageSize &&
+func validSeafilePage(entries []seafileUserEntry, total *int, page int) bool {
+	count := len(entries)
+	return entries != nil && total != nil && *total >= 0 && count <= seafilePageSize &&
 		(count == seafilePageSize || (page-1)*seafilePageSize+count >= *total)
 }
 
@@ -207,7 +209,7 @@ func (api *seafileAPI) ensureMembers(ctx context.Context, groupID int, group pro
 		if err := api.request(ctx, seafilePage(path, page), nil, &listing); err != nil {
 			return fmt.Errorf("list members of Seafile group %q: %w", group.Name, err)
 		}
-		if !validSeafilePage(len(listing.Members), listing.Members == nil, listing.Total, page) {
+		if !validSeafilePage(listing.Members, listing.Total, page) {
 			return fmt.Errorf("invalid member list for Seafile group %q", group.Name)
 		}
 		for _, member := range listing.Members {

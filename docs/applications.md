@@ -4,11 +4,13 @@ See the [organization guide](organization.md) for workspace and server setup. Se
 
 ## Initial administration and recovery
 
-Nextcloud and ownCloud receive separate generated bootstrap passwords. Use
-`gdt show nextcloud <fqdn> --visible` or `gdt show owncloud <fqdn> --visible`
-in a private terminal to retrieve the initial credential. The default login
-is `admin`. Nextcloud accepts an initial login via `gdt create nextcloud
---admin`. Complete WordPress setup in the browser.
+Nextcloud, ownCloud, and Seafile Professional receive separate generated
+bootstrap passwords. In a private terminal, use `gdt show nextcloud <fqdn> --visible`,
+`gdt show owncloud <fqdn> --visible`, or `gdt show seafile <fqdn> --visible`
+to retrieve the initial credentials. Nextcloud and ownCloud default to the
+login `admin`. Use `--admin` when creating a Nextcloud instance to choose a
+different login. Seafile displays the administrator's email address as its
+login. Complete WordPress setup in the browser.
 
 Manage live accounts and passwords in the application. For Nextcloud,
 email recovery requires an account email address and working SMTP. An

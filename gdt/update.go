@@ -35,11 +35,11 @@ func updateCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		nextcloud.ResourceCommand("update", "user"),
-		nextcloud.ResourceCommand("update", "group"),
-		nextcloud.ResourceCommand("update", "app"),
-		nextcloud.ResourceCommand("update", "folder"),
-		nextcloud.ResourceCommand("update", "grant"),
+		nextcloud.UpdateUserCommand(),
+		nextcloud.UpdateGroupCommand(),
+		nextcloud.UpdateAppCommand(),
+		nextcloud.UpdateFolderCommand(),
+		nextcloud.UpdateGrantCommand(),
 		organization.UpdateOrganizationCommand(lyt),
 		server.UpdateServerCommand(lyt),
 
@@ -48,10 +48,10 @@ func updateCommand(lyt *layout.Layout) *cobra.Command {
 		reputation.UpdateReputationCommand(lyt),
 
 		seafile.UpdateSeafileCommand(),
-		seafile.ResourceCommand("update", "user"),
-		seafile.ResourceCommand("update", "group"),
-		seafile.ResourceCommand("update", "library"),
-		seafile.ResourceCommand("update", "grant"),
+		seafile.UpdateUserCommand(),
+		seafile.UpdateGroupCommand(),
+		seafile.UpdateLibraryCommand(),
+		seafile.UpdateGrantCommand(),
 		nextcloud.UpdateNextcloudCommand(lyt),
 		owncloud.UpdateOwnCloudCommand(lyt),
 

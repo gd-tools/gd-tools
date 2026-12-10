@@ -45,7 +45,7 @@ flowchart LR
 | --- | --- |
 | System infrastructure | Caddy reverse proxy, firewall rules, and scheduled Borg backups |
 | Mail | Postfix, Dovecot, and Rspamd, with Roundcube webmail and a mail self-service site |
-| Applications | Nextcloud, ownCloud, and WordPress via Docker Compose, plus web redirects via Caddy |
+| Applications | Nextcloud, ownCloud, Seafile Professional, and WordPress via Docker Compose, plus web redirects via Caddy |
 | Managed DNS | Cloudflare, Hetzner, and IONOS |
 
 Ubuntu 24.04 LTS on amd64 is the server baseline. Hetzner Cloud is the

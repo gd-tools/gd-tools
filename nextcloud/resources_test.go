@@ -7,32 +7,56 @@ import (
 	"testing"
 
 	"github.com/gd-tools/gd-tools/resource"
+	"github.com/spf13/cobra"
 )
 
 func TestNextcloudResourceCRUDPersistsLocalConfiguration(t *testing.T) {
 	org, output := nextcloudTestOrganization(t)
 	addTestNextcloud(t, org)
-	run := func(verb, kind string, args ...string) {
+	run := func(cmd *cobra.Command, args ...string) {
 		t.Helper()
-		if err := executeNextcloudCommand(ResourceCommand(verb, kind), append([]string{testCloud}, args...)...); err != nil {
-			t.Fatalf("%s %s: %v", verb, kind, err)
+		if err := executeNextcloudCommand(cmd, append([]string{testCloud}, args...)...); err != nil {
+			t.Fatalf("%s: %v", cmd.Name(), err)
 		}
 	}
-	run("create", "app", "notes")
-	run("update", "app", "notes", "groupfolders")
-	run("create", "folder", "Drafts")
-	run("update", "folder", "Drafts", "Reports")
-	run("create", "user", "alice", "--email", "alice@example.test")
+	run(CreateAppCommand(), "notes")
+	run(UpdateAppCommand(), "notes", "groupfolders")
+	run(CreateFolderCommand(), "Drafts")
+	run(UpdateFolderCommand(), "Drafts", "Reports")
+	run(CreateUserCommand(), "alice", "--email", "alice@example.test")
 	initial := readStoredNextclouds(t, org)[0].Users[0].InitialPassword
-	run("update", "user", "alice", "--display-name", "Alice Example", "--new-initial-password")
-	run("create", "group", "staff")
-	run("update", "group", "staff", "--add-user", "alice")
-	run("create", "grant", "Reports", "staff")
-	run("update", "grant", "Reports", "staff", "--write")
+	if strings.Count(initial, "-") != 2 {
+		t.Fatal("expected a three-word initial passphrase")
+	}
+	run(UpdateUserCommand(), "alice", "--display-name", "Alice Example")
+	if readStoredNextclouds(t, org)[0].Users[0].InitialPassword != initial {
+		t.Fatal("update without --password changed the initial password")
+	}
+	const replacement = " synthetic replacement! "
+	run(UpdateUserCommand(), "alice", "--password", replacement)
+	if readStoredNextclouds(t, org)[0].Users[0].InitialPassword != replacement {
+		t.Fatal("update did not store the supplied initial password")
+	}
+	run(UpdateUserCommand(), "alice", "--password=")
+
+	const explicit = " synthetic initial! "
+	run(CreateUserCommand(), "bob", "--password", explicit)
+	if readStoredNextclouds(t, org)[0].Users[1].InitialPassword != explicit {
+		t.Fatal("create did not store the supplied initial password")
+	}
+	run(DeleteUserCommand(), "bob")
+	requireNextcloudError(t, executeNextcloudCommand(CreateUserCommand(), testCloud, "bob", "--password="), "password must not be empty")
+	if strings.Contains(output.String(), explicit) || strings.Contains(output.String(), replacement) {
+		t.Fatal("create or update exposed an initial password")
+	}
+	run(CreateGroupCommand(), "staff")
+	run(UpdateGroupCommand(), "staff", "--add-user", "alice")
+	run(CreateGrantCommand(), "Reports", "staff")
+	run(UpdateGrantCommand(), "Reports", "staff", "--write")
 
 	stored := readStoredNextclouds(t, org)[0]
 	user := stored.Users[0]
-	if initial == "" || user.InitialPassword == "" || user.InitialPassword == initial || user.Email != "alice@example.test" || user.DisplayName != "Alice Example" {
+	if strings.Count(user.InitialPassword, "-") != 2 || user.InitialPassword == initial || user.Email != "alice@example.test" || user.DisplayName != "Alice Example" {
 		t.Fatal("configured user update or initial password generation failed")
 	}
 	if !slices.Equal(stored.Apps, []string{"groupfolders"}) || !slices.Equal(stored.Folders, []string{"Reports"}) ||
@@ -45,11 +69,11 @@ func TestNextcloudResourceCRUDPersistsLocalConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	output.Reset()
-	run("show", "app", "groupfolders")
-	run("show", "folder", "Reports")
-	run("show", "user", "alice")
-	run("show", "group", "staff")
-	run("show", "grant", "Reports", "staff")
+	run(ShowAppCommand(), "groupfolders")
+	run(ShowFolderCommand(), "Reports")
+	run(ShowUserCommand(), "alice")
+	run(ShowGroupCommand(), "staff")
+	run(ShowGrantCommand(), "Reports", "staff")
 	for _, value := range []string{"groupfolders", "Reports", "alice@example.test", "staff", "write=true"} {
 		if !strings.Contains(output.String(), value) {
 			t.Errorf("show output omits %q", value)
@@ -58,18 +82,18 @@ func TestNextcloudResourceCRUDPersistsLocalConfiguration(t *testing.T) {
 	if strings.Contains(output.String(), user.InitialPassword) {
 		t.Fatal("show exposed the initial password")
 	}
-	requireNextcloudError(t, executeNextcloudCommand(ResourceCommand("delete", "group"), testCloud, "staff"), "remove the configured grants")
-	requireNextcloudError(t, executeNextcloudCommand(ResourceCommand("delete", "user"), testCloud, "alice"), "remove the configured membership")
+	requireNextcloudError(t, executeNextcloudCommand(DeleteGroupCommand(), testCloud, "staff"), "remove the configured grants")
+	requireNextcloudError(t, executeNextcloudCommand(DeleteUserCommand(), testCloud, "alice"), "remove the configured membership")
 	after, err := org.Layout.ReadFile(resource.OrganizationFile)
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatal("show or rejected delete changed the workspace")
 	}
 
-	run("delete", "grant", "Reports", "staff")
-	run("delete", "group", "staff")
-	run("delete", "user", "alice")
-	run("delete", "folder", "Reports")
-	run("delete", "app", "groupfolders")
+	run(DeleteGrantCommand(), "Reports", "staff")
+	run(DeleteGroupCommand(), "staff")
+	run(DeleteUserCommand(), "alice")
+	run(DeleteFolderCommand(), "Reports")
+	run(DeleteAppCommand(), "groupfolders")
 	stored = readStoredNextclouds(t, org)[0]
 	if len(stored.Apps)+len(stored.Folders)+len(stored.Users)+len(stored.Groups)+len(stored.Grants) != 0 {
 		t.Fatal("delete did not remove the configured resources")

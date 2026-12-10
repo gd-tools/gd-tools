@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/dns"
@@ -179,4 +180,232 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 	ui.Verified(fmt.Sprintf("Nextcloud %q has been created", nxt.FQDN()))
 
 	return nil
+}
+
+func CreateUserCommand() *cobra.Command {
+	var initialPassword string
+	var displayName string
+	var email string
+	cmd := &cobra.Command{
+		Use:               "nextcloud:user <fqdn> <name>",
+		Short:             "create a Nextcloud user entry in the local configuration",
+		Long:              resourceDescription,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := cobra.ExactArgs(2)(cmd, args); err != nil {
+				return err
+			}
+			return validateResourceNames(args, "Nextcloud user name")
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return createUserRun(cmd, args, displayName, email, initialPassword)
+		},
+	}
+	if org := resource.GetCurrentOrganization(); org != nil {
+		cmd.ValidArgsFunction = org.CompleteNextclouds
+	}
+	cmd.Flags().StringVar(&displayName, "display-name", "", "initial display name")
+	cmd.Flags().StringVar(&email, "email", "", "initial email address")
+	cmd.Flags().StringVar(&initialPassword, "password", "", "initial password (generates a three-word passphrase if omitted)")
+	return cmd
+}
+
+func createUserRun(cmd *cobra.Command, args []string, displayName, email, initialPassword string) error {
+	org, nxt, err := findNextcloud(args[0])
+	if err != nil {
+		return err
+	}
+	login := args[1]
+	if login == nxt.Admin {
+		return fmt.Errorf("Nextcloud user %q is the initial administrator", login)
+	}
+	if userIndex(nxt, login) >= 0 {
+		return fmt.Errorf("Nextcloud user %q already exists", login)
+	}
+	updated := *nxt
+	user := protocol.NextcloudUser{Login: login}
+	if cmd.Flags().Changed("display-name") {
+		user.DisplayName = strings.TrimSpace(displayName)
+	}
+	if cmd.Flags().Changed("email") {
+		address, err := normalizeUserEmail(email)
+		if err != nil {
+			return err
+		}
+		user.Email = address
+	}
+	if !cmd.Flags().Changed("password") {
+		initialPassword = protocol.CreatePassphrase(3)
+	} else if initialPassword == "" {
+		return fmt.Errorf("password must not be empty")
+	}
+	user.InitialPassword = initialPassword
+	updated.Users = append(slices.Clone(nxt.Users), user)
+	slices.SortFunc(updated.Users, func(a, b protocol.NextcloudUser) int { return strings.Compare(a.Login, b.Login) })
+	return saveNextcloudResources(org, nxt, updated, "Saved Nextcloud user configuration for ")
+}
+
+func CreateGroupCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:               "nextcloud:group <fqdn> <name>",
+		Short:             "create a Nextcloud group entry in the local configuration",
+		Long:              resourceDescription,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := cobra.ExactArgs(2)(cmd, args); err != nil {
+				return err
+			}
+			return validateResourceNames(args, "Nextcloud group name")
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			return createGroupRun(args)
+		},
+	}
+	if org := resource.GetCurrentOrganization(); org != nil {
+		cmd.ValidArgsFunction = org.CompleteNextclouds
+	}
+	return cmd
+}
+
+func createGroupRun(args []string) error {
+	org, nxt, err := findNextcloud(args[0])
+	if err != nil {
+		return err
+	}
+	name := args[1]
+	if groupIndex(nxt, name) >= 0 {
+		return fmt.Errorf("Nextcloud group %q already exists", name)
+	}
+	updated := *nxt
+	updated.Groups = append(slices.Clone(nxt.Groups), protocol.NextcloudGroup{Name: name})
+	slices.SortFunc(updated.Groups, func(a, b protocol.NextcloudGroup) int { return strings.Compare(a.Name, b.Name) })
+	return saveNextcloudResources(org, nxt, updated, "Saved Nextcloud group configuration for ")
+}
+
+func CreateAppCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:               "nextcloud:app <fqdn> <name>",
+		Short:             "create a Nextcloud app entry in the local configuration",
+		Long:              resourceDescription,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := cobra.ExactArgs(2)(cmd, args); err != nil {
+				return err
+			}
+			return validateResourceNames(args, "Nextcloud app ID")
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			return createAppRun(args)
+		},
+	}
+	if org := resource.GetCurrentOrganization(); org != nil {
+		cmd.ValidArgsFunction = org.CompleteNextclouds
+	}
+	return cmd
+}
+
+func createAppRun(args []string) error {
+	org, nxt, err := findNextcloud(args[0])
+	if err != nil {
+		return err
+	}
+	name := args[1]
+	if slices.Index(nxt.Apps, name) >= 0 {
+		return fmt.Errorf("Nextcloud app %q already exists", name)
+	}
+	updated := *nxt
+	updated.Apps = append(slices.Clone(nxt.Apps), name)
+	slices.Sort(updated.Apps)
+	return saveNextcloudResources(org, nxt, updated, "Saved Nextcloud app configuration for ")
+}
+
+func CreateFolderCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:               "nextcloud:folder <fqdn> <name>",
+		Short:             "create a Nextcloud folder entry in the local configuration",
+		Long:              resourceDescription,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := cobra.ExactArgs(2)(cmd, args); err != nil {
+				return err
+			}
+			return validateResourceNames(args, "Nextcloud folder name")
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			return createFolderRun(args)
+		},
+	}
+	if org := resource.GetCurrentOrganization(); org != nil {
+		cmd.ValidArgsFunction = org.CompleteNextclouds
+	}
+	return cmd
+}
+
+func createFolderRun(args []string) error {
+	org, nxt, err := findNextcloud(args[0])
+	if err != nil {
+		return err
+	}
+	name := args[1]
+	if slices.Index(nxt.Folders, name) >= 0 {
+		return fmt.Errorf("Nextcloud folder %q already exists", name)
+	}
+	updated := *nxt
+	updated.Folders = append(slices.Clone(nxt.Folders), name)
+	slices.Sort(updated.Folders)
+	return saveNextcloudResources(org, nxt, updated, "Saved Nextcloud folder configuration for ")
+}
+
+func CreateGrantCommand() *cobra.Command {
+	var write bool
+	var share bool
+	var deleteFiles bool
+	cmd := &cobra.Command{
+		Use:               "nextcloud:grant <fqdn> <folder> <group>",
+		Short:             "create a Nextcloud grant entry in the local configuration",
+		Long:              resourceDescription,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := cobra.ExactArgs(3)(cmd, args); err != nil {
+				return err
+			}
+			return validateResourceNames(args, "Nextcloud grant name")
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			return createGrantRun(args, write, share, deleteFiles)
+		},
+	}
+	if org := resource.GetCurrentOrganization(); org != nil {
+		cmd.ValidArgsFunction = org.CompleteNextclouds
+	}
+	cmd.Flags().BoolVar(&write, "write", false, "allow writing on first grant")
+	cmd.Flags().BoolVar(&share, "share", false, "allow sharing on first grant")
+	cmd.Flags().BoolVar(&deleteFiles, "allow-delete", false, "allow deleting files on first grant")
+	return cmd
+}
+
+func createGrantRun(args []string, write, share, deleteFiles bool) error {
+	org, nxt, err := findNextcloud(args[0])
+	if err != nil {
+		return err
+	}
+	folder, group := args[1], args[2]
+	if grantIndex(nxt, folder, group) >= 0 {
+		return fmt.Errorf("Nextcloud grant %q already exists", group+" -> "+folder)
+	}
+	updated := *nxt
+	if !slices.Contains(nxt.Folders, folder) {
+		return fmt.Errorf("could not find Nextcloud folder %q in the local configuration", folder)
+	}
+	if groupIndex(nxt, group) < 0 {
+		return fmt.Errorf("could not find Nextcloud group %q in the local configuration", group)
+	}
+	updated.Grants = append(slices.Clone(nxt.Grants), protocol.NextcloudGrant{Folder: folder, Group: group, Write: write, Share: share, Delete: deleteFiles})
+	slices.SortFunc(updated.Grants, func(a, b protocol.NextcloudGrant) int {
+		if order := strings.Compare(a.Folder, b.Folder); order != 0 {
+			return order
+		}
+		return strings.Compare(a.Group, b.Group)
+	})
+	return saveNextcloudResources(org, nxt, updated, "Saved Nextcloud grant configuration for ")
 }

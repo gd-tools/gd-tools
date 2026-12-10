@@ -120,6 +120,35 @@ be useful in the future.
 Prefer a small, complete implementation over a larger,
 theoretically more flexible implementation.
 
+## Simplicity and Human Readability
+
+The project prioritizes human readability and local reasoning over minimizing
+code duplication or the total number of lines. Evaluate the KISS principle
+from the perspective of a human developer reading and maintaining the code.
+
+- Prefer explicit implementations over generic dispatch mechanisms and
+  concrete functions over parameterized behavior.
+- Give each CLI command its own Cobra command constructor.
+- Do not introduce generic CRUD command factories.
+- Do not dispatch unrelated operations through string-based verbs or resource
+  kinds.
+- Keep command options local to the commands that use them. Do not combine
+  unrelated options into shared structures.
+- Accept reasonable code duplication when it improves readability.
+- Extract shared functions only when they represent a meaningful common operation.
+- Prefer existing simple project conventions over new architectural patterns.
+- Do not introduce abstractions solely to reduce the number of lines of code.
+  This includes interfaces, generics, callbacks, registries, and other indirection
+  used solely to eliminate duplication.
+- Preserve correctness, security, and error handling when simplifying code.
+
+A developer should be able to understand an individual command without mentally
+evaluating unrelated execution paths. The project author must be able to read,
+understand, maintain, and modify the generated source without relying on an AI
+assistant.
+
+More code is acceptable. More conceptual complexity is not.
+
 ## Static Typing
 
 Strong static typing is a fundamental architectural principle of gd-tools.
@@ -423,6 +452,7 @@ This particularly applies to:
 
 - Nextcloud
 - ownCloud
+- Seafile
 - WordPress
 
 Reuse established conventions for:
