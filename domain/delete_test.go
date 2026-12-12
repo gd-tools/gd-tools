@@ -63,3 +63,21 @@ func TestDeleteDomainProtectsPrimaryAndAccounts(t *testing.T) {
 		t.Fatal("expected only the primary domain")
 	}
 }
+
+func TestDeleteEmptyOriginPreservesWorkspace(t *testing.T) {
+	org, _ := testDomainCommands(t)
+	if err := org.SaveOrganization(); err != nil {
+		t.Fatal(err)
+	}
+	before, err := org.Layout.ReadFile(resource.OrganizationFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := executeDomain(DeleteDomainCommand(org.Layout), org.Origin); err == nil || !strings.Contains(err.Error(), "primary domain") {
+		t.Fatalf("delete origin: %v", err)
+	}
+	after, err := org.Layout.ReadFile(resource.OrganizationFile)
+	if err != nil || !bytes.Equal(before, after) || len(org.Domains) != 2 {
+		t.Fatal("origin deletion changed the workspace")
+	}
+}

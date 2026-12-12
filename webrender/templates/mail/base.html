@@ -33,6 +33,7 @@
       <li><a href="{{ .ImprintURL }}" target="_blank" rel="noopener">{{ .Language.Text "Impressum" "Legal notice" }}</a></li>
       <li><a href="{{ .PrivacyURL }}" target="_blank" rel="noopener">{{ .Language.Text "Datenschutz" "Privacy" }}</a></li>
 {{ if .Session.Authorized }}
+      {{ if .IsAdmin }}<li><a href="/account/whitelist">Reputation</a></li>{{ end }}
       <li><a href="/logout">Logout</a></li>
 {{ else }}
       <li><a href="/login">Login</a></li>

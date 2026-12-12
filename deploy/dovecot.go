@@ -126,7 +126,7 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 	lyt := dctx.Layout
 	org := dctx.Organization
-	req := protocol.Request{}
+	req := protocol.Request{Credentials: make([]protocol.Credential, 0, len(org.Accounts))}
 
 	req.AddDirectory(protocol.Directory{
 		Path:     lyt.VmailPath("dovecot"),
@@ -252,15 +252,24 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	req := protocol.Request{}
 
+	// The writable directory must exist before systemd starts Selfcare.
+	req.AddDirectory(protocol.Directory{
+		Path:    lyt.DataPath("rspamd"),
+		DirMode: 0o755,
+		User:    "root",
+		Group:   "root",
+	})
 	for _, dom := range dctx.Organization.Domains {
 		vars := struct {
 			Path   string
 			Domain string
 			Vmail  string
+			Rspamd string
 		}{
 			Path:   lyt.BootstrapBinary(),
 			Domain: dom.DomName,
 			Vmail:  lyt.VmailPath(),
+			Rspamd: lyt.DataPath("rspamd"),
 		}
 
 		service := selfcareServiceName(dom.DomName)

@@ -13,7 +13,10 @@ import (
 const deleteAccountDescribe = `Remove an email account from the local organization configuration.
 
 Provide the full email address of the account.
-An unknown address is treated as already absent.`
+An unknown address is treated as already absent.
+Deploy email to remove the Postfix mappings and Dovecot login.
+The mailbox directory and its contents are preserved. Domain administrators
+and the primary domain's relay account cannot be deleted.`
 
 // DeleteAccountCommand provides the 'delete account' command.
 func DeleteAccountCommand(lyt *layout.Layout) *cobra.Command {
@@ -44,10 +47,21 @@ func deleteAccountRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 	}
 
 	email := args[0]
-	_, pos, err := org.FindAccount(email)
+	acct, pos, err := org.FindAccount(email)
 	if err != nil {
 		ui.Verified(fmt.Sprintf("there is no account %q", email))
 		return nil
+	}
+
+	dom, _, err := org.FindDomain(acct.DomainName())
+	if err != nil {
+		return err
+	}
+	if email == dom.AdminEmail() {
+		return fmt.Errorf("cannot delete domain administrator %q", email)
+	}
+	if email == org.RelayEmail() {
+		return fmt.Errorf("cannot delete primary domain relay account %q", email)
 	}
 
 	org.Accounts = slices.Delete(org.Accounts, pos, pos+1)

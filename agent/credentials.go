@@ -29,7 +29,7 @@ func CredentialInit(db *sql.DB) error {
 	return nil
 }
 
-// CredentialsHandler installs the initial Dovecot password hashes.
+// CredentialsHandler reconciles Dovecot logins without touching mailbox data.
 func CredentialsHandler(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response) error {
 	if lyt == nil {
 		lyt = layout.Prod()
@@ -39,6 +39,10 @@ func CredentialsHandler(lyt *layout.Layout, req *protocol.Request, resp *protoco
 	}
 	if resp == nil {
 		return fmt.Errorf("missing Response in CredentialsHandler()")
+	}
+
+	if req.Credentials == nil {
+		return nil
 	}
 
 	path := lyt.VmailPath("dovecot", CredentialsDatabase)
@@ -80,9 +84,15 @@ func CredentialsHandler(lyt *layout.Layout, req *protocol.Request, resp *protoco
 	}
 	defer tx.Rollback()
 
+	// Use SQLite's own case comparison and avoid a parameter limit on large lists.
+	if _, err := tx.Exec(`CREATE TEMP TABLE desired_accounts (email TEXT PRIMARY KEY COLLATE NOCASE)`); err != nil {
+		return fmt.Errorf("prepare Dovecot account list: %w", err)
+	}
 	count := 0
-
 	for _, cred := range req.Credentials {
+		if _, err := tx.Exec("INSERT INTO desired_accounts (email) VALUES (?)", cred.Email); err != nil {
+			return fmt.Errorf("register Dovecot account %q: %w", cred.Email, err)
+		}
 		result, err := tx.Exec(`
 			INSERT INTO credentials (email, init_hash)
 			VALUES (?, ?)
@@ -101,17 +111,40 @@ func CredentialsHandler(lyt *layout.Layout, req *protocol.Request, resp *protoco
 		count += int(num)
 	}
 
+	result, err := tx.Exec("DELETE FROM credentials WHERE email NOT IN (SELECT email FROM desired_accounts)")
+	if err != nil {
+		return fmt.Errorf("remove obsolete Dovecot logins: %w", err)
+	}
+	removed, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("inspect removed Dovecot logins: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit credentials: %w", err)
 	}
 
+	if removed > 0 {
+		resp.Infof("[do] %d Dovecot login(s) removed", removed)
+	}
 	if count > 0 {
 		resp.Infof("[do] %d dovecot password(s) have been updated", count)
-	} else {
+	} else if removed == 0 {
 		resp.Infof("[ok] dovecot passwords are up to date")
 	}
 
 	return nil
+}
+
+// A retained mailbox directory does not establish that the account is active.
+func credentialExists(lyt *layout.Layout, email string) (bool, error) {
+	db, err := sql.Open("sqlite", "file:"+lyt.VmailPath("dovecot", CredentialsDatabase)+"?mode=ro")
+	if err != nil {
+		return false, err
+	}
+	defer db.Close()
+	var exists bool
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM credentials WHERE email = ?)", email).Scan(&exists)
+	return exists, err
 }
 
 // CredentialChange updates the user's password hash.

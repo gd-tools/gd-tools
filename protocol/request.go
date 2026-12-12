@@ -78,7 +78,7 @@ type Request struct {
 
 	MailDeployment MailDeployment `json:"mail_deployment"`
 
-	// Email: initial dovecot passwords
+	// Complete Dovecot account list. Null skips reconciliation, [] removes all logins.
 	Credentials []Credential `json:"credentials"`
 
 	// App: Nextcloud

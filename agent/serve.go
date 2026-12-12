@@ -50,8 +50,11 @@ type Page struct {
 	Mailbox     protocol.Mailbox
 	Profile
 
-	WhiteDomains []string
-	WhiteSenders []WhiteSender
+	WhiteDomains  []string
+	WhiteSenders  []string
+	AccountOffset string
+	DomainOffset  string
+	IsAdmin       bool
 }
 
 func (pg Page) Recovery() string {
@@ -147,7 +150,6 @@ func serveDomain(ctx context.Context, lyt *layout.Layout, domServ domainServer) 
 	mux.HandleFunc(PasswordTokenURL+"/{id}", sm.ServePasswordToken())
 
 	mux.HandleFunc(WhitelistURL, sm.RequireSession(sm.ServeWhitelist()))
-	mux.HandleFunc(WhitelistDeleteURL+"/{id}", sm.RequireSession(sm.ServeWhitelistDelete()))
 
 	srv := &http.Server{
 		Handler:           sm.Middleware(mux),
@@ -212,6 +214,7 @@ func (sm *SessionManager) ServePage(w http.ResponseWriter, r *http.Request, page
 
 	data.Version = foundation.Version
 	data.Session = SessionFromRequest(r)
+	data.IsAdmin = sm.isAdmin(data.Session)
 	data.Domain = sm.Domain
 	data.MailFQDN = sm.HostName
 	data.WebmailFQDN = sm.WebmailFQDN

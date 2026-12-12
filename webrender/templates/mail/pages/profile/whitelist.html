@@ -1,73 +1,69 @@
 {{ define "content" }}
+<p>{{ .Language.Text "Die Einträge ändern die Spam-Bewertung für alle Postfächer der Organisation." "Entries adjust the spam score for every mailbox in the organization." }}</p>
 
-<p>
-  {{ .Language.Text "Verbessern Sie die Bewertung von Emails, die von bekannten Absendern kommen." "Improve the spam score of email from known senders." }}
-</p>
+<article>
+  <h2>{{ .Language.Text "Bestehende Absender-Einträge" "Existing sender entries" }}</h2>
+  <p>{{ .Language.Text "Score-Offset" "Score offset" }} <strong>{{ .AccountOffset }}</strong></p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ .Session.CSRF }}">
+    <input type="hidden" name="list" value="account">
+    <label>{{ .Language.Text "E-Mail-Adresse" "Email address" }}
+      <input type="email" name="entry" required autocapitalize="none" spellcheck="false">
+    </label>
+    <button name="action" value="add">{{ .Language.Text "Hinzufügen" "Add" }}</button>
+  </form>
+  <table class="striped">
+    <tbody>
+      {{ range .WhiteSenders }}
+      <tr>
+        <td>{{ . }}</td>
+        <td>
+          <form method="post">
+            <input type="hidden" name="csrf" value="{{ $.Session.CSRF }}">
+            <input type="hidden" name="list" value="account">
+            <input type="hidden" name="entry" value="{{ . }}">
+            <button class="secondary" name="action" value="remove">{{ $.Language.Text "Entfernen" "Remove" }}</button>
+          </form>
+        </td>
+      </tr>
+      {{ else }}
+      <tr><td>{{ .Language.Text "Keine Einträge" "No entries" }}</td></tr>
+      {{ end }}
+    </tbody>
+  </table>
+</article>
 
-<p>
-  {{ .Language.Text "Beispiel:" "Example:" }} <code>freund@example.org</code>
-</p>
+<article>
+  <h2>{{ .Language.Text "Absenderdomains" "Sender domains" }}</h2>
+  <p>{{ .Language.Text "Score-Offset" "Score offset" }} <strong>{{ .DomainOffset }}</strong></p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ .Session.CSRF }}">
+    <input type="hidden" name="list" value="domain">
+    <label>{{ .Language.Text "Domain" "Domain" }}
+      <input type="text" name="entry" required autocapitalize="none" spellcheck="false">
+    </label>
+    <button name="action" value="add">{{ .Language.Text "Hinzufügen" "Add" }}</button>
+  </form>
+  <table class="striped">
+    <tbody>
+      {{ range .WhiteDomains }}
+      <tr>
+        <td>{{ . }}</td>
+        <td>
+          <form method="post">
+            <input type="hidden" name="csrf" value="{{ $.Session.CSRF }}">
+            <input type="hidden" name="list" value="domain">
+            <input type="hidden" name="entry" value="{{ . }}">
+            <button class="secondary" name="action" value="remove">{{ $.Language.Text "Entfernen" "Remove" }}</button>
+          </form>
+        </td>
+      </tr>
+      {{ else }}
+      <tr><td>{{ .Language.Text "Keine Einträge" "No entries" }}</td></tr>
+      {{ end }}
+    </tbody>
+  </table>
+</article>
 
-<p>
-  {{ .Language.Text "Um alle Absender einer kompletten Domain zu berücksichtigen, wenden Sie sich bitte an den Administrator." "To allow all senders from a domain, contact your administrator." }}
-</p>
-
-{{ if .WhiteDomains }}
-<h2>{{ .Language.Text "Bestehende Domain-Einträge" "Existing domain entries" }}</h2>
-<ul>
-  {{ range .WhiteDomains }}
-  <li>{{ . }}</li>
-  {{ end }}
-</ul>
-{{ else }}
-<p>{{ .Language.Text "Es sind keine Domain-Einträge eingerichtet." "No domain entries are configured." }}</p>
-{{ end }}
-
-{{ if .WhiteSenders }}
-<h2>{{ .Language.Text "Bestehende Absender-Einträge" "Existing sender entries" }}</h2>
-
-<table class="striped">
-  <thead>
-    <tr>
-      <th scope="col">{{ .Language.Text "E-Mail-Adresse" "Email address" }}</th>
-      <th scope="col">{{ .Language.Text "Aktion" "Action" }}</th>
-    </tr>
-  </thead>
-  <tbody>
-    {{ range .WhiteSenders }}
-    <tr>
-      <td>{{ .Sender }}</td>
-      <td><a href="/account/whitelist/delete/{{ .CRC32 }}">{{ $.Language.Text "Löschen" "Remove" }}</a></td>
-      </td>
-    </tr>
-    {{ end }}
-  </tbody>
-</table>
-{{ end }}
-
-<h3>{{ .Language.Text "Eintrag hinzufügen" "Add entry" }}</h3>
-
-<form method="post">
-  <input type="hidden" name="action" value="add">
-
-  <label>
-    {{ .Language.Text "Neuer Eintrag" "New entry" }}
-    <input
-      type="text"
-      name="address"
-      autocapitalize="none"
-      spellcheck="false">
-  </label>
-
-  <button type="submit">
-    {{ .Language.Text "Eintrag hinzufügen" "Add entry" }}
-  </button>
-</form>
-
-<hr>
-
-<p>
-  <a href="/">{{ .Language.Text "Eingabe beenden und zurück zur Startseite" "Finish and return home" }}</a>
-</p>
-
+<p><a href="/">{{ .Language.Text "Zurück zur Startseite" "Return home" }}</a></p>
 {{ end }}

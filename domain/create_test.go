@@ -40,7 +40,20 @@ func TestCreatePrimaryDomainStoresAccountsAtOrganizationLevel(t *testing.T) {
 		t.Fatal("expected the domain to be stored directly in the organization")
 	}
 	if len(saved.Accounts) != 2 || saved.Accounts[0].Email != "admin@example.test" ||
-		saved.Accounts[1].Email != "relay@example.test" {
+		!saved.Accounts[0].IsAdmin || saved.Accounts[1].Email != "relay@example.test" || saved.Accounts[1].IsAdmin {
 		t.Fatal("expected the admin and relay accounts at organization level")
+	}
+	cmd = CreateDomainCommand(lyt)
+	cmd.SetArgs([]string{"other.test", "--admin-local", "owner"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	var updated resource.Organization
+	if err := resource.LoadJSON(lyt.FS, resource.OrganizationFile, &updated); err != nil {
+		t.Fatal(err)
+	}
+	admin, _, err := updated.FindAccount("owner@other.test")
+	if err != nil || !admin.IsAdmin || len(updated.Accounts) != 3 {
+		t.Fatal("secondary domain must get its own administrator and no relay")
 	}
 }

@@ -11,7 +11,8 @@ import (
 )
 
 func TestRequireSessionAndLogout(t *testing.T) {
-	sm := NewSessionManager(layout.Test(t.TempDir()), domainServer{Domain: "example.test"})
+	lyt := testCredentialLayout(t, []protocol.Credential{{Email: "pat@example.test", Value: "synthetic"}})
+	sm := NewSessionManager(lyt, domainServer{Domain: "example.test"})
 	login := httptest.NewRecorder()
 	sid, err := sm.CreateSession("pat@example.test", login)
 	if err != nil {

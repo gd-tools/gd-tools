@@ -1,142 +1,87 @@
 package agent
 
 import (
+	"crypto/subtle"
 	"net/http"
-	"net/mail"
-	"net/url"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
+	"github.com/gd-tools/gd-tools/resource"
 )
 
-const (
-	WhitelistLimit     = 100
-	WhitelistURL       = "/account/whitelist"
-	WhitelistDeleteURL = "/account/whitelist/delete"
-)
+const WhitelistURL = "/account/whitelist"
 
-type WhiteSender struct {
-	Sender string
-	CRC32  string
+// Never cache privileges in the session or trust the editable profile.
+func (sm *SessionManager) isAdmin(sess Session) bool {
+	if !sess.Authorized() || sess.Address.Domain != sm.Domain || resource.ValidateAccountEmail(sess.Email()) != nil {
+		return false
+	}
+	var mailbox protocol.Mailbox
+	path := sm.Layout.MailboxesPath(sm.Domain, sess.Address.Local, MailboxName)
+	return resource.LoadJSON(sm.Layout.FS, path, &mailbox) == nil && mailbox.Address == sess.Address && mailbox.IsAdmin
 }
 
 func (sm *SessionManager) ServeWhitelist() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
 		sess := SessionFromRequest(r)
-		if !sess.Authorized() {
-			http.Redirect(w, r, "/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+		if r.Method == http.MethodPost {
+			r.Body = http.MaxBytesReader(w, r.Body, 4096)
+			if r.ParseForm() != nil || sess.CSRF == "" || subtle.ConstantTimeCompare([]byte(sess.CSRF), []byte(r.PostForm.Get("csrf"))) != 1 {
+				sm.serveError(w, r, whitelistForbidden, http.StatusForbidden)
+				return
+			}
+		}
+		if !sm.isAdmin(sess) {
+			sm.serveError(w, r, whitelistForbidden, http.StatusForbidden)
 			return
 		}
-
 		switch r.Method {
 		case http.MethodGet:
-			domainBld := protocol.NewBuilderFromFile(sm.Layout, sm.Layout.DataPath("rspamd", "whitelist_domain.map"))
-			domainBld.Sort()
-			data := Page{
-				PageTitle:    titleWhitelist,
-				WhiteDomains: domainBld.Lines(),
-				WhiteSenders: LoadWhiteSenders(sm.Layout),
+			data := Page{PageTitle: titleWhitelist}
+			var err error
+			data.WhiteSenders, err = WhitelistAccount.Entries(sm.Layout)
+			if err == nil {
+				data.WhiteDomains, err = WhitelistDomain.Entries(sm.Layout)
+			}
+			if err == nil {
+				data.AccountOffset, data.DomainOffset, err = whitelistOffsets(sm.Layout)
+			}
+			if err != nil {
+				sm.serveError(w, r, internalError, http.StatusInternalServerError)
+				return
 			}
 			sm.ServePage(w, r, "mail/pages/profile/whitelist.html", data)
-
 		case http.MethodPost:
-			if err := r.ParseForm(); err != nil {
-				FlashFailure(w, changeInvalid)
-				http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-				return
+			list := Whitelist(r.PostForm.Get("list"))
+			value := r.PostForm.Get("entry")
+			var err error
+			success, failure := entrySaved, entryNotSaved
+			switch r.PostForm.Get("action") {
+			case "add":
+				err = list.Add(sm.Layout, value)
+			case "remove":
+				success, failure = entryDeleted, entryNotDeleted
+				err = list.Remove(sm.Layout, value)
+			default:
+				err = errInvalidEntry
 			}
-
-			parsed, err := mail.ParseAddress(r.FormValue("address"))
-			if err != nil {
+			switch err {
+			case nil:
+				FlashSuccess(w, success)
+			case errInvalidEntry:
 				FlashFailure(w, whitelistInvalid)
-				http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-				return
-			}
-
-			bld := protocol.NewBuilderFromFile(sm.Layout, sm.Layout.DataPath("rspamd", "whitelist_sender.map"))
-			bld.Ensure(parsed.Address)
-			bld.Sort()
-
-			if bld.Len() > WhitelistLimit {
+			case errDuplicateEntry:
+				FlashFailure(w, whitelistDuplicate)
+			case errMissingEntry:
+				FlashFailure(w, entryNotFound)
+			case errWhitelistFull:
 				FlashFailure(w, whitelistLimit)
-				http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-				return
+			default:
+				FlashFailure(w, failure)
 			}
-
-			if err := bld.Save(); err != nil {
-				FlashFailure(w, entryNotSaved)
-				http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-				return
-			}
-
-			FlashSuccess(w, entrySaved)
 			http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-
 		default:
 			sm.serveError(w, r, methodNotAllowed, http.StatusMethodNotAllowed)
 		}
 	}
-}
-
-func (sm *SessionManager) ServeWhitelistDelete() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		sess := SessionFromRequest(r)
-		if !sess.Authorized() {
-			http.Redirect(w, r, "/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
-			return
-		}
-
-		bld, index := FindWhiteSender(sm.Layout, r.PathValue("id"))
-		if index < 0 {
-			FlashFailure(w, entryNotFound)
-			http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-			return
-		}
-
-		bld.DeleteByIndex(index)
-		if err := bld.Save(); err != nil {
-			FlashFailure(w, entryNotDeleted)
-			http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-			return
-		}
-
-		FlashSuccess(w, entryDeleted)
-		http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)
-	}
-}
-
-func LoadWhiteSenders(lyt *layout.Layout) []WhiteSender {
-	if lyt == nil {
-		lyt = layout.Prod()
-	}
-
-	bld := protocol.NewBuilderFromFile(lyt, lyt.DataPath("rspamd", "whitelist_sender.map"))
-	bld.Sort()
-
-	var whiteSenders []WhiteSender
-	for _, sender := range bld.Lines() {
-		whiteSenders = append(whiteSenders, WhiteSender{
-			Sender: sender,
-			CRC32:  CRC32String(sender),
-		})
-	}
-
-	return whiteSenders
-}
-
-func FindWhiteSender(lyt *layout.Layout, search string) (*protocol.Builder, int) {
-	if lyt == nil {
-		lyt = layout.Prod()
-	}
-
-	bld := protocol.NewBuilderFromFile(lyt, lyt.DataPath("rspamd", "whitelist_sender.map"))
-	bld.Sort()
-
-	for index, exist := range bld.Lines() {
-		if exist == search || CRC32String(exist) == search {
-			return bld, index
-		}
-	}
-
-	return nil, -1
 }

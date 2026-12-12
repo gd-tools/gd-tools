@@ -23,6 +23,7 @@ type Account struct {
 	UpdatedAt int64 `json:"updated_at"`
 
 	Email    string `json:"email"`
+	IsAdmin  bool   `json:"is_admin"`
 	RealName string `json:"real_name"`
 	Recovery string `json:"recovery"`
 	Aliases  string `json:"aliases"`
@@ -91,6 +92,7 @@ func (acct Account) Mailbox() protocol.Mailbox {
 	return protocol.Mailbox{
 		Address:  acct.Address(),
 		RealName: acct.RealName,
+		IsAdmin:  acct.IsAdmin,
 		Recovery: acct.Recovery,
 		Aliases:  acct.Aliases,
 	}

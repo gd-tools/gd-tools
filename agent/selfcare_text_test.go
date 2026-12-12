@@ -37,7 +37,7 @@ func TestSelfcareLocalizedPages(t *testing.T) {
 				w := httptest.NewRecorder()
 				sm.ServePage(w, r, page.path, Page{
 					Profile:      Profile{Forwards: []string{"other@example.test"}},
-					WhiteSenders: []WhiteSender{{Sender: "friend@example.test"}},
+					WhiteSenders: []string{"friend@example.test"},
 				})
 				body := w.Body.String()
 				if w.Code != http.StatusOK || w.Header().Get("Content-Language") != string(lang) ||

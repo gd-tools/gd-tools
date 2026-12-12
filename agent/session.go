@@ -4,9 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -23,6 +23,7 @@ type sessionContextKey struct{}
 
 type Session struct {
 	ID      string
+	CSRF    string
 	Address protocol.Address
 }
 
@@ -79,25 +80,23 @@ func NewSessionManager(lyt *layout.Layout, domServ domainServer) *SessionManager
 	}
 }
 
-func (sm *SessionManager) Address(value string) protocol.Address {
-	local, _, _ := strings.Cut(value, "@")
-
-	return protocol.Address{
-		Local:  local,
-		Domain: sm.Domain,
-	}
-}
-
 func (sm *SessionManager) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		view := Session{}
 
 		if sid := SessionIDFromRequest(r); sid != "" {
 			if sess, ok := sm.GetSession(sid); ok {
-				view = sess
-
-				// Refresh the cookie on every valid request.
-				SessionSetCookie(w, sid)
+				active, err := credentialExists(sm.Layout, sess.Email())
+				if err != nil {
+					sm.serveError(w, r, internalError, http.StatusInternalServerError)
+					return
+				}
+				if active {
+					view = sess
+					SessionSetCookie(w, sid)
+				} else {
+					sm.ClearSession(w, r)
+				}
 			} else {
 				SessionClearCookie(w)
 			}
@@ -114,10 +113,14 @@ func (sm *SessionManager) CreateSession(email string, w http.ResponseWriter) (st
 		return "", err
 	}
 
-	addr := sm.Address(email)
+	addr := protocol.MakeAddress(email)
+	if addr == nil || addr.Domain != sm.Domain || addr.Email() != email {
+		return "", fmt.Errorf("invalid session address")
+	}
 	sess := Session{
 		ID:      sid,
-		Address: addr,
+		Address: *addr,
+		CSRF:    rand.Text(),
 	}
 
 	sm.mu.Lock()

@@ -8,7 +8,6 @@ import (
 	"github.com/gd-tools/gd-tools/organization"
 	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
@@ -43,7 +42,6 @@ func showCommand(lyt *layout.Layout) *cobra.Command {
 		server.ShowServerCommand(lyt),
 		domain.ShowDomainCommand(lyt),
 		account.ShowAccountCommand(lyt),
-		reputation.ShowReputationCommand(lyt),
 
 		seafile.ShowSeafileCommand(),
 		seafile.ShowUserCommand(),

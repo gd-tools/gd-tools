@@ -125,12 +125,11 @@ type Organization struct {
 	MailServer *Server  `json:"-"`
 	HelpFQDN   string   `json:"-"`
 
-	Domains     []Domain     `json:"domains"`
-	Accounts    []Account    `json:"accounts"`
-	Reputations []Reputation `json:"reputations"`
+	Domains  []Domain  `json:"domains"`
+	Accounts []Account `json:"accounts"`
 
 	Nextclouds []Nextcloud `json:"nextclouds"`
-	Seafiles   []Seafile   `json:"seafiles,omitempty"`
+	Seafiles   []Seafile   `json:"seafiles"`
 	OwnClouds  []OwnCloud  `json:"own_clouds"`
 
 	WordPresses []WordPress `json:"word_presses"`
@@ -289,10 +288,6 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 		return nil, err
 	}
 
-	if err := org.LoadAllReputations(); err != nil {
-		return nil, err
-	}
-
 	if err := org.LoadAllNextclouds(); err != nil {
 		return nil, err
 	}
@@ -384,9 +379,6 @@ func (org *Organization) SaveOrganization() error {
 	}
 	if org.Accounts == nil {
 		org.Accounts = []Account{}
-	}
-	if org.Reputations == nil {
-		org.Reputations = []Reputation{}
 	}
 
 	if org.Nextclouds == nil {

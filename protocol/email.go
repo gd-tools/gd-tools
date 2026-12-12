@@ -40,6 +40,7 @@ type DomainInfo struct {
 type Mailbox struct {
 	Address Address `json:"address"` // email address
 
+	IsAdmin  bool   `json:"is_admin"`
 	RealName string `json:"real_name"` // name in real life
 	Recovery string `json:"recovery"`  // recovery email, for password reset
 	Aliases  string `json:"aliases"`   // comma separated aliases (without domain)

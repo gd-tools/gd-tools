@@ -164,7 +164,7 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 	// ----------- Dovecot credentials -----------
 
-	if len(req.Credentials) > 0 {
+	if req.Credentials != nil {
 		if err := CredentialsHandler(lyt, req, resp); err != nil {
 			return err
 		}

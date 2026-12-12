@@ -9,6 +9,12 @@ import (
 )
 
 var (
+	IsAdmin = resource.BoolFlag{
+		Name:  "is-admin",
+		Field: "IsAdmin",
+		Usage: "Manage organization-wide Selfcare settings",
+	}
+
 	RealName = resource.StringFlag{
 		Name:  "real-name",
 		Field: "RealName",

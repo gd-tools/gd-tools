@@ -20,9 +20,9 @@ func TestShowOrganizationDisplaysSummaryAndMasksSecrets(t *testing.T) {
 			{HostName: "mail", DomainName: "example.test"},
 			{HostName: "apps", DomainName: "example.test"},
 		},
-		Domains:     []resource.Domain{{DomName: "example.test"}},
-		Accounts:    []resource.Account{{Email: "pat@example.test"}},
-		Reputations: []resource.Reputation{{Domain: "sender.example.test"}},
+		Domains:  []resource.Domain{{DomName: "example.test"}},
+		Accounts: []resource.Account{{Email: "pat@example.test"}},
+
 		Nextclouds: []resource.Nextcloud{
 			{AppHeader: resource.AppHeader{HostName: "cloud", DomainName: "example.test", ServerFQDN: "apps.example.test"}, SubDir: "/service/"},
 			{AppHeader: resource.AppHeader{HostName: "cloud-root", DomainName: "example.test", ServerFQDN: "mail.example.test"}},
@@ -38,7 +38,7 @@ func TestShowOrganizationDisplaysSummaryAndMasksSecrets(t *testing.T) {
 	got := output.String()
 	for _, want := range []string{"Name:          Example", "mail.example.test", "synthetic-public-key",
 		"Servers:\n  mail.example.test\n  apps.example.test (current)\n",
-		"Domains:\n  example.test\n", "Accounts:\n  pat@example.test\n", "Reputations:\n  sender.example.test\n",
+		"Domains:\n  example.test\n", "Accounts:\n  pat@example.test\n",
 		"Nextclouds:\n  cloud.example.test/service (apps.example.test)\n  cloud-root.example.test (mail.example.test)\n", "OwnClouds:\n  storage.example.test (apps.example.test)\n",
 		"WordPress:\n  blog.example.test (mail.example.test)\n", "Redirects:\n  www.example.test\n"} {
 		if !strings.Contains(got, want) {

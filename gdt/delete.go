@@ -9,7 +9,6 @@ import (
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
@@ -41,7 +40,6 @@ func deleteCommand(lyt *layout.Layout) *cobra.Command {
 		server.DeleteServerCommand(lyt),
 		domain.DeleteDomainCommand(lyt),
 		account.DeleteAccountCommand(lyt),
-		reputation.DeleteReputationCommand(lyt),
 		seafile.DeleteSeafileCommand(),
 		seafile.DeleteUserCommand(),
 		seafile.DeleteGroupCommand(),

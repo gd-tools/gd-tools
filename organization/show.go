@@ -112,14 +112,6 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 		}
 	}
 
-	if count := len(org.Reputations); count > 0 {
-		ui.Printf("\n")
-		ui.Printf("Reputations:\n")
-		for _, rep := range org.Reputations {
-			ui.Printf("  %s\n", rep.Domain)
-		}
-	}
-
 	if count := len(org.Nextclouds); count > 0 {
 		ui.Printf("\n")
 		ui.Printf("Nextclouds:\n")

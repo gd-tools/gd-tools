@@ -32,6 +32,8 @@ const (
 	forwardNotFound        messageID = "forward-not-found"
 	forwardDeleted         messageID = "forward-deleted"
 	unknownAction          messageID = "unknown-action"
+	whitelistForbidden     messageID = "whitelist-forbidden"
+	whitelistDuplicate     messageID = "whitelist-duplicate"
 	whitelistInvalid       messageID = "whitelist-invalid"
 	whitelistLimit         messageID = "whitelist-limit"
 	entryNotSaved          messageID = "entry-not-saved"
@@ -60,7 +62,7 @@ var selfcareText = map[messageID]struct{ german, english string }{
 	titleHome:              {"Start", "Home"},
 	titleLogin:             {"Anmeldung", "Sign in"},
 	titleProfile:           {"Konto-Einstellungen", "Account settings"},
-	titleWhitelist:         {"Whitelist", "Allowlist"},
+	titleWhitelist:         {"Reputation", "Reputation"},
 	titleChange:            {"Passwort ändern", "Change password"},
 	titleReset:             {"Passwort zurücksetzen", "Reset password"},
 	loginFormInvalid:       {"Die Anmeldung konnte nicht verarbeitet werden.", "The sign-in request could not be processed."},
@@ -79,8 +81,10 @@ var selfcareText = map[messageID]struct{ german, english string }{
 	forwardNotFound:        {"Die Weiterleitung wurde nicht gefunden.", "The forwarding address was not found."},
 	forwardDeleted:         {"Die Weiterleitung wurde gelöscht.", "The forwarding address was removed."},
 	unknownAction:          {"Unbekannte Aktion.", "Unknown action."},
-	whitelistInvalid:       {"Bitte geben Sie eine gültige E-Mail-Adresse ein.", "Enter a valid email address."},
-	whitelistLimit:         {"Es sind maximal 100 Whitelist-Einträge möglich.", "You can add up to 100 allowlist entries."},
+	whitelistForbidden:     {"Zugriff verweigert.", "Access denied."},
+	whitelistDuplicate:     {"Der Eintrag ist bereits vorhanden.", "This entry already exists."},
+	whitelistInvalid:       {"Bitte geben Sie eine gültige Absenderadresse oder Domain ein.", "Enter a valid sender address or domain."},
+	whitelistLimit:         {"Es sind maximal 100 Absenderadressen möglich.", "You can add up to 100 sender addresses."},
 	entryNotSaved:          {"Der Eintrag konnte nicht gespeichert werden.", "The entry could not be saved."},
 	entrySaved:             {"Der Eintrag wurde gespeichert.", "The entry was saved."},
 	entryNotFound:          {"Der Eintrag wurde nicht gefunden.", "The entry was not found."},

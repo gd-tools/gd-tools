@@ -102,3 +102,33 @@ func TestCreateAccountRejectsInvalidInput(t *testing.T) {
 		t.Fatal("invalid input created an account")
 	}
 }
+
+func TestSelfcareAdminCommands(t *testing.T) {
+	org, output := testAccountOrganization(t)
+	const email = "alice@example.test"
+	for _, tc := range []struct {
+		cmd  *cobra.Command
+		args []string
+		want bool
+	}{
+		{CreateAccountCommand(org.Layout), []string{email, "--real-name", "Alice Example", "--recovery-email", "recovery@example.org", "--is-admin"}, true},
+		{UpdateAccountCommand(org.Layout), []string{email, "--real-name", "Alice"}, true},
+		{UpdateAccountCommand(org.Layout), []string{email, "--is-admin=false"}, false},
+		{UpdateAccountCommand(org.Layout), []string{email, "--is-admin=true"}, true},
+	} {
+		if err := runAccountCommand(tc.cmd, tc.args...); err != nil {
+			t.Fatal(err)
+		}
+		var saved resource.Organization
+		if err := resource.LoadJSON(org.Layout.FS, resource.OrganizationFile, &saved); err != nil {
+			t.Fatal(err)
+		}
+		if saved.Accounts[0].IsAdmin != tc.want {
+			t.Fatalf("unexpected admin setting for %v", tc.args)
+		}
+	}
+	output.Reset()
+	if err := runAccountCommand(ShowAccountCommand(org.Layout), email); err != nil || !strings.Contains(output.String(), "Selfcare admin: true") {
+		t.Fatalf("missing admin flag: %v", err)
+	}
+}

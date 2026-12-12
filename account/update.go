@@ -12,7 +12,8 @@ import (
 
 const updateAccountDescribe = `Update the saved configuration of an email account.
 
-Provide the full email address and the flags to change.
+Provide the full email address and the flags to change. The domain
+administrator must retain Selfcare administration privileges.
 When the configuration changes, the command also regenerates the password
 letter.`
 
@@ -37,6 +38,7 @@ func UpdateAccountCommand(lyt *layout.Layout) *cobra.Command {
 	Recovery.StringAdd(cmd, "")
 	Password.StringAdd(cmd, "")
 	Aliases.StringAdd(cmd, "")
+	IsAdmin.BoolAdd(cmd, false)
 
 	return cmd
 }
@@ -64,10 +66,21 @@ func updateAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 	RealName.StringUpdate(cmd, &updated.RealName, &changed, &updateErr)
 	Recovery.StringUpdate(cmd, &updated.Recovery, &changed, &updateErr)
 	Password.StringUpdate(cmd, &updated.Password, &changed, &updateErr)
+	IsAdmin.BoolUpdate(cmd, &updated.IsAdmin, &changed)
 	Aliases.StringUpdate(cmd, &updated.Aliases, &changed, &updateErr)
 
 	if updateErr != nil {
 		return updateErr
+	}
+
+	if IsAdmin.BoolChanged(cmd) && !updated.IsAdmin {
+		dom, _, err := org.FindDomain(acct.DomainName())
+		if err != nil {
+			return err
+		}
+		if acct.Email == dom.AdminEmail() {
+			return fmt.Errorf("cannot revoke Selfcare administration from domain administrator %q", acct.Email)
+		}
 	}
 
 	if Password.StringChanged(cmd) {

@@ -18,8 +18,8 @@ const createDomainDescribe = `Initialize a new email domain.
 Creates the initial configuration for an email domain.
 Does not modify the production server or DNS (yet).
 
-Each email domain has an admin@<domain> account, with aliases
-postmaster@<domain> and abuse@<domain>.
+Each domain gets a protected Selfcare administrator (admin@<domain> by
+default) with the aliases postmaster@<domain> and abuse@<domain>.
 The primary domain also provides a shared relay@<origin> account for sending
 emails from all applications.`
 
@@ -162,7 +162,8 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 	admin := resource.Account{
 		CreatedAt: now,
 		UpdatedAt: now,
-		Email:     dom.AdminLocal + "@" + dom.DomName,
+		Email:     dom.AdminEmail(),
+		IsAdmin:   true,
 		RealName:  dom.AdminName,
 		Recovery:  org.RelayEmail(),
 		Password:  dom.AdminPswd,

@@ -38,7 +38,7 @@ func (sm *SessionManager) ServeLogin() http.HandlerFunc {
 			password := r.FormValue("password")
 
 			addr := protocol.MakeAddress(email)
-			if addr == nil {
+			if addr == nil || addr.Domain != sm.Domain || addr.Email() != email {
 				log.Printf("invalid email address %q", email)
 				data := Page{
 					PageTitle: titleLogin,

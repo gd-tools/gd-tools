@@ -20,11 +20,11 @@ func TestAccountEmailProducesMailDeploymentData(t *testing.T) {
 	lyt := layout.Test(t.TempDir())
 
 	const fixture = `{
-		"origin":"example.test",
+		"reputations":[{"domain":"old.example.test"}], "origin":"example.test",
 		"servers":[{"host_name":"mail","domain_name":"example.test","baseline":"noble-001","ssh_port":22,"tls_port":5320}],
 		"domains":[{"dom_name":"example.test"},{"dom_name":"other.test"}],
 		"accounts":[
-			{"email":"zed@example.test","real_name":"Zed","password":"synthetic-z","init_argon":"hash-z","aliases":"help,info","quota":2,"created_at":10,"updated_at":20,"recovery":"zed@recovery.test"},
+			{"email":"zed@example.test","real_name":"Zed","is_admin":true,"password":"synthetic-z","init_argon":"hash-z","aliases":"help,info","quota":2,"created_at":10,"updated_at":20,"recovery":"zed@recovery.test"},
 			{"email":"Alice@other.test","password":"synthetic-a","init_argon":"hash-a","aliases":"support"},
 			{"email":"pat@other.test","locked":true,"init_argon":"hash-pat"}
 		]
@@ -42,6 +42,9 @@ func TestAccountEmailProducesMailDeploymentData(t *testing.T) {
 		current, err := lyt.ReadFile("organization.json")
 		if err != nil {
 			t.Fatal(err)
+		}
+		if bytes.Contains(current, []byte("reputations")) || bytes.Count(current, []byte(`"is_admin": false`)) != 2 {
+			t.Fatal("unexpected legacy organization serialization")
 		}
 		if bytes.Contains(current, []byte(`"locked"`)) || bytes.Contains(current, []byte(`"quota"`)) {
 			t.Fatal("obsolete account fields were persisted")
@@ -82,7 +85,7 @@ func TestAccountEmailProducesMailDeploymentData(t *testing.T) {
 		}
 
 		for _, want := range []protocol.Mailbox{
-			{Address: protocol.Address{Domain: "example.test", Local: "zed"}, RealName: "Zed", Aliases: "help,info", Recovery: "zed@recovery.test"},
+			{Address: protocol.Address{Domain: "example.test", Local: "zed"}, RealName: "Zed", IsAdmin: true, Aliases: "help,info", Recovery: "zed@recovery.test"},
 			{Address: protocol.Address{Domain: "other.test", Local: "Alice"}, Aliases: "support"},
 			{Address: protocol.Address{Domain: "other.test", Local: "pat"}},
 		} {
@@ -218,5 +221,28 @@ func TestMailDeploymentUsesSharedDomainNames(t *testing.T) {
 				t.Errorf("discovery site omits %s.%s", host, dom.DomName)
 			}
 		}
+	}
+}
+
+func TestEmptyMailAccountDeployment(t *testing.T) {
+	lyt := layout.Test(t.TempDir())
+	dctx := &DeployContext{Organization: &resource.Organization{Layout: lyt}, Layout: lyt}
+	mboxes, err := postfixMailboxesRequest(dctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliases := postfixAliasesRequest(dctx)
+	for _, req := range []protocol.Request{mboxes, aliases} {
+		if len(req.Files) != 1 || req.Files[0].Task != protocol.FileTaskPostmap || len(req.Files[0].Content) != 0 {
+			t.Fatal("missing empty Postfix map")
+		}
+	}
+	req, err := dovecotDomainsRequest(dctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(req)
+	if err != nil || !bytes.Contains(data, []byte(`"credentials":[]`)) {
+		t.Fatal("empty Dovecot account list must be explicit")
 	}
 }

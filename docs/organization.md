@@ -60,3 +60,40 @@ service after changing the organization's language. When adding a supported
 language, update the language selection in `ui/language.go` together with
 the self-service messages, HTML templates, reset email and password letter.
 Exercise each surface in the new language before enabling it in the CLI.
+
+## Selfcare administration
+
+Each mail account carries an explicit `is_admin` boolean. Missing values in
+older workspaces default to `false`. Saving the organization writes the value
+even when false. Use `--is-admin` on account creation or update and
+`--is-admin=false` on update to revoke access. Check the saved value with
+`gdt show account <email>`. Deploy email to apply changes.
+
+The flag grants access to organization-wide reputation settings in Selfcare
+only. Agent authentication and permissions remain independent. Deployment
+writes the flag to `mailbox.json`. Selfcare binds the session to the login
+domain and checks the deployed mailbox identity and flag on each
+reputation request. An existing session loses access
+on the next request after revocation. The editable profile cannot grant access.
+
+Domain creation grants Selfcare administration to the configured domain
+administrator. The CLI protects this account from deletion and revocation.
+Existing accounts without the flag keep their previous access level. Grant
+access explicitly to a legacy domain administrator with `--is-admin`.
+The origin domain and its relay account are also protected from deletion.
+The relay account receives no administrative privileges by default.
+
+After `gdt delete account <email>`, deploy email to rebuild Postfix mailbox
+and alias maps and remove the Dovecot login. The complete account list is
+authoritative for Dovecot. An omitted or null credentials list skips the
+database update. An explicit empty list removes all logins. The transaction
+preserves user password hashes for retained accounts. Selfcare checks for
+an active login before accepting a session. Files under `vmail/mailboxes`
+remain in place, so reusing an address can expose retained mail to its new
+owner. Review retained data before reassigning an address.
+
+The organization owns the score offsets. Use `gdt update organization`
+with `--accounts-offset` and `--domain-offset`, then deploy email. Selfcare
+reads both scores from the deployed Rspamd multimap configuration.
+[Mail deployment and recovery](deployment.md#rspamd-whitelists) covers the
+server-side entries.

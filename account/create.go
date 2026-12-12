@@ -33,6 +33,7 @@ func CreateAccountCommand(lyt *layout.Layout) *cobra.Command {
 	Recovery.StringAdd(cmd, "")
 	Password.StringAdd(cmd, "")
 	Aliases.StringAdd(cmd, "")
+	IsAdmin.BoolAdd(cmd, false)
 
 	return cmd
 }
@@ -71,6 +72,7 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 
 	RealName.StringCreate(cmd, &acct.RealName, "", &createErr)
 	Recovery.StringCreate(cmd, &acct.Recovery, "", &createErr)
+	IsAdmin.BoolCreate(cmd, &acct.IsAdmin, &createErr)
 	Aliases.StringCreate(cmd, &acct.Aliases, "", &createErr)
 	Password.StringCreate(cmd, &acct.Password, protocol.CreatePassphrase(3), &createErr)
 

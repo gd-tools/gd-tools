@@ -253,6 +253,9 @@ or path helpers.
 
 ## Resources and Data Models
 
+Never use `omitempty` in JSON tags. Serialize all attributes explicitly,
+including default and null values.
+
 Prefer explicit, strongly typed Go structures.
 
 Reuse existing resource definitions, flags, and protocol types.

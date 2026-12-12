@@ -38,7 +38,7 @@ func TestParseHTMLMailPages(t *testing.T) {
 		{"index.html", `href="https://inbox.example.test/"`},
 		{"login.html", `name="next" value="/account/profile"`},
 		{"profile/profile.html", `value="Example User"`},
-		{"profile/whitelist.html", "<li>sender.example.test</li>"},
+		{"profile/whitelist.html", "<td>sender.example.test</td>"},
 		{"password/change.html", `action="/password/change"`},
 		{"password/reset.html", `action="/password/reset"`},
 		{"password/token.html", "<strong>user@example.test</strong>"},

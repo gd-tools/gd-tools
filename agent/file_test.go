@@ -345,13 +345,17 @@ func testUnitInstallAndEnable(t *testing.T, template, service string) {
 	lyt, runner := testFileLayout()
 	const install = "[Install]\nWantedBy=multi-user.target"
 	content := string(render.Parse(template, struct {
-		Path, Domain, Vmail, FQDN string
+		Path, Domain, Vmail, Rspamd, FQDN string
 	}{
 		Path:   lyt.BootstrapBinary(),
 		Domain: "example.test",
 		Vmail:  lyt.VmailPath(),
+		Rspamd: lyt.DataPath("rspamd"),
 		FQDN:   "apps.example.test",
 	}))
+	if template == "system/gd-mail.service" && !strings.Contains(content, "ReadWritePaths="+lyt.VmailPath()+" "+lyt.DataPath("rspamd")+"\n") {
+		t.Fatal("missing writable Selfcare paths")
+	}
 	old, found := strings.CutSuffix(strings.TrimSpace(content), "\n\n"+install)
 	if !found {
 		t.Fatalf("rendered unit is missing its install block:\n%s", content)

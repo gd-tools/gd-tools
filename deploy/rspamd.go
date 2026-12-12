@@ -245,15 +245,9 @@ func rspamdWhitelistRequest(dctx *DeployContext) protocol.Request {
 	srv := dctx.Server
 	req := protocol.Request{}
 
-	var bld protocol.Builder
-	for _, rep := range dctx.Organization.Reputations {
-		bld.Add(rep.Domain)
-	}
-
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
+		Task:    protocol.FileTaskTouch,
 		Path:    lyt.DataPath("rspamd", "whitelist_domain.map"),
-		Content: bld.Bytes(),
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",

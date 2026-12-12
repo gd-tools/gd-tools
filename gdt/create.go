@@ -10,7 +10,6 @@ import (
 	"github.com/gd-tools/gd-tools/organization"
 	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/reputation"
 	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
@@ -45,7 +44,6 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 
 		domain.CreateDomainCommand(lyt),
 		account.CreateAccountCommand(lyt),
-		reputation.CreateReputationCommand(lyt),
 
 		seafile.CreateSeafileCommand(),
 		seafile.CreateUserCommand(),

@@ -17,7 +17,7 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 
-ReadWritePaths={{ .Vmail }}
+ReadWritePaths={{ .Vmail }} {{ .Rspamd }}
 
 Restart=on-failure
 RestartSec=3s

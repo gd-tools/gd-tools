@@ -61,6 +61,7 @@ func showAccountRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
 	ui.Printf("Domain part:   %s\n", acct.DomainName())
 	ui.Printf("Real name:     %s\n", acct.RealName)
 	ui.Printf("Recovery:      %s\n", acct.Recovery)
+	ui.Printf("Selfcare admin: %t\n", acct.IsAdmin)
 	for _, alias := range acct.AliasList() {
 		ui.Printf("Alias:         %s\n", alias)
 	}
