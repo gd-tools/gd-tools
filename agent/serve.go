@@ -50,8 +50,7 @@ type Page struct {
 	Mailbox     protocol.Mailbox
 	Profile
 
-	WhiteDomains  []string
-	WhiteSenders  []string
+	Reputation
 	AccountOffset string
 	DomainOffset  string
 	IsAdmin       bool

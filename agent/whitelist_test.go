@@ -1,61 +1,78 @@
 package agent
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
-	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/spf13/afero"
 )
 
 func TestWhitelistAccess(t *testing.T) {
-	lyt := testCredentialLayout(t, []protocol.Credential{{Email: "user@example.test", Value: "synthetic"}})
-	org := &resource.Organization{Layout: lyt, AccountOffset: "-3.5", DomainOffset: "-6"}
-	config := render.Parse("rspamd/multimap.conf", &resource.Server{Organization: org})
-	accountPath := lyt.DataPath("rspamd", "whitelist_account.map")
-	domainPath := lyt.DataPath("rspamd", "whitelist_domain.map")
-	for path, data := range map[string]string{
-		accountPath: "existing@sender.test\n",
-		domainPath:  "sender.test\n",
-		lyt.EtcPath("rspamd", "local.d", "multimap.conf"):      string(config),
-		lyt.MailboxesPath("example.test", "user", ProfileName): `{"is_admin":true}`,
-	} {
-		if _, err := resource.SaveFile(lyt.FS, path, []byte(data)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	sm := NewSessionManager(lyt, domainServer{Domain: "example.test"})
-	login := httptest.NewRecorder()
-	if _, err := sm.CreateSession("user@other.test", login); err == nil {
-		t.Fatal("accepted foreign domain")
-	}
-	sid, err := sm.CreateSession("user@example.test", login)
-	if err != nil {
+	lyt := testCredentialLayout(t, []protocol.Credential{
+		{Email: "user@example.test", Value: "synthetic"},
+		{Email: "user@other.test", Value: "second"},
+	})
+	profile := lyt.MailboxesPath("example.test", "user", ProfileName)
+	if _, err := resource.SaveFile(lyt.FS, profile, []byte(`{"is_admin":true}`)); err != nil {
 		t.Fatal(err)
 	}
-	sess, _ := sm.GetSession(sid)
-	setAdmin := func(admin bool) {
+	if err := deployReputation(lyt, []string{"gmail.com"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := WhitelistAccount.Add(lyt, "existing@sender.test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := WhitelistDomain.Add(lyt, "sender.test"); err != nil {
+		t.Fatal(err)
+	}
+	type client struct {
+		sm     *SessionManager
+		sid    string
+		sess   Session
+		cookie *http.Cookie
+	}
+	loginAs := func(domain string) client {
 		t.Helper()
-		mailbox := protocol.Mailbox{Address: sess.Address, IsAdmin: admin}
-		if _, err := resource.SaveJSON(lyt.FS, lyt.MailboxesPath(sm.Domain, "user", MailboxName), mailbox); err != nil {
+		sm := NewSessionManager(lyt, domainServer{Domain: domain, DomainInfo: protocol.DomainInfo{AccountOffset: "-3.5", DomainOffset: "-6"}})
+		login := httptest.NewRecorder()
+		sid, err := sm.CreateSession("user@"+domain, login)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sess, _ := sm.GetSession(sid)
+		return client{sm, sid, sess, login.Result().Cookies()[0]}
+	}
+	first := loginAs("example.test")
+	second := loginAs("other.test")
+	if _, err := first.sm.CreateSession("user@other.test", httptest.NewRecorder()); err == nil {
+		t.Fatal("accepted foreign domain")
+	}
+	setAdmin := func(c client, admin bool) {
+		t.Helper()
+		mailbox := protocol.Mailbox{Address: c.sess.Address, IsAdmin: admin}
+		if _, err := resource.SaveJSON(lyt.FS, lyt.MailboxesPath(c.sm.Domain, "user", MailboxName), mailbox); err != nil {
 			t.Fatal(err)
 		}
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("/", sm.ServeIndex())
-	mux.HandleFunc(WhitelistURL, sm.RequireSession(sm.ServeWhitelist()))
-	call := func(method, path, form string, status int) string {
+	call := func(c client, method, path, form string, status int) string {
 		t.Helper()
+		sm := c.sm
+		mux := http.NewServeMux()
+		mux.HandleFunc("/", sm.ServeIndex())
+		mux.HandleFunc(WhitelistURL, sm.RequireSession(sm.ServeWhitelist()))
 		req := httptest.NewRequest(method, path, strings.NewReader(form))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.AddCookie(login.Result().Cookies()[0])
+		req.AddCookie(c.cookie)
+		req.Header.Set("Accept-Language", "en")
 		resp := httptest.NewRecorder()
 		sm.Middleware(mux).ServeHTTP(resp, req)
 		if resp.Code != status {
@@ -64,114 +81,87 @@ func TestWhitelistAccess(t *testing.T) {
 		return resp.Body.String()
 	}
 	add := "list=account&action=add&entry=New@Sender.Test"
-	token := "&csrf=" + sess.CSRF
-	setAdmin(false)
-	if strings.Contains(call("GET", "/", "", 200), WhitelistURL) {
+	token := "&csrf=" + first.sess.CSRF
+	setAdmin(first, false)
+	if strings.Contains(call(first, "GET", "/", "", 200), WhitelistURL) {
 		t.Fatal("visible admin link")
 	}
-	call("GET", WhitelistURL, "", 403)
-	call("POST", WhitelistURL, add+token, 403)
-	setAdmin(true)
-	if !strings.Contains(call("GET", "/", "", 200), WhitelistURL) {
+	call(first, "GET", WhitelistURL, "", 403)
+	call(first, "POST", WhitelistURL, add+token, 403)
+	setAdmin(first, true)
+	if !strings.Contains(call(first, "GET", "/", "", 200), WhitelistURL) {
 		t.Fatal("missing admin link")
 	}
-	body := call("GET", WhitelistURL, "", 200)
-	for _, want := range []string{"existing@sender.test", "<td>sender.test</td>", "-3.5", "-6", sess.CSRF} {
+	body := call(first, "GET", WhitelistURL, "", 200)
+	for _, want := range []string{"existing@sender.test", "<td>sender.test</td>", "-3.5", "-6", first.sess.CSRF} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing map entry, score or CSRF token")
 		}
 	}
-	call("POST", WhitelistURL, add, 403)
-	call("POST", WhitelistURL, add+"&csrf=wrong", 403)
-	call("POST", WhitelistURL, "list=domain&action=remove&entry=sender.test", 403)
-	check := func(path, want string) {
-		t.Helper()
-		if data, err := lyt.ReadFile(path); err != nil || string(data) != want {
-			t.Fatalf("map = %q, %v, want %q", data, err, want)
-		}
+	call(first, "POST", WhitelistURL, add, 403)
+	call(first, "POST", WhitelistURL, add+"&csrf=wrong", 403)
+	call(first, "POST", WhitelistURL, "list=domain&action=remove&entry=sender.test", 403)
+	call(first, "POST", WhitelistURL, "list=domain&action=add&entry=sub.gmail.com"+token, 303)
+	call(first, "POST", WhitelistURL, "list=restricted&action=remove&entry=gmail.com"+token, 303)
+	rep, err := ReadReputation(lyt)
+	if err != nil || !slices.Equal(rep.RestrictedDomains, []string{"gmail.com"}) ||
+		!slices.Equal(rep.WhitelistDomains, []string{"sender.test"}) ||
+		!slices.Equal(rep.WhitelistAccounts, []string{"existing@sender.test"}) {
+		t.Fatal("unauthorized change to reputation")
 	}
-	check(accountPath, "existing@sender.test\n")
-	check(domainPath, "sender.test\n")
-	call("POST", WhitelistURL, add+token, 303)
-	check(accountPath, "existing@sender.test\nnew@sender.test\n")
-	call("POST", WhitelistURL, "list=account&action=remove&entry=new@sender.test"+token, 303)
-	check(accountPath, "existing@sender.test\n")
-	call("POST", WhitelistURL, "list=domain&action=add&entry=Other.Test."+token, 303)
-	check(domainPath, "sender.test\nother.test\n")
-	call("POST", WhitelistURL, "list=domain&action=remove&entry=sender.test"+token, 303)
-	check(domainPath, "other.test\n")
-	setAdmin(false)
-	call("GET", WhitelistURL, "", 403)
-	call("POST", WhitelistURL, add+token, 403)
-	call("POST", WhitelistURL, "list=domain&action=remove&entry=other.test"+token, 403)
-	check(accountPath, "existing@sender.test\n")
-	check(domainPath, "other.test\n")
-	// The deployed mailbox stays in place after revocation.
-	var mailbox protocol.Mailbox
-	if err := resource.LoadJSON(lyt.FS, lyt.MailboxesPath(sm.Domain, "user", MailboxName), &mailbox); err != nil || mailbox.Address != sess.Address || mailbox.IsAdmin {
-		t.Fatal("revocation must preserve the mailbox without admin access")
+	call(first, "POST", WhitelistURL, add+token, 303)
+	call(first, "POST", WhitelistURL, "list=domain&action=add&entry=sub.sender.test"+token, 303)
+	setAdmin(second, true)
+	if err := deployReputation(lyt, []string{"sender.test"}); err != nil {
+		t.Fatal(err)
 	}
-	setAdmin(true)
+	body = call(second, "GET", WhitelistURL, "", 200)
+	if !strings.Contains(body, "new@sender.test") || !strings.Contains(body, "sub.sender.test") || !strings.Contains(body, "Restricted · inactive") {
+		t.Fatal("shared sender or inactive domain missing")
+	}
+	call(second, "POST", WhitelistURL, "list=account&action=remove&entry=new@sender.test&csrf="+second.sess.CSRF, 303)
+	call(second, "POST", WhitelistURL, "list=domain&action=remove&entry=sub.sender.test&csrf="+second.sess.CSRF, 303)
+	body = call(first, "GET", WhitelistURL, "", 200)
+	if strings.Contains(body, "new@sender.test") || strings.Contains(body, "sub.sender.test") {
+		t.Fatal("shared entries were not removed")
+	}
+	setAdmin(first, false)
+	call(first, "GET", WhitelistURL, "", 403)
+	call(first, "POST", WhitelistURL, add+token, 403)
+	call(first, "POST", WhitelistURL, "list=domain&action=remove&entry=sender.test"+token, 403)
+	setAdmin(first, true)
 	if err := Dispatch(lyt, &protocol.Request{Credentials: []protocol.Credential{}}, &protocol.Response{}); err != nil {
 		t.Fatal(err)
 	}
-	call("GET", WhitelistURL, "", 303)
-	if _, ok := sm.GetSession(sid); ok {
+	call(first, "GET", WhitelistURL, "", 303)
+	if _, ok := first.sm.GetSession(first.sid); ok {
 		t.Fatal("removed account retained its session")
 	}
-	call("POST", WhitelistURL, add+token, 303)
-	check(accountPath, "existing@sender.test\n")
-}
-
-func TestWhitelistMapLifecycle(t *testing.T) {
-	lyt := layout.Test(t.TempDir())
-	for _, tc := range []struct {
-		list        Whitelist
-		name, entry string
-		invalid     []string
-	}{
-		{WhitelistAccount, "whitelist_account.map", "a+tag@example.test", []string{"example.test", "A <a@example.test>", "a@b", "a@x.test\nb@x.test", "#a@x.test"}},
-		{WhitelistDomain, "whitelist_domain.map", "example.test", []string{"user@example.test", "*.test", "test", "x.test\r", "x.test\ny.test", "a..test", "-a.test"}},
-	} {
-		path := lyt.DataPath("rspamd", tc.name)
-		file := protocol.File{Task: protocol.FileTaskTouch, Path: path, Mode: 0o644, User: "root", Group: "root"}
-		if _, changed, err := FileHandler(lyt, file); err != nil || !changed {
-			t.Fatalf("first deployment: %v, %v", changed, err)
-		}
-		for _, value := range tc.invalid {
-			if err := tc.list.Add(lyt, value); err != errInvalidEntry {
-				t.Errorf("accepted %q: %v", value, err)
-			}
-		}
-		if err := tc.list.Add(lyt, " "+strings.ToUpper(tc.entry)+" "); err != nil {
-			t.Fatal(err)
-		}
-		if err := tc.list.Add(lyt, tc.entry); err != errDuplicateEntry {
-			t.Fatalf("duplicate: %v", err)
-		}
-		if _, changed, err := FileHandler(lyt, file); err != nil || changed {
-			t.Fatalf("redeployment: %v, %v", changed, err)
-		}
-		if got, err := lyt.ReadFile(path); err != nil || string(got) != tc.entry+"\n" {
-			t.Fatalf("map after deployment: %q, %v", got, err)
-		}
-		if err := tc.list.Remove(lyt, tc.entry); err != nil {
-			t.Fatal(err)
-		}
-		if err := tc.list.Remove(lyt, tc.entry); err != errMissingEntry {
-			t.Fatalf("missing entry: %v", err)
-		}
+	call(first, "POST", WhitelistURL, add+token, 303)
+	rep, err = ReadReputation(lyt)
+	if err != nil ||
+		!slices.Equal(rep.WhitelistAccounts, []string{"existing@sender.test"}) ||
+		!slices.Equal(rep.WhitelistDomains, []string{"sender.test"}) {
+		t.Fatal("revoked session changed reputation")
 	}
 }
 
 func TestConcurrentWhitelistUpdates(t *testing.T) {
 	lyt := layout.Test(t.TempDir())
 	lyt.FS = afero.NewOsFs()
-	path := lyt.DataPath("rspamd", "whitelist_domain.map")
-	if _, err := resource.SaveFileMode(lyt.FS, path, []byte("# existing\noriginal.test"), 0o640); err != nil {
+	path := lyt.DataPath("rspamd", "reputation", "whitelist_domain.map")
+	if err := deployReputation(lyt, []string{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := WhitelistDomain.Add(lyt, "original.test"); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
+	wg.Go(func() {
+		if err := deployReputation(lyt, []string{"gmail.com"}); err != nil {
+			t.Error(err)
+		}
+	})
 	for i := range 32 {
 		wg.Go(func() {
 			if err := WhitelistDomain.Add(lyt, fmt.Sprintf("sender%d.test", i)); err != nil {
@@ -180,37 +170,28 @@ func TestConcurrentWhitelistUpdates(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if entries, err := WhitelistDomain.Entries(lyt); err != nil || len(entries) != 33 {
-		t.Fatalf("%d entries, %v", len(entries), err)
+	if rep, err := ReadReputation(lyt); err != nil || len(rep.WhitelistDomains) != 33 || len(rep.RestrictedDomains) != 1 {
+		t.Fatalf("concurrent update lost: %v", err)
 	}
-	if info, err := lyt.Stat(path); err != nil || info.Mode().Perm() != 0o640 {
+	if info, err := lyt.Stat(path); err != nil || info.Mode().Perm() != 0o644 {
 		t.Fatal("map permissions changed")
 	}
-	if data, err := lyt.ReadFile(path); err != nil || !strings.HasPrefix(string(data), "# existing\noriginal.test\n") {
+	if data, err := lyt.ReadFile(path); err != nil || !strings.HasPrefix(string(data), "original.test\n") {
 		t.Fatal("lost existing map content")
 	}
 }
 
-func TestWhitelistFailedWritePreservesExistingMap(t *testing.T) {
+func TestMapWriteFailure(t *testing.T) {
 	lyt := layout.Test(t.TempDir())
-	path := lyt.DataPath("rspamd", "whitelist_account.map")
-	const original = "existing@example.test\n"
-	if _, err := resource.SaveFileMode(lyt.FS, path, []byte(original), 0o644); err != nil {
+	lyt.FS = afero.NewOsFs()
+	if err := lyt.MkdirAll(lyt.DataPath("rspamd", "reputation", domainMap), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writable := lyt.FS
-	lyt.FS = afero.NewReadOnlyFs(writable)
-	if err := WhitelistAccount.Remove(lyt, "existing@example.test"); err == nil {
-		t.Fatal("removal succeeded on read-only filesystem")
+	if err := deployReputation(lyt, []string{"gmail.com"}); !errors.Is(err, errMaps) {
+		t.Fatalf("expected map error, got %v", err)
 	}
-	if got, err := lyt.ReadFile(path); err != nil || string(got) != original {
-		t.Fatalf("map after failed update: %q, %v", got, err)
-	}
-	lyt.FS = writable
-	if err := WhitelistAccount.Remove(lyt, "existing@example.test"); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := lyt.ReadFile(path); err != nil || len(got) != 0 {
-		t.Fatalf("map after retry: %q, %v", got, err)
+	rep, err := ReadReputation(lyt)
+	if err != nil || !slices.Equal(rep.RestrictedDomains, []string{"gmail.com"}) {
+		t.Fatalf("JSON was not saved: %+v, %v", rep, err)
 	}
 }

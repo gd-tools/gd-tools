@@ -17,6 +17,7 @@ func TestDovecotDomainsRequestBuildsPrivateMailboxFiles(t *testing.T) {
 	dom := resource.Domain{DomName: "example.test", DisplayName: "Example"}
 	org := &resource.Organization{
 		MailHost: "mail", WebmailHost: "inbox", Language: "en",
+		AccountOffset: "-3.5", DomainOffset: "-6",
 		Domains: []resource.Domain{dom},
 		Accounts: []resource.Account{
 			{Email: "pat@example.test", Domain: &dom, InitArgon: "synthetic hash"},
@@ -63,6 +64,9 @@ func TestDovecotDomainsRequestBuildsPrivateMailboxFiles(t *testing.T) {
 	var info protocol.DomainInfo
 	if err := json.Unmarshal(infoFile.Content, &info); err != nil {
 		t.Fatal(err)
+	}
+	if info.AccountOffset != org.AccountOffset || info.DomainOffset != org.DomainOffset {
+		t.Fatal("missing Selfcare score offsets")
 	}
 	if info.SelfcareHost != "mail.example.test" || info.WebmailFQDN != "inbox.example.test" || info.SelfcarePort != dom.SelfcarePort() || info.DisplayName != "Example" || info.Language != "en" {
 		t.Errorf("unexpected domain information: %+v", info)

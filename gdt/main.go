@@ -99,7 +99,7 @@ func execute(lyt *layout.Layout, args []string) error {
 			break
 		}
 	}
-	if dry || isDomainOverview(lyt, args) || isNextcloudResourceShow(lyt, args) || isSeafileCommand(lyt, args) {
+	if dry || isRestrictedDomainCommand(lyt, args) || isDomainOverview(lyt, args) || isNextcloudResourceShow(lyt, args) || isSeafileCommand(lyt, args) {
 		load = resource.TryLoadOrganizationReadOnly
 	}
 
@@ -154,6 +154,17 @@ func isNextcloudResourceShow(lyt *layout.Layout, args []string) bool {
 	cmd, _, err := NewRootCommand(lyt).Find(args)
 	return err == nil && cmd.Parent() != nil && cmd.Parent().Name() == "show" &&
 		strings.HasPrefix(cmd.Name(), "nextcloud:")
+}
+
+func isRestrictedDomainCommand(lyt *layout.Layout, args []string) bool {
+	if !slices.Contains(args, "restricted-domain") {
+		return false
+	}
+	if args[0] == "__complete" || args[0] == "__completeNoDesc" {
+		args = args[1:]
+	}
+	cmd, _, err := NewRootCommand(lyt).Find(args)
+	return err == nil && cmd.Name() == "restricted-domain"
 }
 
 // Seafile commands save only explicit changes to the admin JSON.

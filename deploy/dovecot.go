@@ -157,14 +157,16 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 		}
 
 		domInfo := protocol.DomainInfo{
-			HasFavicon:   favicon != "",
-			Language:     org.Language,
-			SelfcareHost: dom.FQDN(),
-			SelfcarePort: dom.SelfcarePort(),
-			WebmailFQDN:  dom.WebmailFQDN(),
-			DisplayName:  dom.DisplayName,
-			ImprintURL:   dom.ImprintURL,
-			PrivacyURL:   dom.PrivacyURL,
+			AccountOffset: org.AccountOffset,
+			DomainOffset:  org.DomainOffset,
+			HasFavicon:    favicon != "",
+			Language:      org.Language,
+			SelfcareHost:  dom.FQDN(),
+			SelfcarePort:  dom.SelfcarePort(),
+			WebmailFQDN:   dom.WebmailFQDN(),
+			DisplayName:   dom.DisplayName,
+			ImprintURL:    dom.ImprintURL,
+			PrivacyURL:    dom.PrivacyURL,
 		}
 		domData, err := json.MarshalIndent(domInfo, "", "  ")
 		if err != nil {

@@ -28,8 +28,8 @@ func TestParseHTMLMailPages(t *testing.T) {
 		Title: "Example Mail", DisplayName: "Example", Version: "test-version",
 		Domain: "example.test", Next: "/account/profile", Email: "user@example.test",
 		MailFQDN: "hub.example.test", WebmailFQDN: "inbox.example.test",
-		Profile:      agent.Profile{RealName: "Example User", KeepMessages: true, Forwards: []string{"forward@example.test"}},
-		WhiteDomains: []string{"sender.example.test"},
+		Profile:    agent.Profile{RealName: "Example User", KeepMessages: true, Forwards: []string{"forward@example.test"}},
+		Reputation: agent.Reputation{WhitelistDomains: []string{"sender.example.test"}},
 	}
 	for _, tc := range []struct {
 		name string

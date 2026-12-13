@@ -3,46 +3,129 @@ package agent
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
-	"sync"
-	"unicode"
+
+	"syscall"
 
 	"github.com/gd-tools/gd-tools/layout"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
-	"golang.org/x/sys/unix"
+	"github.com/spf13/afero"
 )
+
+type Reputation struct {
+	RestrictedDomains []string `json:"restricted_domains"`
+	WhitelistDomains  []string `json:"whitelist_domains"`
+	WhitelistAccounts []string `json:"whitelist_accounts"`
+}
 
 type Whitelist string
 
 const (
+	reputationFile = "reputation.json"
+	domainMap      = "whitelist_domain.map"
+	accountMap     = "whitelist_account.map"
+
 	WhitelistAccount Whitelist = "account"
 	WhitelistDomain  Whitelist = "domain"
-	WhitelistLimit             = 100
 )
 
 var (
-	whitelistMu       sync.Mutex
-	errInvalidEntry   = errors.New("invalid whitelist entry")
-	errDuplicateEntry = errors.New("duplicate whitelist entry")
-	errMissingEntry   = errors.New("whitelist entry not found")
-	errWhitelistFull  = errors.New("whitelist limit reached")
+	errMaps             = errors.New("reputation saved but Rspamd map update failed")
+	errInvalidEntry     = errors.New("invalid whitelist entry")
+	errDuplicateEntry   = errors.New("duplicate whitelist entry")
+	errMissingEntry     = errors.New("whitelist entry not found")
+	errRestrictedDomain = errors.New("domain-wide allowlisting is restricted")
 )
 
+// The agent and mail commands are separate processes. Lock the directory
+// because SaveJSON replaces the file. Closing the directory releases the lock.
+func lockReputation(lyt *layout.Layout) (afero.File, error) {
+	dir, err := lyt.Open(lyt.DataPath("rspamd", "reputation"))
+	if err != nil {
+		return nil, err
+	}
+	if file, ok := dir.(*os.File); ok {
+		if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX); err != nil {
+			dir.Close()
+			return nil, fmt.Errorf("lock mail reputation: %w", err)
+		}
+	}
+	return dir, nil
+}
+
+func ReadReputation(lyt *layout.Layout) (Reputation, error) {
+	var rep Reputation
+	if err := resource.LoadJSON(lyt.FS, lyt.DataPath("rspamd", "reputation", reputationFile), &rep); err != nil {
+		return Reputation{}, err
+	}
+	if rep.RestrictedDomains == nil || rep.WhitelistDomains == nil || rep.WhitelistAccounts == nil {
+		return Reputation{}, errors.New("incomplete mail reputation")
+	}
+	return rep, nil
+}
+
+func deployReputation(lyt *layout.Layout, domains []string) error {
+	restrictions, err := resource.NormalizeRestrictedDomains(domains)
+	if err != nil {
+		return err
+	}
+	if err := lyt.MkdirAll(lyt.DataPath("rspamd", "reputation"), 0o755); err != nil {
+		return err
+	}
+	dir, err := lockReputation(lyt)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+
+	rep, err := ReadReputation(lyt)
+	if errors.Is(err, fs.ErrNotExist) {
+		rep.WhitelistDomains = []string{}
+		rep.WhitelistAccounts = []string{}
+	} else if err != nil {
+		return err
+	}
+	rep.RestrictedDomains = restrictions
+	return rep.save(lyt)
+}
+
+func (rep Reputation) save(lyt *layout.Layout) error {
+	var domains, accounts protocol.Builder
+	for _, domain := range rep.WhitelistDomains {
+		if rep.DomainAllowed(domain) {
+			domains.Add(domain)
+		}
+	}
+	accounts.Append(rep.WhitelistAccounts...)
+
+	if _, err := resource.SaveJSON(lyt.FS, lyt.DataPath("rspamd", "reputation", reputationFile), rep); err != nil {
+		return err
+	}
+	_, domainErr := resource.SaveFileMode(lyt.FS, lyt.DataPath("rspamd", "reputation", domainMap), domains.Bytes(), 0o644)
+	_, accountErr := resource.SaveFileMode(lyt.FS, lyt.DataPath("rspamd", "reputation", accountMap), accounts.Bytes(), 0o644)
+	if err := errors.Join(domainErr, accountErr); err != nil {
+		return fmt.Errorf("%w: %w", errMaps, err)
+	}
+	return nil
+}
+
 func (list Whitelist) normalize(value string) (string, error) {
-	if strings.IndexFunc(value, unicode.IsControl) >= 0 || strings.ContainsAny(value, "\u2028\u2029") {
+	if strings.ContainsAny(value, "\r\n") {
 		return "", errInvalidEntry
 	}
-	value = strings.ToLower(strings.Trim(value, " "))
 	switch list {
 	case WhitelistAccount:
+		value = strings.ToLower(strings.Trim(value, " "))
 		local, _, _ := strings.Cut(value, "@")
 		if len(local) > 64 || len(value) > 254 || strings.ContainsAny(value, "#;") || resource.ValidateAccountEmail(value) != nil {
 			return "", errInvalidEntry
 		}
 	case WhitelistDomain:
-		if strings.HasSuffix(value, "..") || resource.ValidateDomainName(&value) != nil {
+		if resource.ValidateSenderDomain(&value) != nil {
 			return "", errInvalidEntry
 		}
 	default:
@@ -51,37 +134,14 @@ func (list Whitelist) normalize(value string) (string, error) {
 	return value, nil
 }
 
-func (list Whitelist) path(lyt *layout.Layout) (string, error) {
-	switch list {
-	case WhitelistAccount:
-		return lyt.DataPath("rspamd", "whitelist_account.map"), nil
-	case WhitelistDomain:
-		return lyt.DataPath("rspamd", "whitelist_domain.map"), nil
-	default:
-		return "", errInvalidEntry
-	}
-}
-
-func (list Whitelist) Entries(lyt *layout.Layout) ([]string, error) {
-	path, err := list.path(lyt)
-	if err != nil {
-		return nil, err
-	}
-	whitelistMu.Lock()
-	defer whitelistMu.Unlock()
-	data, err := lyt.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var entries []string
-	for line := range strings.Lines(string(data)) {
-		value, err := list.normalize(strings.TrimRight(line, "\r\n"))
-		if err == nil {
-			entries = append(entries, value)
+// Restrictions include subdomains and apply only to domain-wide grants.
+func (rep Reputation) DomainAllowed(domain string) bool {
+	for _, restricted := range rep.RestrictedDomains {
+		if domain == restricted || strings.HasSuffix(domain, "."+restricted) {
+			return false
 		}
 	}
-	slices.Sort(entries)
-	return slices.Compact(entries), nil
+	return true
 }
 
 func (list Whitelist) Add(lyt *layout.Layout, value string) error {
@@ -97,100 +157,34 @@ func (list Whitelist) update(lyt *layout.Layout, value string, remove bool) erro
 	if err != nil {
 		return err
 	}
-	path, err := list.path(lyt)
-	if err != nil {
-		return err
-	}
-
-	// Each domain runs its own Selfcare process. Lock the directory inode
-	// because atomic replacement changes the inode of the map itself.
-	dir, err := lyt.Open(lyt.DataPath("rspamd"))
+	dir, err := lockReputation(lyt)
 	if err != nil {
 		return err
 	}
 	defer dir.Close()
-	if file, ok := dir.(*os.File); ok {
-		if err := unix.Flock(int(file.Fd()), unix.LOCK_EX); err != nil {
-			return fmt.Errorf("lock Rspamd maps: %w", err)
-		}
-	} else {
-		// In-memory filesystems have no OS file descriptor.
-		whitelistMu.Lock()
-		defer whitelistMu.Unlock()
-	}
-	info, err := lyt.Stat(path)
-	if err != nil {
-		return err
-	}
-	data, err := lyt.ReadFile(path)
-	if err != nil {
-		return err
-	}
 
-	// Keep comments and unfamiliar lines intact when editing an existing map.
-	var out strings.Builder
-	found := false
-	count := 0
-	for line := range strings.Lines(string(data)) {
-		entry, err := list.normalize(strings.TrimRight(line, "\r\n"))
-		if err == nil {
-			count++
-			if entry == value {
-				if !remove {
-					return errDuplicateEntry
-				}
-				found = true
-				continue
-			}
-		}
-		out.WriteString(line)
+	rep, err := ReadReputation(lyt)
+	if err != nil {
+		return err
 	}
+	entries := &rep.WhitelistAccounts
+	if list == WhitelistDomain {
+		if !remove && !rep.DomainAllowed(value) {
+			return errRestrictedDomain
+		}
+		entries = &rep.WhitelistDomains
+	}
+	index := slices.Index(*entries, value)
 	if remove {
-		if !found {
+		if index < 0 {
 			return errMissingEntry
 		}
+		*entries = slices.Delete(*entries, index, index+1)
 	} else {
-		if list == WhitelistAccount && count >= WhitelistLimit {
-			return errWhitelistFull
+		if index >= 0 {
+			return errDuplicateEntry
 		}
-		if len(data) > 0 && data[len(data)-1] != '\n' {
-			out.WriteByte('\n')
-		}
-		out.WriteString(value + "\n")
+		*entries = append(*entries, value)
 	}
-	// Selfcare runs as root, matching the root:root maps created by deployment.
-	_, err = resource.SaveFileMode(lyt.FS, path, []byte(out.String()), info.Mode().Perm())
-	return err
-}
-
-// Read the two scores from the deployed multimap template on each page load.
-func whitelistOffsets(lyt *layout.Layout) (string, string, error) {
-	data, err := lyt.ReadFile(lyt.EtcPath("rspamd", "local.d", "multimap.conf"))
-	if err != nil {
-		return "", "", err
-	}
-	var account, domain, symbol string
-	for line := range strings.Lines(string(data)) {
-		key, value, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		value = strings.TrimSuffix(strings.TrimSpace(value), ";")
-		switch strings.TrimSpace(key) {
-		case "symbol":
-			symbol = strings.Trim(value, "\"")
-		case "score":
-			switch symbol {
-			case "LOCAL_WHITELIST_ACCOUNT":
-				account = value
-			case "LOCAL_WHITELIST_DOMAIN":
-				domain = value
-			}
-			symbol = ""
-		}
-	}
-	if account == "" || domain == "" {
-		return "", "", fmt.Errorf("missing whitelist score in multimap.conf")
-	}
-	return account, domain, nil
+	return rep.save(lyt)
 }

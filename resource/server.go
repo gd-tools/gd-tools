@@ -106,9 +106,10 @@ func (srv Server) FindUnusedPort() int {
 	}
 }
 
-// validateAppPorts rejects duplicate assigned ports on this server.
-func (srv *Server) validateAppPorts() error {
+// ValidateAppPorts rejects duplicate assigned ports on this server.
+func (srv *Server) ValidateAppPorts() error {
 	ports := make(map[int]struct{}, len(srv.AppDocks))
+
 	for _, dock := range srv.AppDocks {
 		if dock.Port == 0 {
 			continue
@@ -118,6 +119,7 @@ func (srv *Server) validateAppPorts() error {
 		}
 		ports[dock.Port] = struct{}{}
 	}
+
 	return nil
 }
 

@@ -14,7 +14,7 @@
   </form>
   <table class="striped">
     <tbody>
-      {{ range .WhiteSenders }}
+      {{ range .WhitelistAccounts }}
       <tr>
         <td>{{ . }}</td>
         <td>
@@ -35,6 +35,13 @@
 
 <article>
   <h2>{{ .Language.Text "Absenderdomains" "Sender domains" }}</h2>
+  <p>{{ .Language.Text "Eingeschränkte Domains und ihre Subdomains können nur über einzelne Absenderadressen freigegeben werden." "For restricted domains and their subdomains, add individual sender addresses." }}</p>
+  {{ if .RestrictedDomains }}
+  <details>
+    <summary>{{ .Language.Text "Eingeschränkte Domains" "Restricted domains" }}</summary>
+    <ul>{{ range .RestrictedDomains }}<li>{{ . }}</li>{{ end }}</ul>
+  </details>
+  {{ end }}
   <p>{{ .Language.Text "Score-Offset" "Score offset" }} <strong>{{ .DomainOffset }}</strong></p>
   <form method="post">
     <input type="hidden" name="csrf" value="{{ .Session.CSRF }}">
@@ -46,9 +53,9 @@
   </form>
   <table class="striped">
     <tbody>
-      {{ range .WhiteDomains }}
+      {{ range .WhitelistDomains }}
       <tr>
-        <td>{{ . }}</td>
+        <td>{{ . }}{{ if not ($.DomainAllowed .) }} <mark>{{ $.Language.Text "Eingeschränkt · inaktiv" "Restricted · inactive" }}</mark>{{ end }}</td>
         <td>
           <form method="post">
             <input type="hidden" name="csrf" value="{{ $.Session.CSRF }}">

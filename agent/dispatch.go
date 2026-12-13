@@ -86,6 +86,12 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.Info(status)
 	}
 
+	if req.RestrictedDomains != nil {
+		if err := deployReputation(lyt, req.RestrictedDomains); err != nil {
+			return fmt.Errorf("deploy mail reputation: %w", err)
+		}
+	}
+
 	// ----------- Files -----------
 
 	for _, file := range req.Files {

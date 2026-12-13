@@ -9,6 +9,7 @@ import (
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
+	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/ui"
 )
 
@@ -112,10 +113,11 @@ type Organization struct {
 	Smtp2goPswd   string `json:"smtp2go_pswd"`
 
 	// rspamd configuration
-	SpamhausKey   string `json:"spamhaus_key"`
-	SpamratsKey   string `json:"spamrats_key"`
-	AccountOffset string `json:"account_offset"`
-	DomainOffset  string `json:"domain_offset"`
+	SpamhausKey       string   `json:"spamhaus_key"`
+	SpamratsKey       string   `json:"spamrats_key"`
+	AccountOffset     string   `json:"account_offset"`
+	DomainOffset      string   `json:"domain_offset"`
+	RestrictedDomains []string `json:"restricted_domains"`
 
 	// Registered Docker infos to avoid collisions
 	AppDocks []*AppDock `json:"-"`
@@ -125,15 +127,20 @@ type Organization struct {
 	MailServer *Server  `json:"-"`
 	HelpFQDN   string   `json:"-"`
 
-	Domains  []Domain  `json:"domains"`
-	Accounts []Account `json:"accounts"`
+	// Email related resources
+	Domains     []Domain  `json:"domains"`
+	Accounts    []Account `json:"accounts"`
+	Freemailers []string  `json:"freemailers"`
 
+	// Cloud applications
 	Nextclouds []Nextcloud `json:"nextclouds"`
 	Seafiles   []Seafile   `json:"seafiles"`
 	OwnClouds  []OwnCloud  `json:"own_clouds"`
 
+	// CMS applications
 	WordPresses []WordPress `json:"word_presses"`
 
+	// Other resources
 	Redirects []Redirect `json:"redirects"`
 }
 
@@ -288,15 +295,19 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 		return nil, err
 	}
 
+	if len(org.Freemailers) == 0 {
+		render.Lines("system/freemailers.txt", "#", org.Freemailers)
+	}
+
 	if err := org.LoadAllNextclouds(); err != nil {
 		return nil, err
 	}
 
-	if err := org.LoadAllSeafiles(); err != nil {
+	if err := org.LoadAllOwnClouds(); err != nil {
 		return nil, err
 	}
 
-	if err := org.LoadAllOwnClouds(); err != nil {
+	if err := org.LoadAllSeafiles(); err != nil {
 		return nil, err
 	}
 
@@ -310,17 +321,20 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 
 	// All application and webmail ports must be registered before checking for collisions.
 	for index := range org.Servers {
-		if err := org.Servers[index].validateAppPorts(); err != nil {
+		srv := &org.Servers[index]
+		if err := srv.ValidateAppPorts(); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := org.ValidateFQDNs(); err != nil {
+		return nil, err
 	}
 
 	if persist {
 		if err := org.SaveOrganization(); err != nil {
 			return nil, err
 		}
-	} else if err := org.ValidateFQDNs(); err != nil {
-		return nil, err
 	}
 
 	if org.CurrentServer == "" && len(org.Servers) > 0 {
@@ -386,6 +400,9 @@ func (org *Organization) SaveOrganization() error {
 	}
 	if org.OwnClouds == nil {
 		org.OwnClouds = []OwnCloud{}
+	}
+	if org.Seafiles == nil {
+		org.Seafiles = []Seafile{}
 	}
 
 	if org.WordPresses == nil {

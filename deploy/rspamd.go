@@ -243,25 +243,7 @@ func rspamdWhitelist(ctx context.Context, dctx *DeployContext) error {
 func rspamdWhitelistRequest(dctx *DeployContext) protocol.Request {
 	lyt := dctx.Layout
 	srv := dctx.Server
-	req := protocol.Request{}
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskTouch,
-		Path:    lyt.DataPath("rspamd", "whitelist_domain.map"),
-		Mode:    0o644,
-		User:    "root",
-		Group:   "root",
-		Service: "rspamd",
-	})
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskTouch,
-		Path:    lyt.DataPath("rspamd", "whitelist_account.map"),
-		Mode:    0o644,
-		User:    "root",
-		Group:   "root",
-		Service: "rspamd",
-	})
+	req := protocol.Request{RestrictedDomains: dctx.Organization.RestrictedDomains}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,

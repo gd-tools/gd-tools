@@ -32,10 +32,11 @@ const (
 	forwardNotFound        messageID = "forward-not-found"
 	forwardDeleted         messageID = "forward-deleted"
 	unknownAction          messageID = "unknown-action"
+	whitelistMapsFailed    messageID = "whitelist-maps-failed"
+	whitelistRestricted    messageID = "whitelist-restricted"
 	whitelistForbidden     messageID = "whitelist-forbidden"
 	whitelistDuplicate     messageID = "whitelist-duplicate"
 	whitelistInvalid       messageID = "whitelist-invalid"
-	whitelistLimit         messageID = "whitelist-limit"
 	entryNotSaved          messageID = "entry-not-saved"
 	entrySaved             messageID = "entry-saved"
 	entryNotFound          messageID = "entry-not-found"
@@ -81,10 +82,11 @@ var selfcareText = map[messageID]struct{ german, english string }{
 	forwardNotFound:        {"Die Weiterleitung wurde nicht gefunden.", "The forwarding address was not found."},
 	forwardDeleted:         {"Die Weiterleitung wurde gelöscht.", "The forwarding address was removed."},
 	unknownAction:          {"Unbekannte Aktion.", "Unknown action."},
+	whitelistMapsFailed:    {"Änderung gespeichert. Die Rspamd-Maps konnten nicht vollständig aktualisiert werden.", "Change saved. Rspamd maps could not be fully updated."},
+	whitelistRestricted:    {"Diese Domain kann nicht freigegeben werden. Verwenden Sie eine vollständige Absenderadresse.", "This domain cannot be allowed. Use a complete sender address instead."},
 	whitelistForbidden:     {"Zugriff verweigert.", "Access denied."},
 	whitelistDuplicate:     {"Der Eintrag ist bereits vorhanden.", "This entry already exists."},
 	whitelistInvalid:       {"Bitte geben Sie eine gültige Absenderadresse oder Domain ein.", "Enter a valid sender address or domain."},
-	whitelistLimit:         {"Es sind maximal 100 Absenderadressen möglich.", "You can add up to 100 sender addresses."},
 	entryNotSaved:          {"Der Eintrag konnte nicht gespeichert werden.", "The entry could not be saved."},
 	entrySaved:             {"Der Eintrag wurde gespeichert.", "The entry was saved."},
 	entryNotFound:          {"Der Eintrag wurde nicht gefunden.", "The entry was not found."},

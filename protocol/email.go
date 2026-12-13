@@ -26,11 +26,13 @@ type Credential struct {
 }
 
 type DomainInfo struct {
-	HasFavicon   bool   `json:"has_favicon"`
-	Language     string `json:"language"`
-	SelfcareHost string `json:"selfcare_host"`
-	SelfcarePort int    `json:"selfcare_port"`
-	WebmailFQDN  string `json:"webmail_fqdn"`
+	AccountOffset string `json:"account_offset"`
+	DomainOffset  string `json:"domain_offset"`
+	HasFavicon    bool   `json:"has_favicon"`
+	Language      string `json:"language"`
+	SelfcareHost  string `json:"selfcare_host"`
+	SelfcarePort  int    `json:"selfcare_port"`
+	WebmailFQDN   string `json:"webmail_fqdn"`
 
 	DisplayName string `json:"display_name"`
 	ImprintURL  string `json:"imprint_url"`

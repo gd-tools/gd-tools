@@ -5,6 +5,8 @@ import (
 	"net"
 	"regexp"
 	"strings"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 var (
@@ -96,6 +98,17 @@ func ValidateDomainName(valuePtr *string) error {
 
 	*valuePtr = name
 
+	return nil
+}
+
+// ValidateSenderDomain excludes IP literals and public suffixes from reputation lists.
+func ValidateSenderDomain(name *string) error {
+	if err := ValidateDomainName(name); err != nil {
+		return err
+	}
+	if _, err := publicsuffix.EffectiveTLDPlusOne(*name); err != nil || net.ParseIP(*name) != nil {
+		return fmt.Errorf("invalid sender domain %q", *name)
+	}
 	return nil
 }
 

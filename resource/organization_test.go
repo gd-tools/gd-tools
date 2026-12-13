@@ -2,6 +2,7 @@ package resource
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,12 +26,19 @@ func TestTryLoadOrganizationNormalizesStableConfiguration(t *testing.T) {
 	if _, err := SaveFile(lyt.FS, path, []byte(`{"origin":"example.test","display_name":"Example"}`)); err != nil {
 		t.Fatal(err)
 	}
-	org, err := TryLoadOrganization(lyt)
+	org, err := TryLoadOrganizationReadOnly(lyt)
+	if err != nil || !slices.Contains(org.RestrictedDomains, "gmail.com") {
+		t.Fatalf("missing read-only defaults: %v", err)
+	}
+	if data, err := lyt.ReadFile(path); err != nil || bytes.Contains(data, []byte("restricted_domains")) {
+		t.Fatal("read-only load persisted defaults")
+	}
+	org, err = TryLoadOrganization(lyt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if org.Layout != lyt || org.MailFQDN() != "mail.example.test" || org.AdminEmail() != "admin@example.test" ||
-		org.AdminPswd == "" || org.RelayPswd == "" {
+		org.AdminPswd == "" || org.RelayPswd == "" || !slices.Contains(org.RestrictedDomains, "gmail.com") {
 		t.Fatal("missing defaults or runtime links")
 	}
 	before, err := lyt.ReadFile(path)
@@ -43,6 +51,25 @@ func TestTryLoadOrganizationNormalizesStableConfiguration(t *testing.T) {
 	after, err := lyt.ReadFile(path)
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatal("second load changed persisted organization")
+	}
+}
+
+func TestRestrictedDomainsInitialization(t *testing.T) {
+	lyt := layout.Test(t.TempDir())
+	for _, tc := range []struct {
+		input string
+		want  []string
+	}{
+		{`{"restricted_domains":[]}`, []string{}},
+		{`{"restricted_domains":["Custom.TEST.", "custom.test"]}`, []string{"custom.test"}},
+	} {
+		if _, err := SaveFile(lyt.FS, OrganizationFile, []byte(tc.input)); err != nil {
+			t.Fatal(err)
+		}
+		org, err := TryLoadOrganization(lyt)
+		if err != nil || org.RestrictedDomains == nil || !slices.Equal(org.RestrictedDomains, tc.want) {
+			t.Fatalf("unexpected restrictions for %s: %v", tc.input, err)
+		}
 	}
 }
 

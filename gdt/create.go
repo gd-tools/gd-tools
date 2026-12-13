@@ -44,6 +44,7 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 
 		domain.CreateDomainCommand(lyt),
 		account.CreateAccountCommand(lyt),
+		organization.CreateRestrictedDomainCommand(),
 
 		seafile.CreateSeafileCommand(),
 		seafile.CreateUserCommand(),

@@ -2,6 +2,8 @@ package agent
 
 import (
 	"crypto/subtle"
+	"errors"
+	"log"
 	"net/http"
 
 	"github.com/gd-tools/gd-tools/protocol"
@@ -37,15 +39,9 @@ func (sm *SessionManager) ServeWhitelist() http.HandlerFunc {
 		}
 		switch r.Method {
 		case http.MethodGet:
-			data := Page{PageTitle: titleWhitelist}
+			data := Page{PageTitle: titleWhitelist, AccountOffset: sm.AccountOffset, DomainOffset: sm.DomainOffset}
 			var err error
-			data.WhiteSenders, err = WhitelistAccount.Entries(sm.Layout)
-			if err == nil {
-				data.WhiteDomains, err = WhitelistDomain.Entries(sm.Layout)
-			}
-			if err == nil {
-				data.AccountOffset, data.DomainOffset, err = whitelistOffsets(sm.Layout)
-			}
+			data.Reputation, err = ReadReputation(sm.Layout)
 			if err != nil {
 				sm.serveError(w, r, internalError, http.StatusInternalServerError)
 				return
@@ -70,13 +66,17 @@ func (sm *SessionManager) ServeWhitelist() http.HandlerFunc {
 				FlashSuccess(w, success)
 			case errInvalidEntry:
 				FlashFailure(w, whitelistInvalid)
+			case errRestrictedDomain:
+				FlashFailure(w, whitelistRestricted)
 			case errDuplicateEntry:
 				FlashFailure(w, whitelistDuplicate)
 			case errMissingEntry:
 				FlashFailure(w, entryNotFound)
-			case errWhitelistFull:
-				FlashFailure(w, whitelistLimit)
 			default:
+				log.Printf("update mail reputation: %v", err)
+				if errors.Is(err, errMaps) {
+					failure = whitelistMapsFailed
+				}
 				FlashFailure(w, failure)
 			}
 			http.Redirect(w, r, WhitelistURL, http.StatusSeeOther)

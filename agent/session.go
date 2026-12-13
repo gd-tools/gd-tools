@@ -28,9 +28,11 @@ type Session struct {
 }
 
 type SessionManager struct {
-	HasFavicon bool
-	Language   string
-	mu         sync.RWMutex
+	AccountOffset string
+	DomainOffset  string
+	HasFavicon    bool
+	Language      string
+	mu            sync.RWMutex
 
 	Layout *layout.Layout
 
@@ -64,9 +66,11 @@ func NewSessionManager(lyt *layout.Layout, domServ domainServer) *SessionManager
 	}
 
 	return &SessionManager{
-		HasFavicon: domServ.HasFavicon,
-		Language:   domServ.Language,
-		Layout:     lyt,
+		AccountOffset: domServ.AccountOffset,
+		DomainOffset:  domServ.DomainOffset,
+		HasFavicon:    domServ.HasFavicon,
+		Language:      domServ.Language,
+		Layout:        lyt,
 
 		HostName:    domServ.SelfcareHost,
 		WebmailFQDN: webmail,

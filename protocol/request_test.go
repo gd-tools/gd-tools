@@ -42,7 +42,7 @@ func TestRequestJSON(t *testing.T) {
 	assertWireJSON(t, req, &Request{}, `{
 "hello":"test","system":null,"system_user":null,"directories":null,"debian":"","files":null,"downloads":null,
 "services":["caddy"],"reload":{"services":null},"compose":{"path":"/example","pull":true,"build":false,"domain":"example.test"},
-"firewall":["443/tcp"],"mail_deployment":"","credentials":null,"nextcloud":null,"own_cloud":null,"word_press":null
+"firewall":["443/tcp"],"mail_deployment":"","restricted_domains":null,"credentials":null,"nextcloud":null,"own_cloud":null,"word_press":null
 }`)
 }
 
@@ -52,5 +52,16 @@ func TestMakeFQDNAndLocale(t *testing.T) {
 	}
 	if MakeLocale("de", "DE") != "de_DE" || MakeLocale("", "DE") != "DE" || MakeLocale("de", "") != "de" {
 		t.Error("unexpected locale composition")
+	}
+}
+
+func TestEmptyRestrictedDomainsRequest(t *testing.T) {
+	data, err := json.Marshal(Request{RestrictedDomains: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded Request
+	if err := json.Unmarshal(data, &decoded); err != nil || decoded.RestrictedDomains == nil || len(decoded.RestrictedDomains) != 0 {
+		t.Fatal("explicit empty restrictions must clear the deployed list")
 	}
 }

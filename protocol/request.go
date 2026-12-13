@@ -78,6 +78,9 @@ type Request struct {
 
 	MailDeployment MailDeployment `json:"mail_deployment"`
 
+	// A non-null list replaces the mail server restrictions, including an explicit empty list.
+	RestrictedDomains []string `json:"restricted_domains"`
+
 	// Complete Dovecot account list. Null skips reconciliation, [] removes all logins.
 	Credentials []Credential `json:"credentials"`
 

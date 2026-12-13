@@ -42,6 +42,7 @@ func showCommand(lyt *layout.Layout) *cobra.Command {
 		server.ShowServerCommand(lyt),
 		domain.ShowDomainCommand(lyt),
 		account.ShowAccountCommand(lyt),
+		organization.ShowRestrictedDomainCommand(),
 
 		seafile.ShowSeafileCommand(),
 		seafile.ShowUserCommand(),

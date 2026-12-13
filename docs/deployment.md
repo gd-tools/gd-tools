@@ -37,30 +37,37 @@ edits or reloads separately when they affect the same service.
 
 ## Rspamd whitelists
 
-All domains on the organization's designated mail server share two maps in
-`Layout.DataPath("rspamd")`. The existing multimap rules apply
-`LOCAL_WHITELIST_ACCOUNT` to complete sender addresses in
-`whitelist_account.map` and `LOCAL_WHITELIST_DOMAIN` to sender domains in
-`whitelist_domain.map`. Each match adjusts the spam score. Delivery still
-depends on the overall filtering result.
+The organization controls domain restrictions and both score offsets.
+Each email deployment replaces the entire restriction list, including an
+explicit empty list. The agent leaves both Selfcare allowlists intact.
+A request with a null restriction list skips this operation.
 
-Before upgrading, keep a private backup of the workspace and the server data.
-The next workspace save drops the obsolete `reputations` field. Review any
-changes that were never deployed and add desired entries through Selfcare.
-The first and subsequent email deployments create missing maps empty and
-retain existing contents. Avoid deploying an older CLI that rewrites the
-domain map from workstation data.
+The first deployment creates two empty allowlists. All domain services use
+the same `rspamd/reputation/reputation.json` under `Layout.DataPath()`.
+It contains exactly three lists.
 
-Each domain's systemd unit has write access to the shared map directory
-alongside its existing mail data access. Selfcare serializes updates with
-a directory lock across processes and atomically replaces each map in the
-same directory. The maps use root ownership and mode 0644. Rspamd monitors
-[local maps](https://docs.rspamd.com/configuration/maps/) for changes.
-Allow for its refresh interval before checking the symbols with test mail.
+| JSON field | Managed by | Scope |
+| --- | --- | --- |
+| `restricted_domains` | gdt | Domain and all subdomains |
+| `whitelist_domains` | Selfcare administrators | Exact sender domains |
+| `whitelist_accounts` | Selfcare administrators | Complete sender addresses |
 
-The Borg job archives the entire data directory, including both maps.
-During recovery, suspend Selfcare edits, restore both files from the same
-archive under the data directory's `rspamd/` subdirectory and verify their
-ownership and permissions. Redeploy email to restore configuration and
-account permissions. Confirm both lists and offsets in Selfcare. The
-workstation has no synchronized copy of the entries.
+The agent and Selfcare serialize writes by locking the reputation directory.
+They save the private JSON file (0600) first, then regenerate the two maps
+(0644). Each file is replaced separately and only when its content changes.
+If a map update fails, the JSON change remains saved and the error is
+reported. The next edit or deployment regenerates both maps from the JSON.
+
+Rspamd uses `email:domain` with `whitelist_domain.map` for
+`LOCAL_WHITELIST_DOMAIN` and `email:addr` with `whitelist_account.map`
+for `LOCAL_WHITELIST_ACCOUNT`. Only the domain map excludes restricted names,
+their subdomains and public suffixes. Restrictions never cause rejection
+or add a spam penalty. Existing checks and score offsets still apply.
+Rspamd monitors [local maps](https://docs.rspamd.com/configuration/maps/)
+and may take a refresh interval to observe the new files.
+
+Borg includes the reputation directory in its data backup. For recovery,
+pause edits, restore `reputation.json` in the managed directory and
+redeploy email with the current organization. Verify the lists and scores
+in Selfcare. The maps are derived files. They are never imported, and
+allowlists never sync back to the workstation.

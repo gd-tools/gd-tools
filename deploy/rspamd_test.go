@@ -13,22 +13,19 @@ func TestRspamdWhitelistPreservesRuntimeMaps(t *testing.T) {
 	lyt := layout.Test(t.TempDir())
 	org := &resource.Organization{
 		Layout: lyt, Origin: "example.test", MailHost: "mail", DomainOffset: "-3.0",
-		AccountOffset: "-6.0",
+		AccountOffset: "-6.0", RestrictedDomains: []string{"gmail.com"},
 	}
 	srv := &resource.Server{Organization: org, HostName: "mail", DomainName: org.Origin}
 	dctx := &DeployContext{Layout: lyt, Server: srv, Organization: org}
 	req := rspamdWhitelistRequest(dctx)
-	if len(req.Files) != 3 {
-		t.Fatalf("got %d Rspamd files, want 3", len(req.Files))
+	if len(req.Files) != 1 || len(req.RestrictedDomains) != 1 || req.RestrictedDomains[0] != "gmail.com" {
+		t.Fatal("expected only restrictions and multimap configuration")
 	}
-	for i, name := range []string{"whitelist_domain.map", "whitelist_account.map"} {
-		file := req.Files[i]
-		if file.Path != lyt.DataPath("rspamd", name) || file.Task != protocol.FileTaskTouch || len(file.Content) != 0 || file.Service != "rspamd" {
-			t.Errorf("unexpected map: %+v", file)
-		}
+	if req.Files[0].Task != protocol.FileTaskWrite || req.Files[0].Path != lyt.EtcPath("rspamd", "local.d", "multimap.conf") {
+		t.Fatal("unexpected multimap task")
 	}
-	content := string(req.Files[2].Content)
-	for _, want := range []string{"whitelist_account.map", "whitelist_domain.map", "LOCAL_WHITELIST_ACCOUNT", "LOCAL_WHITELIST_DOMAIN", "score = -6.0;", "score = -3.0;"} {
+	content := string(req.Files[0].Content)
+	for _, want := range []string{lyt.DataPath("rspamd", "reputation", "whitelist_account.map"), lyt.DataPath("rspamd", "reputation", "whitelist_domain.map"), "LOCAL_WHITELIST_ACCOUNT", "LOCAL_WHITELIST_DOMAIN", "score = -6.0;", "score = -3.0;"} {
 		if !strings.Contains(content, want) {
 			t.Errorf("missing %q", want)
 		}

@@ -92,8 +92,22 @@ an active login before accepting a session. Files under `vmail/mailboxes`
 remain in place, so reusing an address can expose retained mail to its new
 owner. Review retained data before reassigning an address.
 
+## Restricted sender domains
+
+Use `gdt show restricted-domain` to review the saved list. Use
+`gdt create restricted-domain example.org` to restrict domain-wide grants
+and `gdt delete restricted-domain example.org` to remove that restriction.
+Apply changes with `gdt deploy email`.
+
+The embedded `render/templates/system/restricted_domains.json` supplies the initial list of public
+mail providers when creating a workspace or loading one with no
+`restricted_domains` field. The next save records it in `organization.json`.
+An explicit empty array stays empty. New template versions never merge
+into a saved list. An inherited restriction remains effective until its
+parent entry is removed.
+
 The organization owns the score offsets. Use `gdt update organization`
 with `--accounts-offset` and `--domain-offset`, then deploy email. Selfcare
-reads both scores from the deployed Rspamd multimap configuration.
+displays the same values from its deployed domain configuration (`.info.json`).
 [Mail deployment and recovery](deployment.md#rspamd-whitelists) covers the
 server-side entries.
