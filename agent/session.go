@@ -117,7 +117,7 @@ func (sm *SessionManager) CreateSession(email string, w http.ResponseWriter) (st
 		return "", err
 	}
 
-	addr := protocol.MakeAddress(email)
+	addr := protocol.MakeEmailAddress(email)
 	if addr == nil || addr.Domain != sm.Domain || addr.Email() != email {
 		return "", fmt.Errorf("invalid session address")
 	}

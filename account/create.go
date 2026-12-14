@@ -44,19 +44,19 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 		return err
 	}
 
-	address := args[0]
-	if err := resource.ValidateAccountEmail(address); err != nil {
+	email := args[0]
+	if err := protocol.ValidateEmailAddress("account", &email); err != nil {
 		return err
 	}
 
-	acct := resource.Account{Email: address}
+	acct := resource.Account{Email: email}
 	dom, _, err := org.FindDomain(acct.DomainName())
 	if err != nil {
 		return err
 	}
 
-	if _, _, err := org.FindAccount(address); err == nil {
-		return fmt.Errorf("account %q exists already", address)
+	if _, _, err := org.FindAccount(email); err == nil {
+		return fmt.Errorf("account %q exists already", email)
 	}
 
 	now := time.Now().Unix()
@@ -90,7 +90,7 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 	msg := "generated password letter"
 	ui.Record("%s %s", ui.PrefixAction, msg)
 
-	ui.Action(fmt.Sprintf("creating account %q", address))
+	ui.Action(fmt.Sprintf("creating account %q", email))
 	ui.Print(ui.String())
 
 	org.Accounts = append(org.Accounts, acct)

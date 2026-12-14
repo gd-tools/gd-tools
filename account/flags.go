@@ -5,6 +5,7 @@ import (
 	"net/mail"
 	"strings"
 
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 )
 
@@ -26,7 +27,7 @@ var (
 		Name:  "recovery-email",
 		Field: "Recovery",
 		Usage: "External email address for account recovery",
-		Valid: resource.ValidateEmailAddress,
+		Valid: protocol.ValidateEmailAddress,
 	}
 
 	Password = resource.StringFlag{

@@ -102,7 +102,7 @@ func (sea *Seafile) validate() error {
 	if err := ValidatePort("port", &sea.Port); err != nil {
 		return err
 	}
-	if err := ValidateEmailAddress("admin", &sea.Admin); err != nil {
+	if err := protocol.ValidateEmailAddress("admin", &sea.Admin); err != nil {
 		return err
 	}
 	for _, group := range sea.Groups {

@@ -14,7 +14,7 @@ const WhitelistURL = "/account/whitelist"
 
 // Never cache privileges in the session or trust the editable profile.
 func (sm *SessionManager) isAdmin(sess Session) bool {
-	if !sess.Authorized() || sess.Address.Domain != sm.Domain || resource.ValidateAccountEmail(sess.Email()) != nil {
+	if !sess.Authorized() || sess.Address.Domain != sm.Domain {
 		return false
 	}
 	var mailbox protocol.Mailbox

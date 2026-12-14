@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gd-tools/gd-tools/layout"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -49,11 +50,11 @@ func updateAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 		return err
 	}
 
-	address := args[0]
-	if err := resource.ValidateAccountEmail(address); err != nil {
+	email := args[0]
+	if err := protocol.ValidateEmailAddress("account", &email); err != nil {
 		return err
 	}
-	acct, _, err := org.FindAccount(address)
+	acct, _, err := org.FindAccount(email)
 	if err != nil {
 		return err
 	}

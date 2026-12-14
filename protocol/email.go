@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"fmt"
 	"net/mail"
 	"strings"
 
@@ -97,7 +98,8 @@ func (mb Mailbox) VmailPath(lyt *layout.Layout, paths ...string) string {
 	return lyt.MailboxesPath(parts...)
 }
 
-func MakeAddress(email string) *Address {
+// MakeEmailAddress checks and returns a valid email address.
+func MakeEmailAddress(email string) *Address {
 	parsed, err := mail.ParseAddress(email)
 	if err != nil {
 		return nil
@@ -112,4 +114,22 @@ func MakeAddress(email string) *Address {
 		Local:  parts[0],
 		Domain: parts[1],
 	}
+}
+
+// ValidateEmailAddress validates and normalizes an email address.
+func ValidateEmailAddress(name string, valuePtr *string) error {
+	if valuePtr == nil {
+		panic("missing valuePtr in ValidateEmailAddress()")
+	}
+
+	value := strings.TrimSpace(*valuePtr)
+
+	addr, err := mail.ParseAddress(value)
+	if err != nil || addr.Address != value {
+		return fmt.Errorf("invalid email address %q for %s", value, name)
+	}
+
+	*valuePtr = value
+
+	return nil
 }

@@ -3,7 +3,6 @@ package agent
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -11,8 +10,7 @@ import (
 	"syscall"
 
 	"github.com/gd-tools/gd-tools/layout"
-	"github.com/gd-tools/gd-tools/protocol"
-	"github.com/gd-tools/gd-tools/resource"
+	// "github.com/gd-tools/gd-tools/protocol"
 	"github.com/spf13/afero"
 )
 
@@ -59,16 +57,21 @@ func lockReputation(lyt *layout.Layout) (afero.File, error) {
 
 func ReadReputation(lyt *layout.Layout) (Reputation, error) {
 	var rep Reputation
+
+	/* TODO cleanup
 	if err := resource.LoadJSON(lyt.FS, lyt.DataPath("rspamd", "reputation", reputationFile), &rep); err != nil {
 		return Reputation{}, err
 	}
 	if rep.RestrictedDomains == nil || rep.WhitelistDomains == nil || rep.WhitelistAccounts == nil {
 		return Reputation{}, errors.New("incomplete mail reputation")
 	}
+	*/
+
 	return rep, nil
 }
 
 func deployReputation(lyt *layout.Layout, domains []string) error {
+	/* TODO cleanup
 	restrictions, err := resource.NormalizeRestrictedDomains(domains)
 	if err != nil {
 		return err
@@ -91,9 +94,13 @@ func deployReputation(lyt *layout.Layout, domains []string) error {
 	}
 	rep.RestrictedDomains = restrictions
 	return rep.save(lyt)
+	*/
+
+	return nil
 }
 
 func (rep Reputation) save(lyt *layout.Layout) error {
+	/* TODO cleanup
 	var domains, accounts protocol.Builder
 	for _, domain := range rep.WhitelistDomains {
 		if rep.DomainAllowed(domain) {
@@ -110,10 +117,13 @@ func (rep Reputation) save(lyt *layout.Layout) error {
 	if err := errors.Join(domainErr, accountErr); err != nil {
 		return fmt.Errorf("%w: %w", errMaps, err)
 	}
+	*/
+
 	return nil
 }
 
 func (list Whitelist) normalize(value string) (string, error) {
+	/* TODO cleanup
 	if strings.ContainsAny(value, "\r\n") {
 		return "", errInvalidEntry
 	}
@@ -121,7 +131,7 @@ func (list Whitelist) normalize(value string) (string, error) {
 	case WhitelistAccount:
 		value = strings.ToLower(strings.Trim(value, " "))
 		local, _, _ := strings.Cut(value, "@")
-		if len(local) > 64 || len(value) > 254 || strings.ContainsAny(value, "#;") || resource.ValidateAccountEmail(value) != nil {
+		if len(local) > 64 || len(value) > 254 || strings.ContainsAny(value, "#;") {
 			return "", errInvalidEntry
 		}
 	case WhitelistDomain:
@@ -131,6 +141,8 @@ func (list Whitelist) normalize(value string) (string, error) {
 	default:
 		return "", errInvalidEntry
 	}
+	*/
+
 	return value, nil
 }
 

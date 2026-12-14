@@ -2,7 +2,6 @@ package resource
 
 import (
 	"fmt"
-	"net/mail"
 	"sort"
 	"strings"
 
@@ -18,7 +17,7 @@ type Account struct {
 	Server       *Server        `json:"-"`
 	Domain       *Domain        `json:"-"`
 
-	// The persistent content starts right here.
+	// The persistent content starts here.
 	CreatedAt int64 `json:"created_at"`
 	UpdatedAt int64 `json:"updated_at"`
 
@@ -67,6 +66,7 @@ func (acct *Account) EnsurePassword() (bool, error) {
 			acct.InitArgon = ""
 		}
 	}
+
 	if acct.InitArgon == "" {
 		pswdHash, err := protocol.Argon2id(acct.Password)
 		if err != nil {
@@ -98,45 +98,13 @@ func (acct Account) Mailbox() protocol.Mailbox {
 	}
 }
 
-// ValidateEmailAddress validates and normalizes an email address.
-func ValidateEmailAddress(name string, valuePtr *string) error {
-	if valuePtr == nil {
-		panic("missing valuePtr in ValidateEmailAddress()")
-	}
-
-	value := strings.TrimSpace(*valuePtr)
-
-	addr, err := mail.ParseAddress(value)
-	if err != nil || addr.Address != value {
-		return fmt.Errorf("invalid email address %q", value)
-	}
-
-	*valuePtr = value
-
-	return nil
-}
-
-// ValidateAccountEmail checks the mailbox identity without modifying it.
-func ValidateAccountEmail(email string) error {
-	addr, err := mail.ParseAddress(email)
-	local, domain, found := strings.Cut(email, "@")
-	if err != nil || addr.Address != email || !found || local == "" || local == "." || local == ".." ||
-		strings.ContainsAny(local, "/\\") || strings.Contains(domain, "@") {
-		return fmt.Errorf("invalid email address %q for account", email)
-	}
-	if err := validateDNSName(strings.ToLower(domain), "account domain", true); err != nil {
-		return err
-	}
-	return nil
-}
-
 // LoadAllAccounts resolves the domain references of the organization's accounts.
 func (org *Organization) LoadAllAccounts() error {
 	org.SortAccounts()
 
 	for index := range org.Accounts {
 		acct := &org.Accounts[index]
-		if err := ValidateAccountEmail(acct.Email); err != nil {
+		if err := protocol.ValidateEmailAddress("loader", &acct.Email); err != nil {
 			return err
 		}
 		if index > 0 && acct.Email == org.Accounts[index-1].Email {
@@ -151,6 +119,7 @@ func (org *Organization) LoadAllAccounts() error {
 		acct.Layout = org.Layout
 		acct.Organization = org
 	}
+
 	return nil
 }
 

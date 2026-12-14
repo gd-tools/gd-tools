@@ -8,6 +8,7 @@ import (
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -169,7 +170,7 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 		Password:  dom.AdminPswd,
 		Aliases:   "postmaster,abuse",
 	}
-	if err := resource.ValidateAccountEmail(admin.Email); err != nil {
+	if err := protocol.ValidateEmailAddress("admin", &admin.Email); err != nil {
 		return err
 	}
 	if _, err := admin.EnsurePassword(); err != nil {
@@ -188,7 +189,7 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 			Recovery:  org.AdminEmail(),
 			Password:  org.RelayPswd,
 		}
-		if err := resource.ValidateAccountEmail(relay.Email); err != nil {
+		if err := protocol.ValidateEmailAddress("relay", &relay.Email); err != nil {
 			return err
 		}
 		if _, err := relay.EnsurePassword(); err != nil {

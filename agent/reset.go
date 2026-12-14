@@ -41,7 +41,7 @@ func (sm *SessionManager) ServePasswordReset() http.HandlerFunc {
 			}
 
 			email := strings.TrimSpace(r.FormValue("email"))
-			addr := protocol.MakeAddress(email)
+			addr := protocol.MakeEmailAddress(email)
 
 			if addr != nil {
 				mbox, _, err := LoadProfile(sm.Layout, *addr)
@@ -108,7 +108,7 @@ func (sm *SessionManager) PasswordResetGetLink(email string) (string, error) {
 		return "", fmt.Errorf("token database (add): %w", err)
 	}
 
-	addr := protocol.MakeAddress(email)
+	addr := protocol.MakeEmailAddress(email)
 	if addr == nil {
 		return "", fmt.Errorf("invalid email address")
 	}

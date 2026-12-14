@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -75,7 +76,7 @@ func DeleteUserCommand() *cobra.Command {
 			if err := validateResourceNames(args, "Seafile user name"); err != nil {
 				return err
 			}
-			return resource.ValidateEmailAddress("login", &args[1])
+			return protocol.ValidateEmailAddress("login", &args[1])
 		},
 		RunE: func(_ *cobra.Command, args []string) error {
 			return deleteUserRun(args)

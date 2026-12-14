@@ -49,7 +49,7 @@ func normalizeUserEmail(value string) (string, error) {
 	if email == "" {
 		return "", nil
 	}
-	address := protocol.MakeAddress(email)
+	address := protocol.MakeEmailAddress(email)
 	if address == nil {
 		return "", fmt.Errorf("invalid Nextcloud user email address")
 	}

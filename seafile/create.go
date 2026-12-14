@@ -168,7 +168,7 @@ func CreateUserCommand() *cobra.Command {
 			if err := validateResourceNames(args, "Seafile user name"); err != nil {
 				return err
 			}
-			return resource.ValidateEmailAddress("login", &args[1])
+			return protocol.ValidateEmailAddress("login", &args[1])
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return createUserRun(cmd, args, displayName, initialPassword)
