@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gd-tools/gd-tools/account"
+	"github.com/gd-tools/gd-tools/certificate"
 	"github.com/gd-tools/gd-tools/domain"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
@@ -33,6 +34,8 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 	cmd.AddCommand(
 		organization.CreateOrganizationCommand(lyt),
 		server.CreateServerCommand(lyt),
+
+		certificate.CreateCertificateCommand(lyt),
 
 		domain.CreateDomainCommand(lyt),
 		account.CreateAccountCommand(lyt),
