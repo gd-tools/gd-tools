@@ -72,18 +72,6 @@ func Send(ctx context.Context, dctx *DeployContext, req *protocol.Request) (*pro
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, protocol.WordPressReadinessTimeout+15*time.Second)
 		defer cancel()
-	case req.Seafile != nil && req.Seafile.VerifyHTTPS:
-		var cancel context.CancelFunc
-		timeout := protocol.SeafileHTTPSTimeout + 15*time.Second
-		if req.Seafile.HasResources() {
-			timeout += protocol.SeafileResourcesTimeout
-		}
-		ctx, cancel = context.WithTimeout(ctx, timeout)
-		defer cancel()
-	case req.Seafile != nil:
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, protocol.SeafileRequestTimeout)
-		defer cancel()
 	case req.Nextcloud != nil:
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, protocol.NextcloudReconcileTimeout+15*time.Second)

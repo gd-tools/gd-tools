@@ -14,29 +14,30 @@ const updateServerDescribe = `Update the saved configuration of a server.
 
 Provide the server FQDN and the flags to change.`
 
-func UpdateServerCommand(lyt *layout.Layout) *cobra.Command {
+func UpdateServerCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(true)
+	if org == nil {
+		org = resource.GetEmptyOrganization()
+	}
+
 	cmd := &cobra.Command{
 		Use:   "server <fqdn>",
 		Short: "Update the configuration of a server",
 		Long:  updateServerDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runUpdate(lyt, cmd, args[0])
+			return runUpdate(cmd, args[0])
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteServers,
 	}
 
 	addCommonFlags(cmd)
 	addUpdateFlags(cmd)
 
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteServers
-	}
-
 	return cmd
 }
 
-func runUpdate(_ *layout.Layout, cmd *cobra.Command, fqdn string) error {
+func runUpdate(cmd *cobra.Command, fqdn string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
@@ -47,23 +48,22 @@ func runUpdate(_ *layout.Layout, cmd *cobra.Command, fqdn string) error {
 		return err
 	}
 
-	updated := *srv
 	var updateErr error
 	ui.Reset()
 	changed := false
 
-	IPv4.StringUpdate(cmd, &updated.IPv4Addr, &changed, &updateErr)
-	IPv6.StringUpdate(cmd, &updated.IPv6Addr, &changed, &updateErr)
-	SSHPort.IntUpdate(cmd, &updated.SSHPort, &changed, &updateErr)
-	TLSPort.IntUpdate(cmd, &updated.TLSPort, &changed, &updateErr)
+	IPv4.StringUpdate(cmd, &srv.IPv4Addr, &changed, &updateErr)
+	IPv6.StringUpdate(cmd, &srv.IPv6Addr, &changed, &updateErr)
+	SSHPort.IntUpdate(cmd, &srv.SSHPort, &changed, &updateErr)
+	TLSPort.IntUpdate(cmd, &srv.TLSPort, &changed, &updateErr)
 
-	Provider.StringUpdate(cmd, &updated.Provider, &changed, &updateErr)
+	Provider.StringUpdate(cmd, &srv.Provider, &changed, &updateErr)
 
-	BackupDays.IntUpdate(cmd, &updated.BackupDays, &changed, &updateErr)
-	BackupWeeks.IntUpdate(cmd, &updated.BackupWeeks, &changed, &updateErr)
-	BackupMonths.IntUpdate(cmd, &updated.BackupMonths, &changed, &updateErr)
-	BackupHour.IntUpdate(cmd, &updated.BackupHour, &changed, &updateErr)
-	BackupMinute.IntUpdate(cmd, &updated.BackupMinute, &changed, &updateErr)
+	BackupDays.IntUpdate(cmd, &srv.BackupDays, &changed, &updateErr)
+	BackupWeeks.IntUpdate(cmd, &srv.BackupWeeks, &changed, &updateErr)
+	BackupMonths.IntUpdate(cmd, &srv.BackupMonths, &changed, &updateErr)
+	BackupHour.IntUpdate(cmd, &srv.BackupHour, &changed, &updateErr)
+	BackupMinute.IntUpdate(cmd, &srv.BackupMinute, &changed, &updateErr)
 
 	if updateErr != nil {
 		return updateErr
@@ -80,10 +80,9 @@ func runUpdate(_ *layout.Layout, cmd *cobra.Command, fqdn string) error {
 	ui.Action(fmt.Sprintf("updating server %q", srv.FQDN()))
 	ui.Print(ui.String())
 
-	updated.UpdatedAt = time.Now().Unix()
-	updated.OpenFirewall(updated.FQDN() == org.MailFQDN())
-	*srv = updated
-	if err := org.SaveOrganizationForServer(srv.FQDN()); err != nil {
+	srv.UpdatedAt = time.Now().Unix()
+	srv.OpenFirewall(srv.FQDN() == org.MailFQDN())
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("server %q has been updated", srv.FQDN()))

@@ -78,8 +78,8 @@ type Request struct {
 
 	MailDeployment MailDeployment `json:"mail_deployment"`
 
-	// A non-null list replaces the mail server restrictions, including an explicit empty list.
-	RestrictedDomains []string `json:"restricted_domains"`
+	// Emails domains prevented from unqualified whitelisting.
+	Freemailers []string `json:"freemailers"`
 
 	// Complete Dovecot account list. Null skips reconciliation, [] removes all logins.
 	Credentials []Credential `json:"credentials"`
@@ -87,14 +87,8 @@ type Request struct {
 	// App: Nextcloud
 	Nextcloud *Nextcloud `json:"nextcloud"`
 
-	// App: ownCloud
-	OwnCloud *OwnCloud `json:"own_cloud"`
-
 	// App: WordPress
 	WordPress *WordPress `json:"word_press"`
-
-	// App: Seafile Professional
-	Seafile *Seafile `json:"seafile,omitempty"`
 }
 
 // MakeFQDN combines a host and domain name into a fully qualified domain name.

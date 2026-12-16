@@ -2,8 +2,6 @@ package server
 
 import (
 	"fmt"
-	"slices"
-	"sort"
 	"time"
 
 	"github.com/gd-tools/gd-tools/baseline"
@@ -22,7 +20,7 @@ Does not modify the production server (yet).`
 
 func CreateServerCommand(lyt *layout.Layout) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "server <host> [domain]",
+		Use:   "server <host> domain",
 		Short: "Initialize a new production server",
 		Long:  createServerDescribe,
 		Args:  cobra.ExactArgs(2),
@@ -56,7 +54,12 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 		HostName:   host,
 		DomainName: domain,
 	}
+
 	fqdn := srv.FQDN()
+	if err := org.RegisterFQDN(fqdn); err != nil {
+		return err
+	}
+	org.CurrentFQDN = fqdn
 
 	// Some names are created by system modules, avoid conflicts.
 	reservedNames := []string{
@@ -76,12 +79,8 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 
 	if fqdn != org.MailFQDN() {
 		if _, _, err := org.FindServer(org.MailFQDN()); err != nil {
-			return fmt.Errorf("need to 'gdt create server %s.%s' first for email infrastructure", org.MailHost, org.Origin)
+			return fmt.Errorf("need to 'gdt create server %s' first for email infrastructure", org.MailFQDN())
 		}
-	}
-
-	if _, _, err := org.FindServer(fqdn); err == nil {
-		return fmt.Errorf("server %q exists already", fqdn)
 	}
 
 	var createErr error
@@ -122,12 +121,6 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 		srv.AppsPort = srv.FindUnusedPort()
 	}
 
-	candidate := *org
-	candidate.Servers = slices.Concat(org.Servers, []resource.Server{srv})
-	if err := candidate.ValidateFQDNs(); err != nil {
-		return err
-	}
-
 	msg := "generating mTLS certificates"
 	ui.Record("%s %s", ui.PrefixAction, msg)
 	mtls, err := transport.Generate(fqdn)
@@ -139,13 +132,10 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 	ui.Action(fmt.Sprintf("creating server %q", fqdn))
 	ui.Print(ui.String())
 
-	candidate.Servers[len(candidate.Servers)-1] = srv
-	org.Servers = candidate.Servers
-	sort.Slice(org.Servers, func(i, j int) bool {
-		return org.Servers[i].FQDN() < org.Servers[j].FQDN()
-	})
+	org.Servers = append(org.Servers, srv)
+	org.SortServers()
 
-	if err := org.SaveOrganizationForServer(srv.FQDN()); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("server %q has been created", srv.FQDN()))

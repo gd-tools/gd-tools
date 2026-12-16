@@ -3,7 +3,6 @@ package nextcloud
 import (
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/gd-tools/gd-tools/baseline"
@@ -27,34 +26,24 @@ Docker .....: https://github.com/docker-library/docs/blob/master/nextcloud/READM
 Installation: https://docs.nextcloud.com/server/35/developer_manual/
 `
 
-func CreateNextcloudCommand(lyt *layout.Layout) *cobra.Command {
+func CreateNextcloudCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "nextcloud <host> <domain>",
 		Short: "Create a new Nextcloud instance",
 		Long:  createNextcloudDescribe,
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return createNextcloudRun(lyt, cmd, args)
+			return createNextcloudRun(cmd, args)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	org, _ := resource.GetOrganization(true)
-	if org == nil {
-		// Provide reasonable defaults to prevent panic attacks.
-		org = &resource.Organization{
-			Origin:   protocol.DefaultOrigin,
-			Language: protocol.DefaultLanguage,
-			Region:   protocol.DefaultRegion,
-			HelpFQDN: protocol.MakeFQDN(resource.DefaultMailHost, protocol.DefaultOrigin),
-		}
-	}
-
-	Server.StringAdd(cmd, org.HelpFQDN)
-	cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
+	Server.StringAdd(cmd, org.CurrentFQDN)
+	_ = cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
 
 	Short.StringAdd(cmd, "")
-
 	Admin.StringAdd(cmd, "admin")
 
 	version := baseline.DefaultVersion("nextcloud")
@@ -76,46 +65,36 @@ func CreateNextcloudCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func createNextcloudRun(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
-	}
-
-	if len(org.Servers) == 0 {
-		return fmt.Errorf("there is no server yet - check 'gdt create server'")
 	}
 
 	host, domain, err := resource.ValidateArgsFQDN(args)
 	if err != nil {
 		return err
 	}
+
 	fqdn := protocol.MakeFQDN(host, domain)
+	if err := org.RegisterFQDN(fqdn); err != nil {
+		return err
+	}
 
 	nxt := resource.Nextcloud{
 		Apps:    []string{},
 		Folders: []string{},
 	}
 
-	if _, _, err := org.FindNextcloud(fqdn); err == nil {
-		return fmt.Errorf("Nextcloud %q exists already", fqdn)
-	}
-
 	var createErr error
 	ui.Reset()
 
-	// Determine the server to host this instance.
-	defaultServer := ""
-	if srv, err := org.LoadCurrentServer(); err == nil {
-		defaultServer = srv.FQDN()
-	}
-	Server.StringCreate(cmd, &nxt.ServerFQDN, defaultServer, &createErr)
-	srv, _, err := org.FindServer(nxt.ServerFQDN)
+	Server.StringCreate(cmd, &nxt.V_Server, org.CurrentFQDN, &createErr)
+	srv, _, err := org.FindServer(nxt.V_Server)
 	if err != nil {
 		createErr = err
 	} else {
-		nxt.AppHeader = srv.NewAppHeader(host, domain)
-		nxt.Port = srv.FindUnusedPort()
+		org.CurrentFQDN = srv.FQDN()
 	}
 
 	defaultShort := resource.MakeShort(fqdn)
@@ -126,12 +105,10 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 
 	Admin.StringCreate(cmd, &nxt.Admin, "admin", &createErr)
 
-	if createErr == nil {
-		version := baseline.DefaultVersion("nextcloud")
-		Version.StringCreate(cmd, &nxt.Version, version, &createErr)
-		if _, _, err := baseline.FindRelease("nextcloud", nxt.Version); err != nil {
-			createErr = err
-		}
+	version := baseline.DefaultVersion("nextcloud")
+	Version.StringCreate(cmd, &nxt.Version, version, &createErr)
+	if _, _, err := baseline.FindRelease("nextcloud", nxt.Version); err != nil {
+		createErr = err
 	}
 
 	SubDir.StringCreate(cmd, &nxt.SubDir, "", &createErr)
@@ -145,10 +122,11 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 
 	Provider.StringCreate(cmd, &nxt.Provider, org.Provider, &createErr)
 
-	nxt.AdminPassword = protocol.CreatePassword(24)
 	if createErr != nil {
 		return createErr
 	}
+
+	nxt.AppHeader = srv.NewAppHeader(host, domain)
 
 	if nxt.V_Short == "" {
 		if domain == org.Origin {
@@ -159,25 +137,18 @@ func createNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) err
 	}
 	nxt.Short = resource.ValidateShort(nxt.V_Short)
 
-	candidate := *org
-	candidate.Nextclouds = slices.Concat(org.Nextclouds, []resource.Nextcloud{nxt})
-	if err := candidate.ValidateFQDNs(); err != nil {
+	org.Nextclouds = append(org.Nextclouds, nxt)
+	org.SortNextclouds()
+
+	ui.Action(fmt.Sprintf("creating Nextcloud %q", fqdn))
+	ui.Print(ui.String())
+
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 
 	ui.Verified(fmt.Sprintf("hosting server is %s", srv.FQDN()))
-	ui.Action(fmt.Sprintf("creating Nextcloud %q", fqdn))
-	ui.Print(ui.String())
-
-	org.Nextclouds = candidate.Nextclouds
-	sort.Slice(org.Nextclouds, func(i, j int) bool {
-		return org.Nextclouds[i].FQDN() < org.Nextclouds[j].FQDN()
-	})
-
-	if err := org.SaveOrganizationForServer(srv.FQDN()); err != nil {
-		return err
-	}
-	ui.Verified(fmt.Sprintf("Nextcloud %q has been created", nxt.FQDN()))
+	ui.Verified(fmt.Sprintf("Nextcloud %q has been created", fqdn))
 
 	return nil
 }

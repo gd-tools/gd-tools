@@ -13,8 +13,7 @@ import (
 
 const deployDNSDescribe = `Synchronize DNS records with the configured providers.
 
-The command prepares the current server and applies the applicable host and
-mail records.`
+The command prepares the current server and applies the applicable host and mail records.`
 
 func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
 	return &cobra.Command{
@@ -134,6 +133,7 @@ func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 		}
 	}
 
+	/* TODO
 	if len(smtp2goRecords) != 0 {
 		if err := org.ValidateSmtp2goDNSClaims(smtp2goRecords); err != nil {
 			return err
@@ -144,6 +144,7 @@ func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 			return err
 		}
 	}
+	*/
 
 	return nil
 }
@@ -171,7 +172,8 @@ func EnsureServerDNS(ctx context.Context, dctx *DeployContext) error {
 
 	// PTRs match. It is now safe to create/update forward DNS.
 	opts := dns.OptionsDNS{
-		Provider: srv.Provider, SkipDNS: dctx.SkipDNS,
+		Provider: srv.Provider,
+		SkipDNS:  dctx.SkipDNS,
 	}
 
 	return reconcilePublicDNS(ctx, opts, publicHost(srv, srv.DomainName, fqdn))

@@ -11,6 +11,7 @@ var (
 		Field: "DisplayName",
 		Usage: "Name for Selfcare / Webmail interface",
 	}
+
 	ImprintURL = resource.StringFlag{
 		Name:  "imprint-url",
 		Field: "ImprintURL",
@@ -21,6 +22,7 @@ var (
 		Field: "PrivacyURL",
 		Usage: "Privacy URL for the domain (Datenschutzerklärung)",
 	}
+
 	Favicon = resource.StringFlag{
 		Name:  "favicon",
 		Field: "Favicon",
@@ -31,11 +33,13 @@ var (
 		Field: "LogoFile",
 		Usage: "filename of the logo for the domain",
 	}
-	V_Short = resource.StringFlag{
+
+	Short = resource.StringFlag{
 		Name:  "short",
 		Field: "V_Short",
 		Usage: "short name for webmail docker container",
 	}
+
 	AdminName = resource.StringFlag{
 		Name:  "admin-name",
 		Field: "AdminName",
@@ -52,6 +56,7 @@ var (
 		Usage: "domain admin password",
 		Hide:  true,
 	}
+
 	DMARC = resource.StringFlag{
 		Name:  "dmarc",
 		Field: "DMARC",
@@ -72,16 +77,18 @@ var (
 		Field: "Includes",
 		Usage: "additional SPF includes, comma separated",
 	}
-	V_DKIM = resource.StringFlag{
+	DKIM = resource.StringFlag{
 		Name:  "dkim-selector",
 		Field: "V_DKIM",
 		Usage: "local DKIM selector",
 	}
+
 	Provider = resource.StringFlag{
 		Name:  "provider",
 		Field: "DNS provider",
 		Usage: dns.ActualProvider,
 	}
+
 	Smtp2go = resource.BoolFlag{
 		Name:  "smtp2go",
 		Field: "Smtp2go",
@@ -92,6 +99,7 @@ var (
 		Field: "Legacy",
 		Usage: "include legacy names (imap/smtp)",
 	}
+
 	Alias = resource.StringFlag{
 		Name:  "alias",
 		Field: "Alias",

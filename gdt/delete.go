@@ -8,9 +8,7 @@ import (
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
-	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
@@ -33,23 +31,21 @@ func deleteCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
+		server.DeleteServerCommand(lyt),
+
+		domain.DeleteDomainCommand(lyt),
+		account.DeleteAccountCommand(lyt),
+		organization.DeleteFreemailerCommand(),
+
+		nextcloud.DeleteNextcloudCommand(lyt),
 		nextcloud.DeleteUserCommand(),
 		nextcloud.DeleteGroupCommand(),
 		nextcloud.DeleteAppCommand(),
 		nextcloud.DeleteFolderCommand(),
 		nextcloud.DeleteGrantCommand(),
-		server.DeleteServerCommand(lyt),
-		domain.DeleteDomainCommand(lyt),
-		account.DeleteAccountCommand(lyt),
-		organization.DeleteRestrictedDomainCommand(),
-		seafile.DeleteSeafileCommand(),
-		seafile.DeleteUserCommand(),
-		seafile.DeleteGroupCommand(),
-		seafile.DeleteLibraryCommand(),
-		seafile.DeleteGrantCommand(),
-		nextcloud.DeleteNextcloudCommand(lyt),
-		owncloud.DeleteOwnCloudCommand(lyt),
+
 		wordpress.DeleteWordPressCommand(lyt),
+
 		redirect.DeleteRedirectCommand(lyt),
 	)
 

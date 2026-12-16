@@ -7,31 +7,28 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const showWordPressDescribe = `Show an existing WordPress instance.
+const showWordPressDescribe = `Show an existing WordPress instance
 
 Without an argument, list the WordPress instances in the organization.`
 
-func ShowWordPressCommand(lyt *layout.Layout) *cobra.Command {
+func ShowWordPressCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "wordpress [fqdn]",
-		Short: "Show an existing WordPress instance",
+		Short: "Show an existing WordPress instance, or list all",
 		Long:  showWordPressDescribe,
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return showWordPressRun(lyt, cmd, args)
+			return showWordPressRun(cmd, args)
 		},
-	}
-
-	if org, _ := resource.GetOrganization(true); org != nil {
-		cmd.ValidArgsFunction = org.CompleteWordPresses
-	} else {
-		cmd.ValidArgsFunction = cobra.NoFileCompletions
+		ValidArgsFunction: org.CompleteWordPresses,
 	}
 
 	return cmd
 }
 
-func showWordPressRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func showWordPressRun(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
@@ -41,7 +38,6 @@ func showWordPressRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 		for _, wpr := range org.WordPresses {
 			ui.Printf("WordPress: %s (%s)\n", wpr.FQDN(), wpr.ServerFQDN)
 		}
-
 		return nil
 	}
 
@@ -49,6 +45,7 @@ func showWordPressRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 	if err != nil {
 		return err
 	}
+
 	if err := org.SaveCurrentServer(wpr.ServerFQDN); err != nil {
 		return err
 	}

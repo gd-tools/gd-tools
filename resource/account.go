@@ -100,20 +100,27 @@ func (acct Account) Mailbox() protocol.Mailbox {
 
 // LoadAllAccounts resolves the domain references of the organization's accounts.
 func (org *Organization) LoadAllAccounts() error {
-	org.SortAccounts()
+	if org == nil {
+		panic("missing Organization in LoadAllAccounts()")
+	}
 
+	if len(org.Accounts) == 0 {
+		org.Accounts = []Account{} // avoid nil in json file
+		return nil
+	}
+
+	org.SortAccounts()
 	for index := range org.Accounts {
 		acct := &org.Accounts[index]
 		if err := protocol.ValidateEmailAddress("loader", &acct.Email); err != nil {
 			return err
 		}
-		if index > 0 && acct.Email == org.Accounts[index-1].Email {
-			return fmt.Errorf("duplicate account %q in organization configuration", acct.Email)
-		}
+
 		dom, _, err := org.FindDomain(acct.DomainName())
 		if err != nil {
 			return fmt.Errorf("load account %q: %w", acct.Email, err)
 		}
+
 		acct.Domain = dom
 		acct.Server = dom.Server
 		acct.Layout = org.Layout

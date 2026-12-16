@@ -17,6 +17,8 @@ An unknown redirect is treated as already absent.
 Remove deployed configuration and DNS records manually where applicable.`
 
 func DeleteRedirectCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "redirect <fqdn>",
 		Short: "Delete a web redirect",
@@ -25,11 +27,9 @@ func DeleteRedirectCommand(_ *layout.Layout) *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			return deleteRedirectRun(args[0])
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteRedirects,
 	}
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteRedirects
-	}
+
 	return cmd
 }
 
@@ -38,21 +38,22 @@ func deleteRedirectRun(fqdn string) error {
 	if err != nil {
 		return err
 	}
-	if err := resource.ValidateDomainName(&fqdn); err != nil {
-		return err
-	}
 
-	_, pos, err := org.FindRedirect(fqdn)
+	rdr, pos, err := org.FindRedirect(fqdn)
 	if err != nil {
 		ui.Verified(fmt.Sprintf("there is no redirect %q", fqdn))
 		return nil
 	}
 
-	server := org.Redirects[pos].ServerFQDN
+	org.CurrentFQDN = rdr.ServerFQDN
 	org.Redirects = slices.Delete(org.Redirects, pos, pos+1)
-	if err := org.SaveOrganizationForServer(server); err != nil {
+
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
-	ui.Verified(fmt.Sprintf("redirect %q has been deleted", fqdn))
+
+	msg := fmt.Sprintf("redirect %q has been deleted from %s", fqdn, org.CurrentFQDN)
+	ui.Verified(msg)
+
 	return nil
 }

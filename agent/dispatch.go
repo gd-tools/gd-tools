@@ -49,12 +49,6 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		return nil
 	}
 
-	// Serialize Seafile startup and resource reconciliation with other Seafile writes.
-	if req.Seafile != nil && (!req.Seafile.VerifyHTTPS || req.Seafile.HasResources()) {
-		seafileDeployMu.Lock()
-		defer seafileDeployMu.Unlock()
-	}
-
 	// ----------- System - mandatory -----------
 
 	if req.System != nil {
@@ -86,8 +80,8 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.Info(status)
 	}
 
-	if req.RestrictedDomains != nil {
-		if err := deployReputation(lyt, req.RestrictedDomains); err != nil {
+	if req.Freemailers != nil {
+		if err := deployReputation(lyt, req.Freemailers); err != nil {
 			return fmt.Errorf("deploy mail reputation: %w", err)
 		}
 	}
@@ -191,15 +185,6 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 	if req.WordPress != nil {
 		status, err := WordPressHandler(lyt, req.WordPress)
-		if err != nil {
-			return err
-		}
-
-		resp.Info(status)
-	}
-
-	if req.Seafile != nil {
-		status, err := handleSeafile(lyt, req.Seafile)
 		if err != nil {
 			return err
 		}

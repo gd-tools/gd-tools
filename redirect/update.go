@@ -17,6 +17,8 @@ Provide the redirect FQDN and the flags to change its target, status or DNS prov
 If the target has no HTTP or HTTPS scheme, HTTPS is used.`
 
 func UpdateRedirectCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "redirect <fqdn>",
 		Short: "Update a web redirect",
@@ -25,15 +27,15 @@ func UpdateRedirectCommand(_ *layout.Layout) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return updateRedirectRun(cmd, args[0])
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteRedirects,
 	}
+
 	Target.StringAdd(cmd, "")
 	Temporary.BoolAdd(cmd, false)
+
 	Provider.StringAdd(cmd, "")
 	dns.AddProviderOptions(cmd)
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteRedirects
-	}
+
 	return cmd
 }
 
@@ -42,20 +44,20 @@ func updateRedirectRun(cmd *cobra.Command, fqdn string) error {
 	if err != nil {
 		return err
 	}
-	if err := resource.ValidateDomainName(&fqdn); err != nil {
-		return err
-	}
+
 	rdr, _, err := org.FindRedirect(fqdn)
 	if err != nil {
 		return err
 	}
-	updated := *rdr
+
 	var updateErr error
 	changed := false
 	ui.Reset()
-	Target.StringUpdate(cmd, &updated.Target, &changed, &updateErr)
-	Temporary.BoolUpdate(cmd, &updated.Temp, &changed)
-	Provider.StringUpdate(cmd, &updated.Provider, &changed, &updateErr)
+
+	Target.StringUpdate(cmd, &rdr.Target, &changed, &updateErr)
+	Temporary.BoolUpdate(cmd, &rdr.Temp, &changed)
+	Provider.StringUpdate(cmd, &rdr.Provider, &changed, &updateErr)
+
 	if updateErr != nil {
 		return updateErr
 	}
@@ -71,16 +73,13 @@ func updateRedirectRun(cmd *cobra.Command, fqdn string) error {
 	ui.Action(fmt.Sprintf("updating redirect %q", fqdn))
 	ui.Print(ui.String())
 
-	updated.UpdatedAt = time.Now().Unix()
-	previous := *rdr
-	*rdr = updated
+	rdr.UpdatedAt = time.Now().Unix()
+	org.CurrentFQDN = rdr.ServerFQDN
+
 	if err := org.SaveOrganization(); err != nil {
-		*rdr = previous
-		return err
-	}
-	if err := org.SaveCurrentServer(rdr.ServerFQDN); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("redirect %q has been updated", fqdn))
+
 	return nil
 }

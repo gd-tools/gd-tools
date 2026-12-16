@@ -1,9 +1,14 @@
 package resource
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/rsa"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/gd-tools/gd-tools/dns"
@@ -11,10 +16,17 @@ import (
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/go-acme/lego/certcrypto"
+	"github.com/spf13/afero"
+	"golang.org/x/crypto/ssh"
 )
 
 const (
 	OrganizationFile = "organization.json"
+
+	OrganizationPrivateKeyFile = "organization.priv"
+	OrganizationPublicKeyFile  = "organization.pub"
+	ACMEAccountKeyFile         = "acme_account.key"
 
 	TimeFormat = "2006-01-02 15:04:05"
 
@@ -44,6 +56,7 @@ type AppHeader struct {
 
 	HostName   string `json:"host_name"`
 	DomainName string `json:"domain_name"`
+	V_Server   string `json:"-"`
 	ServerFQDN string `json:"server_fqdn"`
 	Version    string `json:"version"`
 
@@ -62,10 +75,10 @@ type AppHeader struct {
 // as one atomic confidential artifact.
 type Organization struct {
 	// Runtime header
-	Layout        *layout.Layout `json:"-"`
-	CurrentServer string         `json:"-"`
+	Layout      *layout.Layout `json:"-"`
+	CurrentFQDN string         `json:"-"`
 
-	// The persistent content starts right here.
+	// The persistent content starts here.
 	CreatedAt int64 `json:"created_at"`
 	UpdatedAt int64 `json:"updated_at"`
 
@@ -84,6 +97,9 @@ type Organization struct {
 	// Deploy key, used for SSH communication
 	DeployPrivate string `json:"deploy_private"`
 	DeployPublic  string `json:"deploy_public"`
+
+	// ACME account key, used for obtaining certificates
+	ACMEAccountKey string `json:"acme_account_key"`
 
 	// Admin and Relay user
 	AdminName  string `json:"admin_name"`
@@ -113,38 +129,36 @@ type Organization struct {
 	Smtp2goPswd   string `json:"smtp2go_pswd"`
 
 	// rspamd configuration
-	SpamhausKey       string   `json:"spamhaus_key"`
-	SpamratsKey       string   `json:"spamrats_key"`
-	AccountOffset     string   `json:"account_offset"`
-	DomainOffset      string   `json:"domain_offset"`
-	RestrictedDomains []string `json:"restricted_domains"`
+	SpamhausKey   string `json:"spamhaus_key"`
+	SpamratsKey   string `json:"spamrats_key"`
+	AccountOffset string `json:"account_offset"`
+	DomainOffset  string `json:"domain_offset"`
 
-	// Registered Docker infos to avoid collisions
-	AppDocks []*AppDock `json:"-"`
+	// Registered FQDNs to avoid collisions
+	UsedFQDNs map[string]bool `json:"-"`
 
 	// Servers belonging to the organization
 	Servers    []Server `json:"servers"`
 	MailServer *Server  `json:"-"`
-	HelpFQDN   string   `json:"-"`
 
-	// Email related resources
+	// Email related resources (includes Roundcube on Docker)
 	Domains     []Domain  `json:"domains"`
 	Accounts    []Account `json:"accounts"`
 	Freemailers []string  `json:"freemailers"`
 
-	// Cloud applications
+	// Cloud applications (Docker)
 	Nextclouds []Nextcloud `json:"nextclouds"`
-	Seafiles   []Seafile   `json:"seafiles"`
-	OwnClouds  []OwnCloud  `json:"own_clouds"`
 
-	// CMS applications
+	// CMS applications (Docker)
 	WordPresses []WordPress `json:"word_presses"`
 
-	// Other resources
+	// Other resources (Docker)
+
+	// Other resources (Non-Docker)
 	Redirects []Redirect `json:"redirects"`
 }
 
-// The current organization is loaded once for all subcommands.
+// The current organization, loaded once for all subcommands.
 var (
 	currentOrganization *Organization
 )
@@ -160,6 +174,16 @@ func GetCurrentOrganization() *Organization {
 // Locale returns the configured language and region.
 func (org Organization) Locale() string {
 	return protocol.MakeLocale(org.Language, org.Region)
+}
+
+// RegisterFQDN adds a FQDN to the organization and prevents duplicates.
+func (org Organization) RegisterFQDN(fqdn string) error {
+	if org.UsedFQDNs[fqdn] {
+		return fmt.Errorf("duplicate FQDN %q in %s", fqdn, OrganizationFile)
+	}
+
+	org.UsedFQDNs[fqdn] = true
+	return nil
 }
 
 // Each organization has an infrastructure anchor.
@@ -209,7 +233,22 @@ func MakeShort(s string) string {
 	return strings.TrimRight(b.String(), "-")
 }
 
-// GetOrganization returns the current organization.
+// GetEmptyOrganization returns a minimal structure for help texts.
+func GetEmptyOrganization() *Organization {
+	return &Organization{
+		Layout: layout.Prod(),
+
+		Origin:      protocol.DefaultOrigin,
+		CurrentFQDN: protocol.MakeFQDN(DefaultMailHost, protocol.DefaultOrigin),
+
+		Language: protocol.DefaultLanguage,
+		Region:   protocol.DefaultRegion,
+
+		UsedFQDNs: make(map[string]bool),
+	}
+}
+
+// GetOrganization returns the current (or an empty) organization.
 // If required is true, a missing organization results in an error.
 func GetOrganization(required bool) (*Organization, error) {
 	if org := GetCurrentOrganization(); org != nil {
@@ -217,10 +256,10 @@ func GetOrganization(required bool) (*Organization, error) {
 	}
 
 	if required {
-		return nil, fmt.Errorf("missing organization.json in the working directory - run 'gdt create organization' to create it")
+		return nil, fmt.Errorf("missing organization.json - check 'gdt create organization'")
 	}
 
-	return nil, nil
+	return GetEmptyOrganization(), nil
 }
 
 // TryLoadOrganization loads the current organization if there is one.
@@ -228,15 +267,6 @@ func GetOrganization(required bool) (*Organization, error) {
 // The complete resource tree is loaded into memory.
 // Runtime references are initialized.
 func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
-	return tryLoadOrganization(lyt, true)
-}
-
-// TryLoadOrganizationReadOnly resolves the same resources without persisting defaults or selection.
-func TryLoadOrganizationReadOnly(lyt *layout.Layout) (*Organization, error) {
-	return tryLoadOrganization(lyt, false)
-}
-
-func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error) {
 	if lyt == nil {
 		lyt = layout.Prod()
 	}
@@ -251,9 +281,7 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 	}
 
 	org.Layout = lyt
-	if err := org.loadCurrentServerSelection(); err != nil {
-		return nil, err
-	}
+	org.UsedFQDNs = make(map[string]bool)
 
 	// Ensure mail orientated default values.
 	if org.MailHost == "" {
@@ -283,10 +311,19 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 		org.RelayPswd = protocol.CreatePassphrase(3)
 	}
 
+	if org.DeployPublic == "" {
+		// TODO
+	}
+
+	if err := org.EnsureACMEAccountKey(); err != nil {
+		return nil, err
+	}
+
 	// Resolve runtime references within the organization.
 	if err := org.LoadAllServers(); err != nil {
 		return nil, err
 	}
+	org.LoadCurrentServer()
 
 	if err := org.LoadAllDomains(); err != nil {
 		return nil, err
@@ -300,14 +337,6 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 	}
 
 	if err := org.LoadAllNextclouds(); err != nil {
-		return nil, err
-	}
-
-	if err := org.LoadAllOwnClouds(); err != nil {
-		return nil, err
-	}
-
-	if err := org.LoadAllSeafiles(); err != nil {
 		return nil, err
 	}
 
@@ -327,26 +356,9 @@ func tryLoadOrganization(lyt *layout.Layout, persist bool) (*Organization, error
 		}
 	}
 
-	if err := org.ValidateFQDNs(); err != nil {
+	// Save the sanitized organization - this is idempotent.
+	if err := org.SaveOrganization(); err != nil {
 		return nil, err
-	}
-
-	if persist {
-		if err := org.SaveOrganization(); err != nil {
-			return nil, err
-		}
-	}
-
-	if org.CurrentServer == "" && len(org.Servers) > 0 {
-		fqdn := org.mostRecentlyChangedServer()
-		if persist {
-			if err := org.SaveCurrentServer(fqdn); err != nil {
-				return nil, err
-			}
-		} else {
-			org.CurrentServer = fqdn
-		}
-		org.HelpFQDN = fqdn
 	}
 
 	// Make DNS credentials available to the provider implementations.
@@ -380,47 +392,109 @@ func (org *Organization) SaveOrganization() error {
 		panic("missing Layout in SaveOrganization()")
 	}
 
-	if err := org.ValidateFQDNs(); err != nil {
-		return err
-	}
-
-	if org.Servers == nil {
-		org.Servers = []Server{}
-	}
-
-	if org.Domains == nil {
-		org.Domains = []Domain{}
-	}
 	if org.Accounts == nil {
 		org.Accounts = []Account{}
-	}
-
-	if org.Nextclouds == nil {
-		org.Nextclouds = []Nextcloud{}
-	}
-	if org.OwnClouds == nil {
-		org.OwnClouds = []OwnCloud{}
-	}
-	if org.Seafiles == nil {
-		org.Seafiles = []Seafile{}
-	}
-
-	if org.WordPresses == nil {
-		org.WordPresses = []WordPress{}
-	}
-
-	if org.Redirects == nil {
-		org.Redirects = []Redirect{}
-	}
-
-	for index := range org.Servers {
-		srv := &org.Servers[index]
-		srv.NormalizeServer()
 	}
 
 	if _, err := SaveJSON(org.Layout.FS, OrganizationFile, org); err != nil {
 		return err
 	}
+
+	if err := org.SaveCurrentServer(""); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// GenerateSSHKey creates an Ed25519 SSH key pair.
+//
+// It stores the private key in PEM format and the public key in authorized_keys format.
+// Apart from setting the data, the key is also stored on disk.
+// Upon creation, an existing key is used instead of generating a new one.
+func (org *Organization) GenerateSSHKey(lyt *layout.Layout, signer string) error {
+	privData, privErr := afero.ReadFile(lyt.FS, OrganizationPrivateKeyFile)
+	pubData, pubErr := afero.ReadFile(lyt.FS, OrganizationPublicKeyFile)
+	if privErr == nil && pubErr == nil {
+		org.DeployPrivate = string(privData)
+		org.DeployPublic = string(pubData)
+		return nil
+	}
+
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return fmt.Errorf("generate ed25519 key: %w", err)
+	}
+
+	privateBlock, err := ssh.MarshalPrivateKey(privateKey, signer)
+	if err != nil {
+		return fmt.Errorf("marshal private key: %w", err)
+	}
+
+	privatePEM := pem.EncodeToMemory(privateBlock)
+	if len(privatePEM) == 0 {
+		return fmt.Errorf("encode private key: empty result")
+	}
+
+	publicSSHKey, err := ssh.NewPublicKey(publicKey)
+	if err != nil {
+		return fmt.Errorf("create public key: %w", err)
+	}
+
+	publicText := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(publicSSHKey)))
+	if signer != "" {
+		publicText += " " + signer
+	}
+	authorizedKey := publicText + "\n"
+
+	if err := afero.WriteFile(lyt.FS, OrganizationPrivateKeyFile, privatePEM, 0o600); err != nil {
+		return fmt.Errorf("write private key: %w", err)
+	}
+	if err := afero.WriteFile(lyt.FS, OrganizationPublicKeyFile, []byte(authorizedKey), 0o644); err != nil {
+		return fmt.Errorf("write public key: %w", err)
+	}
+
+	org.DeployPrivate = string(privatePEM)
+	org.DeployPublic = authorizedKey
+
+	return nil
+}
+
+// generateACMEAccountKey creates an RSA private key for the ACME account.
+//
+// It stores the private key in PEM format and stores it on disk.
+// An existing key is reused instead of generating a new one.
+func (org *Organization) EnsureACMEAccountKey() error {
+	if org == nil {
+		panic("missing Organization in GenerateACMEAccountKey()")
+	}
+	if org.Layout == nil {
+		panic("missing Layout in GenerateACMEAccountKey()")
+	}
+
+	data, err := afero.ReadFile(org.Layout.FS, ACMEAccountKeyFile)
+	if err == nil {
+		if _, err := certcrypto.ParsePEMPrivateKey(data); err != nil {
+			return fmt.Errorf("parse ACME account key: %w", err)
+		}
+		org.ACMEAccountKey = string(data)
+		return nil
+	}
+	if !os.IsNotExist(err) {
+		return fmt.Errorf("read ACME account key: %w", err)
+	}
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return fmt.Errorf("generate RSA key: %w", err)
+	}
+
+	privatePEM := certcrypto.PEMEncode(key)
+	if err := afero.WriteFile(org.Layout.FS, ACMEAccountKeyFile, privatePEM, 0o600); err != nil {
+		return fmt.Errorf("write ACME account key: %w", err)
+	}
+
+	org.ACMEAccountKey = string(privatePEM)
 
 	return nil
 }

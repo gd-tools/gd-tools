@@ -10,53 +10,52 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deleteNextcloudDescribe = `Remove a Nextcloud instance from the local organization configuration.
+const deleteNextcloudDescribe = `Remove a Nextcloud instance from the organization
 
 Provide the instance's fully qualified domain name.
-An unknown instance is treated as already absent.`
+An unknown instance is treated as already absent.
+Remove deployed files and DNS records manually where applicable.`
 
 // DeleteNextcloudCommand provides the 'delete nextcloud' command.
-func DeleteNextcloudCommand(lyt *layout.Layout) *cobra.Command {
+func DeleteNextcloudCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "nextcloud <fqdn>",
 		Short: "Delete a nextcloud instance",
 		Long:  deleteNextcloudDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return deleteNextcloudRun(lyt, cmd, args)
+			return deleteNextcloudRun(cmd, args[0])
 		},
-	}
-
-	if org, _ := resource.GetOrganization(true); org != nil {
-		cmd.ValidArgsFunction = org.CompleteNextclouds
-	} else {
-		cmd.ValidArgsFunction = cobra.NoFileCompletions
+		ValidArgsFunction: org.CompleteNextclouds,
 	}
 
 	return cmd
 }
 
 // deleteNextcloudRun deletes an existing nextcloud from the repository.
-func deleteNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func deleteNextcloudRun(cmd *cobra.Command, fqdn string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
 	}
 
-	fqdn := args[0]
-	_, pos, err := org.FindNextcloud(fqdn)
+	nxt, pos, err := org.FindNextcloud(fqdn)
 	if err != nil {
-		ui.Verified(fmt.Sprintf("there is no nextcloud %q", fqdn))
+		ui.Verified(fmt.Sprintf("there is no Nextcloud %q", fqdn))
 		return nil
 	}
 
-	server := org.Nextclouds[pos].ServerFQDN
-	org.Nextclouds = append(org.Nextclouds[:pos], org.Nextclouds[pos+1:]...)
+	org.CurrentFQDN = nxt.ServerFQDN
+	org.Nextclouds = slices.Delete(org.Nextclouds, pos, pos+1)
 
-	if err := org.SaveOrganizationForServer(server); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
-	ui.Verified(fmt.Sprintf("nextcloud %q has been deleted", fqdn))
+
+	msg := fmt.Sprintf("Nextcloud %q has been deleted from %s", fqdn, org.CurrentFQDN)
+	ui.Verified(msg)
 
 	return nil
 }

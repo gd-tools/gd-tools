@@ -6,10 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gd-tools/gd-tools/protocol"
-
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -21,6 +20,8 @@ Provide the instance FQDN and the flags to update.
 The command saves the changes in the organization configuration.`
 
 func UpdateNextcloudCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "nextcloud <fqdn>",
 		Short: "Update a Nextcloud instance",
@@ -29,16 +30,14 @@ func UpdateNextcloudCommand(_ *layout.Layout) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return updateNextcloudRun(cmd, args[0])
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteNextclouds,
 	}
 
 	Language.StringAdd(cmd, "")
 	Region.StringAdd(cmd, "")
+
 	Provider.StringAdd(cmd, "")
 	dns.AddProviderOptions(cmd)
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteNextclouds
-	}
 
 	return cmd
 }
@@ -48,19 +47,20 @@ func updateNextcloudRun(cmd *cobra.Command, fqdn string) error {
 	if err != nil {
 		return err
 	}
+
 	nxt, _, err := org.FindNextcloud(fqdn)
 	if err != nil {
 		return err
 	}
 
-	updated := *nxt
 	var updateErr error
 	changed := false
 	ui.Reset()
 
-	Language.StringUpdate(cmd, &updated.Language, &changed, &updateErr)
-	Region.StringUpdate(cmd, &updated.Region, &changed, &updateErr)
-	Provider.StringUpdate(cmd, &updated.Provider, &changed, &updateErr)
+	Language.StringUpdate(cmd, &nxt.Language, &changed, &updateErr)
+	Region.StringUpdate(cmd, &nxt.Region, &changed, &updateErr)
+	Provider.StringUpdate(cmd, &nxt.Provider, &changed, &updateErr)
+
 	if updateErr != nil {
 		return updateErr
 	}
@@ -76,12 +76,12 @@ func updateNextcloudRun(cmd *cobra.Command, fqdn string) error {
 	ui.Action(fmt.Sprintf("updating Nextcloud %q", nxt.FQDN()))
 	ui.Print(ui.String())
 
-	updated.UpdatedAt = time.Now().Unix()
-	*nxt = updated
-	if err := org.SaveOrganizationForServer(nxt.ServerFQDN); err != nil {
+	nxt.UpdatedAt = time.Now().Unix()
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("Nextcloud %q has been updated", nxt.FQDN()))
+
 	return nil
 }
 

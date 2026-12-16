@@ -66,7 +66,7 @@ func (sm *SessionManager) ServeWhitelist() http.HandlerFunc {
 				FlashSuccess(w, success)
 			case errInvalidEntry:
 				FlashFailure(w, whitelistInvalid)
-			case errRestrictedDomain:
+			case errFreemailer:
 				FlashFailure(w, whitelistRestricted)
 			case errDuplicateEntry:
 				FlashFailure(w, whitelistDuplicate)

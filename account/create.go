@@ -96,7 +96,7 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 	org.Accounts = append(org.Accounts, acct)
 	org.SortAccounts()
 
-	if err := org.SaveOrganizationForMailServer(); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("account %q has been created", acct.Email))

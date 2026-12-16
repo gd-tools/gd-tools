@@ -12,12 +12,11 @@ import (
 
 // Nextcloud describes a Nextcloud instance.
 type Nextcloud struct {
-	Admin         string `json:"admin"`
-	AdminPassword string `json:"admin_password"`
 	// Common part: see resource/organization.go
 	AppHeader
 
 	// Dedicated resources
+	Admin    string `json:"admin"`
 	SubDir   string `json:"sub_dir,omitempty"`
 	Password string `json:"password"`
 	Instance string `json:"instance"`
@@ -26,9 +25,9 @@ type Nextcloud struct {
 
 	Apps    []string                  `json:"apps"`
 	Folders []string                  `json:"folders"`
-	Users   []protocol.NextcloudUser  `json:"users,omitempty"`
-	Groups  []protocol.NextcloudGroup `json:"groups,omitempty"`
-	Grants  []protocol.NextcloudGrant `json:"grants,omitempty"`
+	Users   []protocol.NextcloudUser  `json:"users"`
+	Groups  []protocol.NextcloudGroup `json:"groups"`
+	Grants  []protocol.NextcloudGrant `json:"grants"`
 }
 
 // FQDN returns the fully qualified domain name of the Nextcloud instance.
@@ -61,15 +60,18 @@ func CreateInstanceID() string {
 	return string(id)
 }
 
+// LoadAllNextclouds loads Nextclouds into memory.
 func (org *Organization) LoadAllNextclouds() error {
 	if org == nil {
 		panic("missing Organization in LoadAllNextclouds()")
 	}
 
-	sort.Slice(org.Nextclouds, func(i, j int) bool {
-		return org.Nextclouds[i].FQDN() < org.Nextclouds[j].FQDN()
-	})
+	if len(org.Nextclouds) == 0 {
+		org.Nextclouds = []Nextcloud{} // avoid nil in json file
+		return nil
+	}
 
+	org.SortNextclouds()
 	for index := range org.Nextclouds {
 		nxt := &org.Nextclouds[index]
 
@@ -89,6 +91,13 @@ func (org *Organization) LoadAllNextclouds() error {
 	}
 
 	return nil
+}
+
+// SortNextclouds orders Nextclouds by FQDN.
+func (org *Organization) SortNextclouds() {
+	sort.Slice(org.Nextclouds, func(i, j int) bool {
+		return org.Nextclouds[i].FQDN() < org.Nextclouds[j].FQDN()
+	})
 }
 
 // FindNextcloud finds a Nextcloud instance by FQDN.

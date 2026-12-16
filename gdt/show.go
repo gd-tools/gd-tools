@@ -6,9 +6,7 @@ import (
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
-	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
@@ -16,8 +14,7 @@ import (
 
 const describeShow = `The show command is used to display information.
 
-Without any argument, the entire resource tree of the organization is
-listed.
+Without any argument, the entire resource tree of the organization is listed.
 A resource in this context can be anything from server to domain to account.`
 
 func showCommand(lyt *layout.Layout) *cobra.Command {
@@ -33,25 +30,22 @@ func showCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
+		organization.ShowOrganizationCommand(lyt),
+		server.ShowServerCommand(lyt),
+
+		domain.ShowDomainCommand(lyt),
+		account.ShowAccountCommand(lyt),
+		organization.ShowFreemailerCommand(),
+
+		nextcloud.ShowNextcloudCommand(lyt),
 		nextcloud.ShowUserCommand(),
 		nextcloud.ShowGroupCommand(),
 		nextcloud.ShowAppCommand(),
 		nextcloud.ShowFolderCommand(),
 		nextcloud.ShowGrantCommand(),
-		organization.ShowOrganizationCommand(lyt),
-		server.ShowServerCommand(lyt),
-		domain.ShowDomainCommand(lyt),
-		account.ShowAccountCommand(lyt),
-		organization.ShowRestrictedDomainCommand(),
 
-		seafile.ShowSeafileCommand(),
-		seafile.ShowUserCommand(),
-		seafile.ShowGroupCommand(),
-		seafile.ShowLibraryCommand(),
-		seafile.ShowGrantCommand(),
-		nextcloud.ShowNextcloudCommand(lyt),
-		owncloud.ShowOwnCloudCommand(lyt),
 		wordpress.ShowWordPressCommand(lyt),
+
 		redirect.ShowRedirectCommand(lyt),
 	)
 

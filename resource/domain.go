@@ -53,35 +53,15 @@ type Domain struct {
 	Legacy   bool   `json:"legacy"`
 	Alias    string `json:"alias"`
 
-	// SMTP2GO domain configuration.
-	Smtp2go bool `json:"smtp2go"`
-
 	DMARC    string `json:"dmarc"`
 	CAA      string `json:"caa"`
 	V_DKIM   string `json:"-"`
 	DKIMs    []DKIM `json:"dkims"`
 	MX       string `json:"mx"`
 	Includes string `json:"includes"`
-}
 
-// MailHost returns the configured relative name for mail and selfcare.
-func (dom Domain) MailHost() string {
-	return dom.Organization.MailHost
-}
-
-// FQDN returns the public mail and selfcare name for the domain.
-func (dom Domain) FQDN() string {
-	return protocol.MakeFQDN(dom.MailHost(), dom.DomName)
-}
-
-// WebmailHost returns the configured relative name for webmail.
-func (dom Domain) WebmailHost() string {
-	return dom.Organization.WebmailHost
-}
-
-// WebmailFQDN returns the public webmail name for the domain.
-func (dom Domain) WebmailFQDN() string {
-	return protocol.MakeFQDN(dom.WebmailHost(), dom.DomName)
+	// SMTP2GO domain configuration.
+	Smtp2go bool `json:"smtp2go"`
 }
 
 // DiscoverySiteName returns the Caddy filename stem for mail discovery.
@@ -129,13 +109,35 @@ func (dom Domain) SelfcarePort() int {
 	return dom.Webmail.Port + 1
 }
 
+// CertSyncMail renders the marker for postfix/dovecot syncing.
 func (dom Domain) CertSyncMail() string {
 	return protocol.CertSyncMail
+}
+
+// MailHost returns the configured relative name for mail and selfcare.
+func (dom Domain) MailHost() string {
+	return dom.Organization.MailHost
+}
+
+// FQDN returns the public mail and selfcare name for the domain.
+func (dom Domain) FQDN() string {
+	return protocol.MakeFQDN(dom.MailHost(), dom.DomName)
+}
+
+// WebmailHost returns the configured relative name for webmail.
+func (dom Domain) WebmailHost() string {
+	return dom.Organization.WebmailHost
+}
+
+// WebmailFQDN returns the public webmail name for the domain.
+func (dom Domain) WebmailFQDN() string {
+	return protocol.MakeFQDN(dom.WebmailHost(), dom.DomName)
 }
 
 // MailHosts returns the relative names served by the mail server and its certificates.
 func (dom Domain) MailHosts() []string {
 	hosts := []string{dom.MailHost()}
+
 	if dom.Legacy {
 		for _, host := range []string{"imap", "smtp"} {
 			if !slices.Contains(hosts, host) {
@@ -147,6 +149,7 @@ func (dom Domain) MailHosts() []string {
 	if alias := NormalizeDNSName(dom.Alias); alias != "" && !slices.Contains(hosts, alias) {
 		hosts = append(hosts, alias)
 	}
+
 	return hosts
 }
 
@@ -177,6 +180,7 @@ func (dom Domain) AliasHosts() []string {
 // AliasFQDNs returns the fully qualified DNS aliases.
 func (dom Domain) AliasFQDNs() []string {
 	names := dom.AliasHosts()
+
 	for i, host := range names {
 		if host == "@" {
 			names[i] = dom.DomName
@@ -184,6 +188,7 @@ func (dom Domain) AliasFQDNs() []string {
 			names[i] = protocol.MakeFQDN(host, dom.DomName)
 		}
 	}
+
 	return names
 }
 
@@ -239,27 +244,26 @@ func (dom Domain) GetSPF() string {
 	return fmt.Sprintf("v=spf1 %s -all", strings.Join(values, " "))
 }
 
-// LoadAllDomains attaches domains to the organization's mail server.
+// LoadAllDomains loads email domains into memory.
 func (org *Organization) LoadAllDomains() error {
 	if len(org.Domains) == 0 {
+		org.Domains = []Domain{} // avoid nil in json file
 		return nil
 	}
+
 	if org.MailServer == nil {
-		return fmt.Errorf("no mail server - check 'gdt create server'")
+		return fmt.Errorf("there are email domains, but no mail server")
 	}
 
-	sort.Slice(org.Domains, func(i, j int) bool {
-		return org.Domains[i].DomName < org.Domains[j].DomName
-	})
-
+	org.SortDomains()
 	for index := range org.Domains {
 		dom := &org.Domains[index]
-		if index > 0 && dom.DomName == org.Domains[index-1].DomName {
-			return fmt.Errorf("duplicate domain %q in organization configuration", dom.DomName)
-		}
 		dom.Server = org.MailServer
 		dom.Layout = org.Layout
 		dom.Organization = org
+
+		// TODO collect UsedFQDNs
+
 		org.MailServer.AppDocks = append(org.MailServer.AppDocks, &dom.Webmail)
 
 		if dom.DKIMs == nil {
@@ -272,7 +276,15 @@ func (org *Organization) LoadAllDomains() error {
 			dom.AdminLocal = DefaultDomainLocal
 		}
 	}
+
 	return nil
+}
+
+// SortDomains orders servers by domain name.
+func (org *Organization) SortDomains() {
+	sort.Slice(org.Domains, func(i, j int) bool {
+		return org.Domains[i].DomName < org.Domains[j].DomName
+	})
 }
 
 func (org *Organization) FindDomain(name string) (*Domain, int, error) {

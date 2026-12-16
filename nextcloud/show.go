@@ -17,27 +17,24 @@ Without an argument, list the instances and their hosting servers.
 Provide an instance FQDN to show its configuration, apps, users, groups,
 folders and grants. This also selects its hosting server.`
 
-func ShowNextcloudCommand(lyt *layout.Layout) *cobra.Command {
+func ShowNextcloudCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "nextcloud [fqdn]",
-		Short: "Show an existing Nextcloud instance",
+		Short: "Show an existing Nextcloud instance, or list all",
 		Long:  showNextcloudDescribe,
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return showNextcloudRun(lyt, cmd, args)
+			return showNextcloudRun(cmd, args)
 		},
-	}
-
-	if org, _ := resource.GetOrganization(true); org != nil {
-		cmd.ValidArgsFunction = org.CompleteNextclouds
-	} else {
-		cmd.ValidArgsFunction = cobra.NoFileCompletions
+		ValidArgsFunction: org.CompleteNextclouds,
 	}
 
 	return cmd
 }
 
-func showNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func showNextcloudRun(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
@@ -47,7 +44,6 @@ func showNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 		for _, nxt := range org.Nextclouds {
 			ui.Printf("Nextcloud: %s (%s)\n", nxt.FQDN(), nxt.ServerFQDN)
 		}
-
 		return nil
 	}
 
@@ -55,13 +51,14 @@ func showNextcloudRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 	if err != nil {
 		return err
 	}
+
 	if err := org.SaveCurrentServer(nxt.ServerFQDN); err != nil {
 		return err
 	}
 
 	ui.Printf("FQDN:          %s\n", nxt.FQDN())
 	ui.Printf("Server:        %s\n", nxt.ServerFQDN)
-	ui.Printf("Initial admin password: %s\n", ui.Hide(nxt.AdminPassword))
+	// TODO ui.Printf("Initial admin password: %s\n", ui.Hide(nxt.AdminPassword))
 	ui.Printf("Version:       %s\n", nxt.Version)
 	if nxt.SubDir != "" {
 		ui.Printf("Subdirectory:  %s\n", nxt.SubDir)

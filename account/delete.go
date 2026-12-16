@@ -68,7 +68,7 @@ func deleteAccountRun(_ *layout.Layout, cmd *cobra.Command, args []string) error
 
 	// TODO create backup with timestamp
 
-	if err := org.SaveOrganizationForMailServer(); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("account %q has been deleted", email))

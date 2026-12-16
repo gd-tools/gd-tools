@@ -21,8 +21,9 @@ import (
 const (
 	DefaultMailPort = 587
 
-	organizationPrivateKeyFile = "organization.priv"
-	organizationPublicKeyFile  = "organization.pub"
+	OrganizationPrivateKeyFile = "organization.priv"
+	OrganizationPublicKeyFile  = "organization.pub"
+	ACMEAccountKeyFile         = "acme_account.key"
 
 	DefaultAdminName  = protocol.DefaultOrganization + " Admin"
 	DefaultAdminLocal = "admin"
@@ -40,14 +41,14 @@ applications within this organization.
 
 The command writes organization.json in the working directory.
 The deployment key pair is stored as organization.priv and organization.pub.
+The ACME account key is stored as acme_account.key.
 
 You must provide at least:
   --name    The free-form name of your organization
   --origin  The primary domain, home for the mail hub
 
 The organization's origin also defines its primary email domain.
-The primary domain must be created before the first mail server can be
-deployed.
+The primary domain must be created before the first mail server can be deployed.
 
 Examples:
   gdt create organization \
@@ -100,8 +101,9 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 		Domains:  []resource.Domain{},
 		Accounts: []resource.Account{},
 
-		Nextclouds: []resource.Nextcloud{},
-		OwnClouds:  []resource.OwnCloud{},
+		Nextclouds:  []resource.Nextcloud{},
+		WordPresses: []resource.WordPress{},
+		Redirects:   []resource.Redirect{},
 	}
 
 	var createErr error
@@ -174,6 +176,11 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 	org.DeployPrivate = privKey
 	org.DeployPublic = pubKey
 
+	ui.Record("%s %s", ui.PrefixAction, "generating ACME account key")
+	if err := org.EnsureACMEAccountKey(); err != nil {
+		return err
+	}
+
 	ui.Action(fmt.Sprintf("creating organization %q", org.DisplayName))
 	ui.Print(ui.String())
 
@@ -195,8 +202,8 @@ func generateSSHKey(lyt *layout.Layout, signer string) (string, string, error) {
 	msg := "generating SSH key pair"
 	ui.Record("%s %s", ui.PrefixAction, msg)
 
-	privData, privErr := afero.ReadFile(lyt.FS, organizationPrivateKeyFile)
-	pubData, pubErr := afero.ReadFile(lyt.FS, organizationPublicKeyFile)
+	privData, privErr := afero.ReadFile(lyt.FS, OrganizationPrivateKeyFile)
+	pubData, pubErr := afero.ReadFile(lyt.FS, OrganizationPublicKeyFile)
 	if privErr == nil && pubErr == nil {
 		return string(privData), string(pubData), nil
 	}
@@ -227,10 +234,10 @@ func generateSSHKey(lyt *layout.Layout, signer string) (string, string, error) {
 	}
 	authorizedKey := publicText + "\n"
 
-	if err := afero.WriteFile(lyt.FS, organizationPrivateKeyFile, privatePEM, 0o600); err != nil {
+	if err := afero.WriteFile(lyt.FS, OrganizationPrivateKeyFile, privatePEM, 0o600); err != nil {
 		return "", "", fmt.Errorf("write private key: %w", err)
 	}
-	if err := afero.WriteFile(lyt.FS, organizationPublicKeyFile, []byte(authorizedKey), 0o644); err != nil {
+	if err := afero.WriteFile(lyt.FS, OrganizationPublicKeyFile, []byte(authorizedKey), 0o644); err != nil {
 		return "", "", fmt.Errorf("write public key: %w", err)
 	}
 

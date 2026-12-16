@@ -8,9 +8,7 @@ import (
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
-	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
@@ -18,8 +16,7 @@ import (
 
 const describeCreate = `The create command is used to create resources.
 
-A resource in this context can be anything from organization to server to
-domain to account.`
+A resource in this context can be anything from organization to server to domain to account.`
 
 func createCommand(lyt *layout.Layout) *cobra.Command {
 	cmd := &cobra.Command{
@@ -34,26 +31,19 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		nextcloud.CreateUserCommand(),
-		nextcloud.CreateGroupCommand(),
-		nextcloud.CreateAppCommand(),
-		nextcloud.CreateFolderCommand(),
-		nextcloud.CreateGrantCommand(),
 		organization.CreateOrganizationCommand(lyt),
 		server.CreateServerCommand(lyt),
 
 		domain.CreateDomainCommand(lyt),
 		account.CreateAccountCommand(lyt),
-		organization.CreateRestrictedDomainCommand(),
+		organization.CreateFreemailerCommand(),
 
-		seafile.CreateSeafileCommand(),
-		seafile.CreateUserCommand(),
-		seafile.CreateGroupCommand(),
-		seafile.CreateLibraryCommand(),
-		seafile.CreateGrantCommand(),
 		nextcloud.CreateNextcloudCommand(lyt),
-
-		owncloud.CreateOwnCloudCommand(lyt),
+		nextcloud.CreateUserCommand(),
+		nextcloud.CreateGroupCommand(),
+		nextcloud.CreateAppCommand(),
+		nextcloud.CreateFolderCommand(),
+		nextcloud.CreateGrantCommand(),
 
 		wordpress.CreateWordPressCommand(lyt),
 

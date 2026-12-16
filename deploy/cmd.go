@@ -25,18 +25,15 @@ const (
 const appPullHelp = "pull fresh images for the selected services before starting containers (default: pull only missing images)"
 
 var (
-	ErrOnlyOnMailServer = errors.New("email deployment is only available on mail servers")
+	ErrOnlyOnMailServer = errors.New("email deployment is only available on the mail server")
 )
 
 const deployDescribe = `Deploy the current server or a selected system or application component.
 
-Without a subcommand, prepare the selected server by installing or updating
-the deployment agent when needed.
-Component subcommands run their prerequisites before applying their own
-configuration.
+Without a subcommand, prepare the selected server by installing or updating the deployment agent when needed.
+Component subcommands run their prerequisites before applying their own configuration.
 
-Each organization has one mail server, identified by its configured mail
-hostname and primary domain.
+Each organization has one mail server, identified by its configured mail hostname and primary domain.
 Use 'gdt deploy email' on that server.`
 
 // DeployContext is the runtime environment for deployment.
@@ -46,9 +43,7 @@ type DeployContext struct {
 	Server       *resource.Server
 	Domain       *resource.Domain
 	Nextcloud    *resource.Nextcloud
-	OwnCloud     *resource.OwnCloud
 	WordPress    *resource.WordPress
-	Seafile      *resource.Seafile
 	Redirect     *resource.Redirect
 
 	Timeout     int
@@ -128,9 +123,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		DeployWebmailCmd(dctx),
 
 		DeployNextcloudCmd(dctx),
-		DeployOwnCloudCmd(dctx),
 		DeployWordPressCmd(dctx),
-		DeploySeafileCmd(dctx),
 		DeployRedirectCmd(dctx),
 	)
 
@@ -174,13 +167,6 @@ func (dctx *DeployContext) resolveTarget(command string, args []string) (*resour
 		}
 		dctx.Nextcloud = nxt
 		return nxt.Server, nil
-	case "owncloud":
-		ocl, _, err := org.FindOwnCloud(args[0])
-		if err != nil {
-			return nil, err
-		}
-		dctx.OwnCloud = ocl
-		return ocl.Server, nil
 	case "wordpress":
 		wpr, _, err := org.FindWordPress(args[0])
 		if err != nil {
@@ -188,13 +174,6 @@ func (dctx *DeployContext) resolveTarget(command string, args []string) (*resour
 		}
 		dctx.WordPress = wpr
 		return wpr.Server, nil
-	case "seafile":
-		sea, _, err := org.FindSeafile(args[0])
-		if err != nil {
-			return nil, err
-		}
-		dctx.Seafile = sea
-		return sea.Server, nil
 	case "redirect":
 		fqdn := args[0]
 		if err := resource.ValidateDomainName(&fqdn); err != nil {
@@ -207,7 +186,11 @@ func (dctx *DeployContext) resolveTarget(command string, args []string) (*resour
 		dctx.Redirect = rdr
 		return rdr.Server, nil
 	default:
-		return org.LoadCurrentServer()
+		srv, _, err := org.FindServer(org.CurrentFQDN)
+		if err != nil {
+			return nil, err
+		}
+		return srv, nil
 	}
 }
 

@@ -15,7 +15,7 @@ import (
 )
 
 type Reputation struct {
-	RestrictedDomains []string `json:"restricted_domains"`
+	Freemailers       []string `json:"restricted_domains"`
 	WhitelistDomains  []string `json:"whitelist_domains"`
 	WhitelistAccounts []string `json:"whitelist_accounts"`
 }
@@ -32,11 +32,11 @@ const (
 )
 
 var (
-	errMaps             = errors.New("reputation saved but Rspamd map update failed")
-	errInvalidEntry     = errors.New("invalid whitelist entry")
-	errDuplicateEntry   = errors.New("duplicate whitelist entry")
-	errMissingEntry     = errors.New("whitelist entry not found")
-	errRestrictedDomain = errors.New("domain-wide allowlisting is restricted")
+	errMaps           = errors.New("reputation saved but Rspamd map update failed")
+	errInvalidEntry   = errors.New("invalid whitelist entry")
+	errDuplicateEntry = errors.New("duplicate whitelist entry")
+	errMissingEntry   = errors.New("whitelist entry not found")
+	errFreemailer     = errors.New("domain-wide allowlisting is restricted")
 )
 
 // The agent and mail commands are separate processes. Lock the directory
@@ -62,7 +62,7 @@ func ReadReputation(lyt *layout.Layout) (Reputation, error) {
 	if err := resource.LoadJSON(lyt.FS, lyt.DataPath("rspamd", "reputation", reputationFile), &rep); err != nil {
 		return Reputation{}, err
 	}
-	if rep.RestrictedDomains == nil || rep.WhitelistDomains == nil || rep.WhitelistAccounts == nil {
+	if rep.Freemailers == nil || rep.WhitelistDomains == nil || rep.WhitelistAccounts == nil {
 		return Reputation{}, errors.New("incomplete mail reputation")
 	}
 	*/
@@ -72,7 +72,7 @@ func ReadReputation(lyt *layout.Layout) (Reputation, error) {
 
 func deployReputation(lyt *layout.Layout, domains []string) error {
 	/* TODO cleanup
-	restrictions, err := resource.NormalizeRestrictedDomains(domains)
+	restrictions, err := resource.NormalizeFreemailers(domains)
 	if err != nil {
 		return err
 	}
@@ -92,7 +92,7 @@ func deployReputation(lyt *layout.Layout, domains []string) error {
 	} else if err != nil {
 		return err
 	}
-	rep.RestrictedDomains = restrictions
+	rep.Freemailers = restrictions
 	return rep.save(lyt)
 	*/
 
@@ -148,7 +148,7 @@ func (list Whitelist) normalize(value string) (string, error) {
 
 // Restrictions include subdomains and apply only to domain-wide grants.
 func (rep Reputation) DomainAllowed(domain string) bool {
-	for _, restricted := range rep.RestrictedDomains {
+	for _, restricted := range rep.Freemailers {
 		if domain == restricted || strings.HasSuffix(domain, "."+restricted) {
 			return false
 		}
@@ -182,7 +182,7 @@ func (list Whitelist) update(lyt *layout.Layout, value string, remove bool) erro
 	entries := &rep.WhitelistAccounts
 	if list == WhitelistDomain {
 		if !remove && !rep.DomainAllowed(value) {
-			return errRestrictedDomain
+			return errFreemailer
 		}
 		entries = &rep.WhitelistDomains
 	}

@@ -2,8 +2,6 @@ package redirect
 
 import (
 	"fmt"
-	"slices"
-	"sort"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
@@ -24,26 +22,23 @@ The redirect may contain a complete URL path.
 Use --server to select the hosting server (defaults to the current server).`
 
 // CreateRedirectCommand provides the create redirect command.
-func CreateRedirectCommand(lyt *layout.Layout) *cobra.Command {
+func CreateRedirectCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "redirect <host> <domain>",
 		Short: "Create a web redirect",
 		Long:  createRedirectDescribe,
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return createRedirectRun(lyt, cmd, args)
+			return createRedirectRun(cmd, args)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	org, err := resource.GetOrganization(true)
-	if err != nil {
-		org = &resource.Organization{}
-	}
+	Server.StringAdd(cmd, org.CurrentFQDN)
+	_ = cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
 
-	V_Short.StringAdd(cmd, "")
-	Server.StringAdd(cmd, org.HelpFQDN)
-	_ = cmd.RegisterFlagCompletionFunc(Server.Name, org.CompleteServers)
 	Target.StringAdd(cmd, "")
 	Temporary.BoolAdd(cmd, false)
 
@@ -53,7 +48,7 @@ func CreateRedirectCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func createRedirectRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func createRedirectRun(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
@@ -65,35 +60,16 @@ func createRedirectRun(_ *layout.Layout, cmd *cobra.Command, args []string) erro
 	}
 
 	fqdn := protocol.MakeFQDN(host, domain)
-
-	if _, _, err := org.FindRedirect(fqdn); err == nil {
-		return fmt.Errorf("redirect %q exists already", fqdn)
+	if err := org.RegisterFQDN(fqdn); err != nil {
+		return err
 	}
+
+	rdr := resource.Redirect{}
 
 	var createErr error
 	ui.Reset()
 
-	var serverFQDN, defaultServer string
-	if srv, err := org.LoadCurrentServer(); err == nil {
-		defaultServer = srv.FQDN()
-	}
-	Server.StringCreate(cmd, &serverFQDN, defaultServer, &createErr)
-	if createErr != nil {
-		return createErr
-	}
-	srv, _, err := org.FindServer(serverFQDN)
-	if err != nil {
-		return err
-	}
-
-	rdr := resource.Redirect{AppHeader: srv.NewAppHeader(host, domain)}
-	rdr.Port = 0
-	rdr.Server = srv
-	rdr.Organization = org
-	rdr.Layout = org.Layout
-
-	V_Short.StringCreate(cmd, &rdr.V_Short, resource.ValidateShort(domain), &createErr)
-
+	Server.StringCreate(cmd, &rdr.V_Server, org.CurrentFQDN, &createErr)
 	Target.StringCreate(cmd, &rdr.Target, "", &createErr)
 	Temporary.BoolCreate(cmd, &rdr.Temp, &createErr)
 	Provider.StringCreate(cmd, &rdr.Provider, org.Provider, &createErr)
@@ -102,28 +78,25 @@ func createRedirectRun(_ *layout.Layout, cmd *cobra.Command, args []string) erro
 		return createErr
 	}
 
-	if rdr.V_Short == "" {
-		rdr.V_Short = domain
-	}
-	rdr.Short = resource.ValidateShort(rdr.V_Short)
-
-	candidate := *org
-	candidate.Redirects = slices.Concat(org.Redirects, []resource.Redirect{rdr})
-	if err := candidate.ValidateFQDNs(); err != nil {
+	srv, _, err := org.FindServer(rdr.V_Server)
+	if err != nil {
 		return err
 	}
+	org.CurrentFQDN = srv.FQDN()
+
+	rdr.AppHeader = srv.NewAppHeader(host, domain)
+	rdr.Port = 0 // no docker, no port
 
 	ui.Action(fmt.Sprintf("creating redirect %q", fqdn))
 	ui.Print(ui.String())
 
-	org.Redirects = candidate.Redirects
-	sort.Slice(org.Redirects, func(i, j int) bool {
-		return org.Redirects[i].FQDN() < org.Redirects[j].FQDN()
-	})
+	org.Redirects = append(org.Redirects, rdr)
+	org.SortRedirects()
 
-	if err := org.SaveOrganizationForServer(srv.FQDN()); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
+	ui.Verified(fmt.Sprintf("hosting server is %s", srv.FQDN()))
 	ui.Verified(fmt.Sprintf("redirect %q has been created", rdr.FQDN()))
 
 	return nil

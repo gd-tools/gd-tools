@@ -8,9 +8,7 @@ import (
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
-	"github.com/gd-tools/gd-tools/owncloud"
 	"github.com/gd-tools/gd-tools/redirect"
-	"github.com/gd-tools/gd-tools/seafile"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
 	"github.com/spf13/cobra"
@@ -18,8 +16,7 @@ import (
 
 const describeUpdate = `The update command is used to update resources.
 
-A resource in this context can be anything from organization to server to
-domain to account.`
+A resource in this context can be anything from organization to server to domain to account.`
 
 func updateCommand(lyt *layout.Layout) *cobra.Command {
 	cmd := &cobra.Command{
@@ -34,26 +31,21 @@ func updateCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		nextcloud.UpdateUserCommand(),
-		nextcloud.UpdateGroupCommand(),
-		nextcloud.UpdateAppCommand(),
-		nextcloud.UpdateFolderCommand(),
-		nextcloud.UpdateGrantCommand(),
 		organization.UpdateOrganizationCommand(lyt),
 		server.UpdateServerCommand(lyt),
 
 		domain.UpdateDomainCommand(lyt),
 		account.UpdateAccountCommand(lyt),
 
-		seafile.UpdateSeafileCommand(),
-		seafile.UpdateUserCommand(),
-		seafile.UpdateGroupCommand(),
-		seafile.UpdateLibraryCommand(),
-		seafile.UpdateGrantCommand(),
 		nextcloud.UpdateNextcloudCommand(lyt),
-		owncloud.UpdateOwnCloudCommand(lyt),
+		nextcloud.UpdateUserCommand(),
+		nextcloud.UpdateGroupCommand(),
+		nextcloud.UpdateAppCommand(),
+		nextcloud.UpdateFolderCommand(),
+		nextcloud.UpdateGrantCommand(),
 
 		wordpress.UpdateWordPressCommand(lyt),
+
 		redirect.UpdateRedirectCommand(lyt),
 	)
 

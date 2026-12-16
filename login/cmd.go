@@ -10,8 +10,7 @@ import (
 const loginDescribe = `Open an interactive SSH session as root on the current server.
 
 Select the server with 'gdt show server <fqdn>'.
-The connection uses the organization's deployment key and the selected
-server's SSH port.`
+The connection uses the organization's deployment key and the selected server's SSH port.`
 
 var (
 	dialSSH   = transport.DialSSH
@@ -33,13 +32,15 @@ func LoginCommand(_ *layout.Layout) *cobra.Command {
 	return cmd
 }
 
+// TODO allow gdt login <server>
+
 func loginRun() error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
 	}
 
-	srv, err := org.LoadCurrentServer()
+	srv, _, err := org.FindServer(org.CurrentFQDN)
 	if err != nil {
 		return err
 	}

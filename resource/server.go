@@ -224,19 +224,36 @@ func (srv *Server) BackupCronLine() string {
 	)
 }
 
-// loadAllServers prepares servers to be accessed.
+// LoadAllServers loads servers into memory.
 func (org *Organization) LoadAllServers() error {
+	if org == nil {
+		panic("missing Organization in LoadAllServers()")
+	}
+
+	if len(org.Servers) == 0 {
+		org.Servers = []Server{} // avoid nil in json file
+		return nil
+	}
+
+	org.SortServers()
 	for index := range org.Servers {
 		srv := &org.Servers[index]
 		srv.Layout = org.Layout
 		srv.Organization = org
-		srv.AppDocks = nil // start fresh, apps/domains will fill
+
+		fqdn := srv.FQDN()
+		if org.UsedFQDNs[fqdn] {
+			return fmt.Errorf("duplicate FQDN %q in %s", fqdn, OrganizationFile)
+		}
+		org.UsedFQDNs[fqdn] = true
+
+		srv.AppDocks = nil // start fresh, apps/domains will collect
 
 		if err := ValidatePort("ssh-port", &srv.SSHPort); err != nil {
-			return fmt.Errorf("server %q: %w", srv.FQDN(), err)
+			return fmt.Errorf("server %q: %w", fqdn, err)
 		}
 		if err := ValidatePort("tls-port", &srv.TLSPort); err != nil {
-			return fmt.Errorf("server %q: %w", srv.FQDN(), err)
+			return fmt.Errorf("server %q: %w", fqdn, err)
 		}
 
 		bl, err := baseline.LoadBaseline(srv.BaselineName)
@@ -248,12 +265,12 @@ func (org *Organization) LoadAllServers() error {
 		_, srsRel, _ := baseline.FindRelease("postsrsd", bl.PostSRSd)
 		srv.PostSRSdDownload = srsRel.Download
 
-		if srv.FQDN() == org.CurrentServer {
-			org.HelpFQDN = srv.FQDN()
+		if srv.Mounts == nil {
+			srv.Mounts = []protocol.Mount{}
 		}
 
-		if srv.FQDN() == org.MailFQDN() {
-			// N.B. Appdocks come with domains.
+		if fqdn == org.MailFQDN() {
+			// N.B. Appdocks will be collected from domains
 			srv.OpenFirewall(true)
 			org.MailServer = srv
 		} else {
@@ -270,41 +287,23 @@ func (org *Organization) LoadAllServers() error {
 		}
 	}
 
-	// Make sure there is a valid FQDN for help texts.
-	if org.HelpFQDN == "" {
-		org.HelpFQDN = protocol.MakeFQDN(org.MailHost, org.Origin)
-	}
-
 	return nil
 }
 
-// LoadCurrentServer resolves the selected server in the organization.
-func (org *Organization) LoadCurrentServer() (*Server, error) {
-	if org == nil {
-		panic("missing Organization in LoadCurrentServer()")
-	}
-
-	if org.CurrentServer == "" {
-		return nil, fmt.Errorf("no current server - run 'gdt create server' to add one")
-	}
-
-	srv, _, err := org.FindServer(org.CurrentServer)
-	if err != nil {
-		return nil, fmt.Errorf("could not find current server %q", org.CurrentServer)
-	}
-
-	return srv, nil
-}
-
-func (srv *Server) NormalizeServer() {
-	if srv.Mounts == nil {
-		srv.Mounts = []protocol.Mount{}
-	}
+// SortServers orders servers by FQDN.
+func (org *Organization) SortServers() {
+	sort.Slice(org.Servers, func(i, j int) bool {
+		return org.Servers[i].FQDN() < org.Servers[j].FQDN()
+	})
 }
 
 func (org *Organization) FindServer(fqdn string) (*Server, int, error) {
 	if org == nil {
 		panic("missing Organization in FindServer()")
+	}
+
+	if len(org.Servers) == 0 {
+		return nil, -1, fmt.Errorf("there is no server yet - check 'gdt create server'")
 	}
 
 	for index := range org.Servers {
@@ -318,15 +317,17 @@ func (org *Organization) FindServer(fqdn string) (*Server, int, error) {
 	return nil, -1, fmt.Errorf("could not find server %q", fqdn)
 }
 
-func (org *Organization) CompleteServers(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+func (org *Organization) CompleteServers(_ *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 	if org == nil {
 		panic("missing Organization in CompleteServers()")
 	}
 
 	var names []string
-	for _, srv := range org.Servers {
-		if strings.HasPrefix(srv.FQDN(), toComplete) {
-			names = append(names, srv.FQDN())
+	if len(args) == 0 {
+		for _, srv := range org.Servers {
+			if strings.HasPrefix(srv.FQDN(), toComplete) {
+				names = append(names, srv.FQDN())
+			}
 		}
 	}
 

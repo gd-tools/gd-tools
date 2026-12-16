@@ -46,12 +46,18 @@ func (wpr WordPress) LinkName() string {
 	}
 }
 
-// LoadAllWordPresses resolves hosting servers and registers application ports.
+// LoadAllWordPresses loads WordPresses into memory.
 func (org *Organization) LoadAllWordPresses() error {
-	sort.Slice(org.WordPresses, func(i, j int) bool {
-		return org.WordPresses[i].FQDN() < org.WordPresses[j].FQDN()
-	})
+	if org == nil {
+		panic("missing Organization in LoadAllWordPresses()")
+	}
 
+	if len(org.WordPresses) == 0 {
+		org.WordPresses = []WordPress{} // avoid nil in json file
+		return nil
+	}
+
+	org.SortWordPresses()
 	for index := range org.WordPresses {
 		wpr := &org.WordPresses[index]
 
@@ -71,6 +77,13 @@ func (org *Organization) LoadAllWordPresses() error {
 	}
 
 	return nil
+}
+
+// SortWordPresses orders WordPresses by FQDN.
+func (org *Organization) SortWordPresses() {
+	sort.Slice(org.WordPresses, func(i, j int) bool {
+		return org.WordPresses[i].FQDN() < org.WordPresses[j].FQDN()
+	})
 }
 
 // FindWordPress finds a WordPress instance by FQDN.

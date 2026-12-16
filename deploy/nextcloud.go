@@ -3,7 +3,6 @@ package deploy
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/gd-tools/gd-tools/dns"
@@ -55,7 +54,8 @@ func deployNextcloudRun(ctx context.Context, dctx *DeployContext) error {
 	if err := nextcloudDNS(ctx, dctx); err != nil {
 		return err
 	}
-	cfg, err := nextcloudSettings(dctx)
+
+	/* TODO cfg, err := nextcloudSettings(dctx)
 	if err != nil {
 		return err
 	}
@@ -69,6 +69,7 @@ func deployNextcloudRun(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 	nextcloudCaddy(dctx)
+	*/
 
 	if err := restartServices(ctx, dctx); err != nil {
 		return err
@@ -188,6 +189,7 @@ func nextcloudCaddy(dctx *DeployContext) {
 	})
 }
 
+/* TODO
 func nextcloudSettings(dctx *DeployContext) (protocol.NextcloudSettings, error) {
 	nxt := dctx.Nextcloud
 	return protocol.NextcloudSettings{
@@ -200,6 +202,7 @@ func nextcloudSettings(dctx *DeployContext) (protocol.NextcloudSettings, error) 
 		MailPassword: dctx.Organization.RelayPswd, MailLocal: dctx.Organization.RelayLocal, MailDomain: dctx.Organization.Origin,
 	}, nil
 }
+*/
 
 func nextcloudResources(ctx context.Context, dctx *DeployContext, cfg protocol.NextcloudSettings) error {
 	nxt := dctx.Nextcloud

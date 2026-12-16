@@ -35,20 +35,32 @@ func (rdr Redirect) LinkName() string {
 
 // LoadAllRedirects resolves hosting servers and runtime references.
 func (org *Organization) LoadAllRedirects() error {
-	sort.Slice(org.Redirects, func(i, j int) bool {
-		return org.Redirects[i].FQDN() < org.Redirects[j].FQDN()
-	})
+	if len(org.Redirects) == 0 {
+		org.Redirects = []Redirect{} // avoid nil in json file
+		return nil
+	}
+
+	org.SortRedirects()
 	for index := range org.Redirects {
 		rdr := &org.Redirects[index]
+		rdr.Layout = org.Layout
+		rdr.Organization = org
+
 		srv, _, err := org.FindServer(rdr.ServerFQDN)
 		if err != nil {
 			return fmt.Errorf("redirect %q: %w", rdr.FQDN(), err)
 		}
 		rdr.Server = srv
-		rdr.Layout = org.Layout
-		rdr.Organization = org
 	}
+
 	return nil
+}
+
+// SortRedirects orders redirects by FQDN.
+func (org *Organization) SortRedirects() {
+	sort.Slice(org.Redirects, func(i, j int) bool {
+		return org.Redirects[i].FQDN() < org.Redirects[j].FQDN()
+	})
 }
 
 func (org *Organization) FindRedirect(fqdn string) (*Redirect, int, error) {
@@ -69,6 +81,10 @@ func (org *Organization) FindRedirect(fqdn string) (*Redirect, int, error) {
 
 // CompleteRedirects returns redirect FQDNs matching the given prefix.
 func (org *Organization) CompleteRedirects(_ *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
+	if org == nil {
+		panic("missing Organization in CompleteRedirects()")
+	}
+
 	var names []string
 	if len(args) == 0 {
 		for _, rdr := range org.Redirects {
@@ -77,5 +93,6 @@ func (org *Organization) CompleteRedirects(_ *cobra.Command, args []string, pref
 			}
 		}
 	}
+
 	return names, cobra.ShellCompDirectiveNoFileComp
 }

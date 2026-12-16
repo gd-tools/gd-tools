@@ -2,8 +2,6 @@ package domain
 
 import (
 	"fmt"
-	"slices"
-	"sort"
 	"time"
 
 	"github.com/gd-tools/gd-tools/dns"
@@ -14,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const createDomainDescribe = `Initialize a new email domain.
+const createDomainDescribe = `Initialize a new email domain
 
 Creates the initial configuration for an email domain.
 Does not modify the production server or DNS (yet).
@@ -24,23 +22,18 @@ default) with the aliases postmaster@<domain> and abuse@<domain>.
 The primary domain also provides a shared relay@<origin> account for sending
 emails from all applications.`
 
-func CreateDomainCommand(lyt *layout.Layout) *cobra.Command {
+func CreateDomainCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "domain <name>",
 		Short: "Create a new email domain",
 		Long:  createDomainDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return createDomainRun(lyt, cmd, args)
+			return createDomainRun(cmd, args[0])
 		},
-	}
-
-	org, _ := resource.GetOrganization(true)
-	if org != nil {
-		cmd.ValidArgsFunction = org.CompleteDomains
-	} else {
-		cmd.ValidArgsFunction = cobra.NoFileCompletions
-		org = &resource.Organization{}
+		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
 	DisplayName.StringAdd(cmd, org.DisplayName)
@@ -49,7 +42,7 @@ func CreateDomainCommand(lyt *layout.Layout) *cobra.Command {
 	LogoFile.StringAdd(cmd, org.LogoFile)
 	Favicon.StringAdd(cmd, "")
 
-	V_Short.StringAdd(cmd, "")
+	Short.StringAdd(cmd, "")
 
 	AdminName.StringAdd(cmd, resource.DefaultDomainAdmin)
 	AdminLocal.StringAdd(cmd, resource.DefaultDomainLocal)
@@ -59,7 +52,7 @@ func CreateDomainCommand(lyt *layout.Layout) *cobra.Command {
 	CAA.StringAdd(cmd, resource.DefaultCAA)
 	MX.StringAdd(cmd, "10:"+org.MailFQDN())
 	SPF.StringAdd(cmd, "")
-	V_DKIM.StringAdd(cmd, resource.DefaultSelector)
+	DKIM.StringAdd(cmd, resource.DefaultSelector)
 	Smtp2go.BoolAdd(cmd, false)
 	Legacy.BoolAdd(cmd, false)
 	Alias.StringAdd(cmd, "")
@@ -70,7 +63,7 @@ func CreateDomainCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func createDomainRun(cmd *cobra.Command, name string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
@@ -81,7 +74,6 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 	}
 	srv := org.MailServer
 
-	name := args[0]
 	if err := resource.ValidateDomainName(&name); err != nil {
 		return err
 	}
@@ -112,7 +104,7 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 	if dom.DomName == org.Origin {
 		shortDefault = ""
 	}
-	V_Short.StringCreate(cmd, &dom.V_Short, shortDefault, &createErr)
+	Short.StringCreate(cmd, &dom.V_Short, shortDefault, &createErr)
 
 	AdminName.StringCreate(cmd, &dom.AdminName, resource.DefaultDomainAdmin, &createErr)
 	AdminLocal.StringCreate(cmd, &dom.AdminLocal, resource.DefaultDomainLocal, &createErr)
@@ -122,7 +114,7 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 	CAA.StringCreate(cmd, &dom.CAA, resource.DefaultCAA, &createErr)
 	MX.StringCreate(cmd, &dom.MX, "10:"+org.MailFQDN(), &createErr)
 	SPF.StringCreate(cmd, &dom.Includes, "", &createErr)
-	V_DKIM.StringCreate(cmd, &dom.V_DKIM, resource.DefaultSelector, &createErr)
+	DKIM.StringCreate(cmd, &dom.V_DKIM, resource.DefaultSelector, &createErr)
 	Smtp2go.BoolCreate(cmd, &dom.Smtp2go, &createErr)
 	Legacy.BoolCreate(cmd, &dom.Legacy, &createErr)
 	Alias.StringCreate(cmd, &dom.Alias, "", &createErr)
@@ -147,11 +139,8 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 	if selector == "" {
 		selector = resource.DefaultSelector
 	}
-	dom.DKIMs = []resource.DKIM{{Selector: selector}}
-	candidate := *org
-	candidate.Domains = slices.Concat(org.Domains, []resource.Domain{dom})
-	if err := candidate.ValidateFQDNs(); err != nil {
-		return err
+	dom.DKIMs = []resource.DKIM{
+		{Selector: selector},
 	}
 
 	dkim, err := resource.GenerateDKIM(selector)
@@ -206,14 +195,13 @@ func createDomainRun(_ *layout.Layout, cmd *cobra.Command, args []string) error 
 	ui.Action(fmt.Sprintf("creating domain %q", dom.DomName))
 	ui.Print(ui.String())
 
-	org.Domains = candidate.Domains
-	sort.Slice(org.Domains, func(i, j int) bool {
-		return org.Domains[i].DomName < org.Domains[j].DomName
-	})
+	org.Domains = append(org.Domains, dom)
+	org.SortDomains()
+
 	org.Accounts = append(org.Accounts, accounts...)
 	org.SortAccounts()
 
-	if err := org.SaveOrganizationForMailServer(); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("domain %q has been created", dom.DomName))

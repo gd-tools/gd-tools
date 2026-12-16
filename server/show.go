@@ -20,6 +20,11 @@ is invalid, gdt selects the most recently changed server when loading the
 organization.`
 
 func ShowServerCommand(lyt *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(true)
+	if org == nil {
+		org = resource.GetEmptyOrganization()
+	}
+
 	cmd := &cobra.Command{
 		Use:   "server [fqdn]",
 		Short: "Show configured servers",
@@ -28,12 +33,7 @@ func ShowServerCommand(lyt *layout.Layout) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return showServerRun(lyt, cmd, args)
 		},
-	}
-
-	if org, _ := resource.GetOrganization(true); org != nil {
-		cmd.ValidArgsFunction = org.CompleteServers
-	} else {
-		cmd.ValidArgsFunction = cobra.NoFileCompletions
+		ValidArgsFunction: org.CompleteServers,
 	}
 
 	return cmd
@@ -46,7 +46,10 @@ func showServerRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
 	}
 
 	if len(args) == 0 {
-		return showServerOverview(org)
+		for _, srv := range org.Servers {
+			ui.Println(srv.FQDN())
+		}
+		return nil
 	}
 
 	srv, _, err := org.FindServer(args[0])
@@ -95,20 +98,6 @@ func showServerRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
 	ui.Printf("Backup months: %d\n", srv.BackupMonths)
 	ui.Printf("Backup hour:   %d\n", srv.BackupHour)
 	ui.Printf("Backup minute: %d\n", srv.BackupMinute)
-
-	return nil
-}
-
-func showServerOverview(org *resource.Organization) error {
-	for _, srv := range org.Servers {
-		ui.Println(srv.FQDN())
-
-		for _, rdr := range org.Redirects {
-			if rdr.ServerFQDN == srv.FQDN() {
-				ui.Println(" Redirect:   " + rdr.FQDN())
-			}
-		}
-	}
 
 	return nil
 }

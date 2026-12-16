@@ -15,6 +15,11 @@ Without an argument, list all configured domains and their account addresses.
 Provide a domain name to show its mail settings and account addresses.`
 
 func ShowDomainCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(true)
+	if org == nil {
+		org = resource.GetEmptyOrganization()
+	}
+
 	cmd := &cobra.Command{
 		Use:   "domain [name]",
 		Short: "Show configured email domains",
@@ -23,11 +28,9 @@ func ShowDomainCommand(_ *layout.Layout) *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			return showDomainRun(args)
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteDomains,
 	}
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteDomains
-	}
+
 	return cmd
 }
 
@@ -36,6 +39,7 @@ func showDomainRun(args []string) error {
 	if err != nil {
 		return err
 	}
+
 	if len(args) == 0 {
 		accounts := make(map[string][]string)
 		for _, acct := range org.Accounts {
@@ -69,11 +73,13 @@ func showDomainRun(args []string) error {
 	if err != nil {
 		return err
 	}
+
 	if org.MailServer != nil {
 		if err := org.SaveCurrentServer(org.MailFQDN()); err != nil {
 			return err
 		}
 	}
+
 	ui.Printf("Domain:       %s\n", dom.DomName)
 	ui.Printf("Mail server:  %s\n", org.MailFQDN())
 	ui.Printf("DNS provider: %s\n", ui.Dash(dom.Provider))
@@ -87,10 +93,12 @@ func showDomainRun(args []string) error {
 	for _, key := range dom.DKIMs {
 		ui.Printf("DKIM:         %s\n", key.Selector)
 	}
+
 	for _, acct := range org.Accounts {
 		if acct.DomainName() == dom.DomName {
 			ui.Printf("Account:      %s\n", acct.Email)
 		}
 	}
+
 	return nil
 }

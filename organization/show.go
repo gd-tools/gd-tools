@@ -53,6 +53,7 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 	ui.Printf("\n")
 	ui.Printf("Deploy private key: %d bytes\n", len(org.DeployPrivate))
 	ui.Printf("Deploy public key:  %s\n", strings.TrimSpace(org.DeployPublic))
+	ui.Printf("ACME account key:   %d bytes\n", len(org.ACMEAccountKey))
 
 	ui.Printf("\n")
 	ui.Printf("Admin full name:     %s\n", org.AdminName)
@@ -88,7 +89,7 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 		ui.Printf("\n")
 		ui.Printf("Servers:\n")
 		for _, srv := range org.Servers {
-			if srv.FQDN() == org.CurrentServer {
+			if srv.FQDN() == org.CurrentFQDN {
 				ui.Printf("  %s (current)\n", srv.FQDN())
 			} else {
 				ui.Printf("  %s\n", srv.FQDN())
@@ -117,21 +118,6 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 		ui.Printf("Nextclouds:\n")
 		for _, nxt := range org.Nextclouds {
 			printHostedApp(nxt.FQDN(), nxt.SlashSubDir(), nxt.ServerFQDN)
-		}
-	}
-
-	if len(org.Seafiles) > 0 {
-		ui.Printf("\nSeafile:\n")
-		for _, sea := range org.Seafiles {
-			printHostedApp(sea.FQDN(), "", sea.ServerFQDN)
-		}
-	}
-
-	if count := len(org.OwnClouds); count > 0 {
-		ui.Printf("\n")
-		ui.Printf("OwnClouds:\n")
-		for _, ocl := range org.OwnClouds {
-			printHostedApp(ocl.FQDN(), "", ocl.ServerFQDN)
 		}
 	}
 

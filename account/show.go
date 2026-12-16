@@ -12,27 +12,27 @@ const showAccountDescribe = `Show the saved settings for an email account.
 Provide the full email address.
 This also selects the organization's mail server when one is configured.`
 
-func ShowAccountCommand(lyt *layout.Layout) *cobra.Command {
+func ShowAccountCommand(_ *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(true)
+	if org == nil {
+		org = resource.GetEmptyOrganization()
+	}
+
 	cmd := &cobra.Command{
 		Use:   "account <email>",
 		Short: "Show an existing email account",
 		Long:  showAccountDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return showAccountRun(lyt, cmd, args)
+			return showAccountRun(cmd, args)
 		},
-	}
-
-	if org, _ := resource.GetOrganization(true); org != nil {
-		cmd.ValidArgsFunction = org.CompleteAccounts
-	} else {
-		cmd.ValidArgsFunction = cobra.NoFileCompletions
+		ValidArgsFunction: org.CompleteAccounts,
 	}
 
 	return cmd
 }
 
-func showAccountRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func showAccountRun(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err

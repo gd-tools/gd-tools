@@ -10,12 +10,6 @@ import (
 )
 
 var (
-	V_Short = resource.StringFlag{
-		Name:  "short",
-		Field: "V_Short",
-		Usage: "short identifier for the redirect",
-	}
-
 	Server = resource.StringFlag{
 		Name:  "server",
 		Field: "ServerFQDN",

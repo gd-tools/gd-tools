@@ -57,7 +57,7 @@ func deleteDomainRun(name string) error {
 	}
 
 	org.Domains = slices.Delete(org.Domains, pos, pos+1)
-	if err := org.SaveOrganizationForMailServer(); err != nil {
+	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 	ui.Verified(fmt.Sprintf("domain %q has been deleted", name))

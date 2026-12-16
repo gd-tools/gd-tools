@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func ShowRestrictedDomainCommand() *cobra.Command {
+func ShowFreemailerCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:               "restricted-domain",
 		Short:             "List domains excluded from domain-wide sender allowlisting",
@@ -21,10 +21,10 @@ func ShowRestrictedDomainCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if len(org.RestrictedDomains) == 0 {
+			if len(org.Freemailers) == 0 {
 				ui.Println("there are no restricted domains")
 			}
-			for _, domain := range org.RestrictedDomains {
+			for _, domain := range org.Freemailers {
 				ui.Println(domain)
 			}
 			return nil
@@ -32,7 +32,7 @@ func ShowRestrictedDomainCommand() *cobra.Command {
 	}
 }
 
-func CreateRestrictedDomainCommand() *cobra.Command {
+func CreateFreemailerCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:               "restricted-domain <domain>",
 		Short:             "Exclude a domain and its subdomains from domain-wide sender allowlisting",
@@ -47,10 +47,10 @@ func CreateRestrictedDomainCommand() *cobra.Command {
 			if err := resource.ValidateSenderDomain(&name); err != nil {
 				return err
 			}
-			if slices.Contains(org.RestrictedDomains, name) {
+			if slices.Contains(org.Freemailers, name) {
 				return fmt.Errorf("restricted domain %q already exists", name)
 			}
-			org.RestrictedDomains = append(org.RestrictedDomains, name)
+			org.Freemailers = append(org.Freemailers, name)
 			if err := org.SaveOrganization(); err != nil {
 				return err
 			}
@@ -60,7 +60,7 @@ func CreateRestrictedDomainCommand() *cobra.Command {
 	}
 }
 
-func DeleteRestrictedDomainCommand() *cobra.Command {
+func DeleteFreemailerCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "restricted-domain <domain>",
 		Short: "Remove a sender domain restriction",
@@ -68,7 +68,7 @@ func DeleteRestrictedDomainCommand() *cobra.Command {
 		ValidArgsFunction: func(_ *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
 			var matches []string
 			if org := resource.GetCurrentOrganization(); org != nil && len(args) == 0 {
-				for _, name := range org.RestrictedDomains {
+				for _, name := range org.Freemailers {
 					if strings.HasPrefix(name, strings.ToLower(prefix)) {
 						matches = append(matches, name)
 					}
@@ -85,12 +85,12 @@ func DeleteRestrictedDomainCommand() *cobra.Command {
 			if err := resource.ValidateSenderDomain(&name); err != nil {
 				return err
 			}
-			pos := slices.Index(org.RestrictedDomains, name)
+			pos := slices.Index(org.Freemailers, name)
 			if pos < 0 {
 				ui.Verified(fmt.Sprintf("there is no restricted domain %q", name))
 				return nil
 			}
-			org.RestrictedDomains = slices.Delete(org.RestrictedDomains, pos, pos+1)
+			org.Freemailers = slices.Delete(org.Freemailers, pos, pos+1)
 			if err := org.SaveOrganization(); err != nil {
 				return err
 			}
