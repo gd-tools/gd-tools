@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gd-tools/gd-tools/layout"
-	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -17,7 +15,7 @@ Provide the full email address and the flags to change.
 The domain administrator must retain Selfcare administration privileges.
 When the configuration changes, the command also regenerates the password letter.`
 
-func UpdateAccountCommand(lyt *layout.Layout) *cobra.Command {
+func UpdateAccountCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
@@ -26,7 +24,7 @@ func UpdateAccountCommand(lyt *layout.Layout) *cobra.Command {
 		Long:  updateAccountDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return updateAccountRun(lyt, cmd, args)
+			return updateAccountRun(cmd, args[0])
 		},
 		ValidArgsFunction: org.CompleteAccounts,
 	}
@@ -40,14 +38,9 @@ func UpdateAccountCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func updateAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) error {
+func updateAccountRun(cmd *cobra.Command, email string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
-		return err
-	}
-
-	email := args[0]
-	if err := protocol.ValidateEmailAddress("account", &email); err != nil {
 		return err
 	}
 
@@ -99,7 +92,7 @@ func updateAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 		return nil
 	}
 
-	if err := CreateAccountLetter(lyt, acct); err != nil {
+	if err := CreateAccountLetter(org.Layout, acct); err != nil {
 		return fmt.Errorf("generate password letter: %w", err)
 	}
 	msg := "generated password letter"

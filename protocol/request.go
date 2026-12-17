@@ -28,14 +28,6 @@ type Compose struct {
 	Domain string `json:"domain"`
 }
 
-// MailDeployment marks the boundaries of a mail configuration transfer.
-type MailDeployment string
-
-const (
-	MailDeploymentBegin  MailDeployment = "begin"
-	MailDeploymentCommit MailDeployment = "commit"
-)
-
 // Request is the shared protocol message between dev and prod.
 //
 // Keep this model explicit and small.
@@ -75,8 +67,6 @@ type Request struct {
 
 	// General: firewall rules
 	Firewall Builder `json:"firewall"`
-
-	MailDeployment MailDeployment `json:"mail_deployment"`
 
 	// Emails domains prevented from unqualified whitelisting.
 	Freemailers []string `json:"freemailers"`

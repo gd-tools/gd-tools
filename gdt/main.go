@@ -27,11 +27,11 @@ func NewRootCommand(lyt *layout.Layout) *cobra.Command {
 		Short:   "gdt helps managing Ubuntu servers",
 		Long:    rootDescribe,
 
-		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			return ui.Configure(cmd)
 		},
 
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
 		},
 	}
@@ -45,13 +45,13 @@ func NewRootCommand(lyt *layout.Layout) *cobra.Command {
 
 	rootCmd.AddCommand(
 		createCommand(lyt),
-		showCommand(lyt),
-		updateCommand(lyt),
-		deleteCommand(lyt),
+		showCommand(),
+		updateCommand(),
+		deleteCommand(),
 
 		deploy.DeployCommand(lyt),
-		login.LoginCommand(lyt),
-		password.PasswordCommand(lyt),
+		login.LoginCommand(),
+		password.PasswordCommand(),
 	)
 
 	return rootCmd

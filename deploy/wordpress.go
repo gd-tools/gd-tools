@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployWordPressDescribe = `Deploy a WordPress instance on its hosting server.
+const deployWordPressDescribe = `Deploy a WordPress instance on its hosting server
 
 Provide the instance FQDN.
 The command starts the stack and activates Caddy after local readiness succeeds.
@@ -21,20 +21,17 @@ Use --pull to refresh the configured image tags before starting the stack.
 Use WordPress itself for updates to the core files and database schema.`
 
 func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "wordpress <fqdn>",
 		Short: "Deploy a WordPress instance",
 		Long:  deployWordPressDescribe,
 		Args:  cobra.ExactArgs(1),
-
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return dctx.finishAppDeployment(deployWordPressRun(cmd.Context(), dctx))
+			return deployWordPressRun(cmd.Context(), dctx)
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
-	}
-
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteWordPresses
+		ValidArgsFunction: org.CompleteWordPresses,
 	}
 
 	cmd.Flags().BoolVar(&dctx.Pull, FlagPull, false, appPullHelp)
@@ -46,6 +43,7 @@ func deployWordPressRun(ctx context.Context, dctx *DeployContext) error {
 	if err := deployCaddyRun(ctx, dctx, false); err != nil {
 		return err
 	}
+
 	if ui.Dry() {
 		ui.DryShow("deploying WordPress " + dctx.WordPress.FQDN())
 		return nil
@@ -54,12 +52,15 @@ func deployWordPressRun(ctx context.Context, dctx *DeployContext) error {
 	if err := wordpressDNS(ctx, dctx); err != nil {
 		return err
 	}
+
 	if err := wordpressFiles(ctx, dctx); err != nil {
 		return err
 	}
+
 	if err := wordpressStart(ctx, dctx); err != nil {
 		return fmt.Errorf("start WordPress containers: %w", err)
 	}
+
 	wpr := dctx.WordPress
 	if _, err := Send(ctx, dctx, &protocol.Request{WordPress: &protocol.WordPress{
 		FQDN: wpr.FQDN(), PublicHost: wpr.LinkName(), Port: wpr.Port,
@@ -81,7 +82,20 @@ func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
 		SkipMX:   dctx.SkipMX,
 	}
 
-	return reconcilePublicDNS(ctx, opts, publicSiteDNS(srv, wpr.DomainName, wpr.FQDN(), wpr.LinkName())...)
+	if err := dns.SetCNAME(ctx, opts, wpr.DomainName, wpr.HostName, srv.FQDN()); err != nil {
+		return err
+	}
+
+	if wpr.IsWWW() {
+		if err := dns.SetA(ctx, opts, wpr.DomainName, "@", srv.IPv4Addr); err != nil {
+			return err
+		}
+		if err := dns.SetAAAA(ctx, opts, wpr.DomainName, "@", srv.IPv6Addr); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
@@ -143,8 +157,12 @@ func wordpressStart(ctx context.Context, dctx *DeployContext) error {
 		Project: wpr.Short,
 		Pull:    dctx.Pull,
 	}}
-	_, err := Send(ctx, dctx, &req)
-	return err
+
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func wordpressCaddy(dctx *DeployContext) {
@@ -152,13 +170,12 @@ func wordpressCaddy(dctx *DeployContext) {
 	wpr := dctx.WordPress
 
 	dctx.caddyFiles = append(dctx.caddyFiles, protocol.File{
-		Task:      protocol.FileTaskWrite,
-		Path:      lyt.CaddySitePath(wpr.FQDN()),
-		Content:   render.Parse("wordpress/caddy", wpr),
-		PublicDNS: publicSiteDNS(dctx.Server, wpr.DomainName, wpr.FQDN(), wpr.LinkName()),
-		Mode:      0o644,
-		User:      "root",
-		Group:     "root",
-		Service:   "caddy",
+		Task:    protocol.FileTaskWrite,
+		Path:    lyt.CaddySitePath(wpr.FQDN()),
+		Content: render.Parse("wordpress/caddy", wpr),
+		Mode:    0o644,
+		User:    "root",
+		Group:   "root",
+		Service: "caddy",
 	})
 }

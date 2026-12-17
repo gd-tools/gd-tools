@@ -1,21 +1,15 @@
 package organization
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
-	"encoding/pem"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
-	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
-	"golang.org/x/crypto/ssh"
 )
 
 const (
@@ -34,7 +28,7 @@ const (
 	DefaultDomainOffset  = "-3.0"
 )
 
-const createOrganizationDescribe = `Create a new organization.
+const createOrganizationDescribe = `Create a new organization
 
 The organization is used as the basis for all gd-tools servers, domains and
 applications within this organization.
@@ -74,6 +68,7 @@ func CreateOrganizationCommand(lyt *layout.Layout) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return createOrganizationRun(lyt, cmd)
 		},
+		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
 	organizationCommonFlags(cmd)
@@ -169,12 +164,10 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 		}
 	}
 
-	privKey, pubKey, err := generateSSHKey(lyt, org.AdminEmail())
-	if err != nil {
-		return fmt.Errorf("prepare deployment SSH key for %q: %w", org.DisplayName, err)
+	ui.Record("%s %s", ui.PrefixAction, "generating SSH key pair")
+	if err := org.EnsureSSHKey(); err != nil {
+		return err
 	}
-	org.DeployPrivate = privKey
-	org.DeployPublic = pubKey
 
 	ui.Record("%s %s", ui.PrefixAction, "generating ACME account key")
 	if err := org.EnsureACMEAccountKey(); err != nil {
@@ -191,55 +184,4 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 	ui.Verified(fmt.Sprintf("organization %q has been created", org.DisplayName))
 
 	return nil
-}
-
-// GenerateSSHKey creates an Ed25519 SSH key pair.
-//
-// It returns the private key in PEM format and the public key in authorized_keys format.
-// Apart from returning the data, the key is also stored on disk.
-// Upon creation, an existing key is used instead of generating a new one.
-func generateSSHKey(lyt *layout.Layout, signer string) (string, string, error) {
-	msg := "generating SSH key pair"
-	ui.Record("%s %s", ui.PrefixAction, msg)
-
-	privData, privErr := afero.ReadFile(lyt.FS, OrganizationPrivateKeyFile)
-	pubData, pubErr := afero.ReadFile(lyt.FS, OrganizationPublicKeyFile)
-	if privErr == nil && pubErr == nil {
-		return string(privData), string(pubData), nil
-	}
-
-	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		return "", "", fmt.Errorf("generate ed25519 key: %w", err)
-	}
-
-	privateBlock, err := ssh.MarshalPrivateKey(privateKey, signer)
-	if err != nil {
-		return "", "", fmt.Errorf("marshal private key: %w", err)
-	}
-
-	privatePEM := pem.EncodeToMemory(privateBlock)
-	if len(privatePEM) == 0 {
-		return "", "", fmt.Errorf("encode private key: empty result")
-	}
-
-	publicSSHKey, err := ssh.NewPublicKey(publicKey)
-	if err != nil {
-		return "", "", fmt.Errorf("create public key: %w", err)
-	}
-
-	publicText := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(publicSSHKey)))
-	if signer != "" {
-		publicText += " " + signer
-	}
-	authorizedKey := publicText + "\n"
-
-	if err := afero.WriteFile(lyt.FS, OrganizationPrivateKeyFile, privatePEM, 0o600); err != nil {
-		return "", "", fmt.Errorf("write private key: %w", err)
-	}
-	if err := afero.WriteFile(lyt.FS, OrganizationPublicKeyFile, []byte(authorizedKey), 0o644); err != nil {
-		return "", "", fmt.Errorf("write public key: %w", err)
-	}
-
-	return string(privatePEM), authorizedKey, nil
 }

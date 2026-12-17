@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
@@ -194,26 +193,15 @@ func (dctx *DeployContext) resolveTarget(command string, args []string) (*resour
 	}
 }
 
-func (dctx *DeployContext) finishAppDeployment(err error) error {
-	if err != nil || ui.Dry() {
-		return err
-	}
-	return dctx.Organization.SaveCurrentServer(dctx.Server.FQDN())
-}
-
-// restartServices applies service changes and publishes the accumulated Caddy configuration.
+// restartServices applies service changes.
 func restartServices(ctx context.Context, dctx *DeployContext) error {
+	req := protocol.Request{}
+
 	if ui.Dry() {
 		return nil
 	}
 
-	req := protocol.Request{Files: dctx.caddyFiles}
-	if len(req.Files) > 0 {
-		req.Reload.Ensure("caddy", nil)
-	}
-	if dctx.mailConfiguring {
-		req.MailDeployment = protocol.MailDeploymentCommit
-	} else if dctx.Services.IsEmpty() && len(req.Files) == 0 {
+	if dctx.Services.IsEmpty() {
 		return nil
 	}
 
@@ -221,64 +209,21 @@ func restartServices(ctx context.Context, dctx *DeployContext) error {
 		req.Reload.Ensure(service, nil)
 	}
 
-	if len(req.Files) > 0 {
-		ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		defer cancel()
-		if err := waitForCaddyDNS(ctx, func(ctx context.Context) (*protocol.Response, error) {
-			return Send(ctx, dctx, &req)
-		}, waitDNSRetry); err != nil {
-			return err
-		}
-	} else if _, err := Send(ctx, dctx, &req); err != nil {
+	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
-	dctx.mailConfiguring = false
-	dctx.caddyFiles = nil
 
 	return nil
-}
-
-func waitForCaddyDNS(ctx context.Context, send func(context.Context) (*protocol.Response, error), wait func(context.Context) error) error {
-	var pending string
-	for {
-		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("Caddy DNS readiness: %w (last status: %s)", err, pending)
-		}
-		resp, err := send(ctx)
-		if err != nil {
-			if ctx.Err() != nil && pending != "" {
-				return fmt.Errorf("Caddy DNS readiness: %w (last status: %s)", ctx.Err(), pending)
-			}
-			return err
-		}
-		if resp.DNSPending == "" {
-			return nil
-		}
-		if resp.DNSPending != pending {
-			pending = resp.DNSPending
-			ui.Action("waiting for public DNS before activating Caddy: " + pending)
-		}
-		if err := wait(ctx); err != nil {
-			return fmt.Errorf("Caddy DNS readiness: %w (last status: %s)", err, pending)
-		}
-	}
-}
-
-func waitDNSRetry(ctx context.Context) error {
-	timer := time.NewTimer(3 * time.Second)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
 }
 
 // updateFirewall sends the target's desired allow rules. Existing rules are retained.
 func updateFirewall(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		return nil
+	}
 
 	if len(srv.FireRules) == 0 {
 		return nil

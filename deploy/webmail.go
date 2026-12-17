@@ -14,12 +14,13 @@ var (
 	webmFlagFiles bool
 )
 
-const deployWebmailDescribe = `Deploy Roundcube webmail on the organization's mail server.
+const deployWebmailDescribe = `Deploy Roundcube webmail on the organization's mail server
 
-The command prepares the mail server through Rspamd and configures webmail
-for the applicable email domains.`
+The command prepares the mail server through Rspamd and configures webmail for all email domains.`
 
 func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
+	// TODO org, _ := resource.GetOrganization(false)
+
 	webmailCmd := &cobra.Command{
 		Use:   "18-webmail",
 		Short: "Deploy Roundcube webmail",
@@ -69,15 +70,15 @@ func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		if err := webmailCompose(ctx, dctx); err != nil {
 			return err
 		}
+
 		dctx.caddyFiles = append(dctx.caddyFiles, protocol.File{
-			Task:      protocol.FileTaskWrite,
-			Path:      dctx.Layout.CaddySitePath(dctx.Domain.WebmailSiteName()),
-			Content:   render.Parse("webmail/caddy", dctx.Domain),
-			PublicDNS: []protocol.PublicDNS{publicHost(dctx.Server, dctx.Domain.DomName, dctx.Domain.WebmailFQDN())},
-			Mode:      0o644,
-			User:      "root",
-			Group:     "root",
-			Service:   "caddy",
+			Task:    protocol.FileTaskWrite,
+			Path:    dctx.Layout.CaddySitePath(dctx.Domain.WebmailSiteName()),
+			Content: render.Parse("webmail/caddy", dctx.Domain),
+			Mode:    0o644,
+			User:    "root",
+			Group:   "root",
+			Service: "caddy",
 		})
 	}
 
@@ -91,6 +92,7 @@ func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) err
 }
 
 func webmailDNS(ctx context.Context, dctx *DeployContext) error {
+	org := dctx.Organization
 	srv := dctx.Server
 	dom := dctx.Domain
 
@@ -100,7 +102,7 @@ func webmailDNS(ctx context.Context, dctx *DeployContext) error {
 		SkipMX:   dctx.SkipMX,
 	}
 
-	if err := reconcilePublicDNS(ctx, opts, publicHost(srv, dom.DomName, dom.WebmailFQDN())); err != nil {
+	if err := dns.SetCNAME(ctx, opts, dom.DomName, org.WebmailHost, srv.FQDN()); err != nil {
 		return err
 	}
 

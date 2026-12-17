@@ -13,7 +13,6 @@ type Response struct {
 	Version    string `json:"version"`
 	Error      string `json:"error"`
 	Breakpoint string `json:"breakpoint"`
-	DNSPending string `json:"dns_pending,omitempty"`
 
 	// AppReady reports whether Hello found the data directory, Caddy site
 	// directory and backup script on the target.

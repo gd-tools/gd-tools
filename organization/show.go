@@ -3,7 +3,6 @@ package organization
 import (
 	"strings"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -16,14 +15,14 @@ It contains the organization settings and references all servers, domains,
 accounts and other resources belonging to the repository.`
 
 // ShowOrganizationCommand provides the show organization command.
-func ShowOrganizationCommand(lyt *layout.Layout) *cobra.Command {
+func ShowOrganizationCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "organization",
 		Short: "Show the current organization",
 		Long:  showOrganizationDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return ShowOrganizationRun(lyt, cmd)
+		RunE: func(_ *cobra.Command, _ []string) error {
+			return ShowOrganizationRun()
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
@@ -31,8 +30,13 @@ func ShowOrganizationCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
+func ShowOrganizationRun() error {
 	org, err := resource.GetOrganization(true)
+	if err != nil {
+		return err
+	}
+
+	certs, err := org.CertificateNames()
 	if err != nil {
 		return err
 	}
@@ -134,6 +138,14 @@ func ShowOrganizationRun(_ *layout.Layout, cmd *cobra.Command) error {
 		ui.Printf("Redirects:\n")
 		for _, rdr := range org.Redirects {
 			ui.Printf("  %s\n", rdr.FQDN())
+		}
+	}
+
+	if len(certs) > 0 {
+		ui.Printf("\n")
+		ui.Printf("Certificates:\n")
+		for _, name := range certs {
+			ui.Printf("  %s\n", name)
 		}
 	}
 

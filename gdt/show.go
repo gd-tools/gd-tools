@@ -2,8 +2,8 @@ package main
 
 import (
 	"github.com/gd-tools/gd-tools/account"
+	"github.com/gd-tools/gd-tools/certificate"
 	"github.com/gd-tools/gd-tools/domain"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
 	"github.com/gd-tools/gd-tools/redirect"
@@ -17,41 +17,43 @@ const describeShow = `The show command is used to display information.
 Without any argument, the entire resource tree of the organization is listed.
 A resource in this context can be anything from server to domain to account.`
 
-func showCommand(lyt *layout.Layout) *cobra.Command {
+func showCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "show [resource]",
 		Short: "Display information about a resource",
 		Long:  describeShow,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runShow(lyt, cmd)
+			return runShow()
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
 	cmd.AddCommand(
-		organization.ShowOrganizationCommand(lyt),
-		server.ShowServerCommand(lyt),
+		organization.ShowOrganizationCommand(),
+		server.ShowServerCommand(),
 
-		domain.ShowDomainCommand(lyt),
-		account.ShowAccountCommand(lyt),
+		certificate.ShowCertificateCommand(),
+
+		domain.ShowDomainCommand(),
+		account.ShowAccountCommand(),
 		organization.ShowFreemailerCommand(),
 
-		nextcloud.ShowNextcloudCommand(lyt),
+		nextcloud.ShowNextcloudCommand(),
 		nextcloud.ShowUserCommand(),
 		nextcloud.ShowGroupCommand(),
 		nextcloud.ShowAppCommand(),
 		nextcloud.ShowFolderCommand(),
 		nextcloud.ShowGrantCommand(),
 
-		wordpress.ShowWordPressCommand(lyt),
+		wordpress.ShowWordPressCommand(),
 
-		redirect.ShowRedirectCommand(lyt),
+		redirect.ShowRedirectCommand(),
 	)
 
 	return cmd
 }
 
-func runShow(lyt *layout.Layout, cmd *cobra.Command) error {
-	return organization.ShowOrganizationRun(lyt, cmd)
+func runShow() error {
+	return organization.ShowOrganizationRun()
 }

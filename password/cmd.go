@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -33,13 +32,13 @@ var (
 	generateArgon2id   = protocol.Argon2id
 )
 
-func PasswordCommand(_ *layout.Layout) *cobra.Command {
+func PasswordCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "password",
 		Short: "Generate a random password or passphrase",
 		Long:  passwordDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return passwordRun(cmd)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"context"
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
@@ -29,9 +28,9 @@ func GetDebugFlag() bool {
 	return debugFlag.Load()
 }
 
-// NewAgentCommand creates the agent subcommand.
 const agentDescribe = `Run the deployment agent and accept authenticated requests over mutual TLS.`
 
+// NewAgentCommand creates the agent subcommand.
 func NewAgentCommand(lyt *layout.Layout) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "agent",
@@ -75,41 +74,21 @@ func RunAgent(lyt *layout.Layout, cmd *cobra.Command) error {
 	}
 
 	address := fmt.Sprintf(":%d", port)
-
 	listener, err := tlsListen("tcp", address, tlsCfg)
 	if err != nil {
 		return fmt.Errorf("failed to listen on address %s: %w", address, err)
 	}
-	ctx, cancel := context.WithCancel(cmd.Context())
-	stopListener := context.AfterFunc(ctx, func() { _ = listener.Close() })
+	defer listener.Close()
 
 	log.Printf("agent listening on address %s", listener.Addr())
 
-	tickerDone := make(chan struct{})
-	go func() {
-		defer close(tickerDone)
-		Ticker(ctx, lyt)
-	}()
-	defer func() {
-		stopListener()
-		_ = listener.Close()
-		cancel()
-		<-tickerDone
-	}()
-
-	// Main loop: handle mTLS requests.
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			if ctx.Err() != nil {
-				return nil
-			}
 			return fmt.Errorf("accept agent connection: %w", err)
 		}
 
 		go func(conn net.Conn) {
-			closeOnCancel := context.AfterFunc(ctx, func() { _ = conn.Close() })
-			defer closeOnCancel()
 			defer conn.Close()
 
 			remote := conn.RemoteAddr().String()
@@ -138,8 +117,8 @@ func handleRequest(lyt *layout.Layout, conn net.Conn) (retErr error) {
 	defer func() {
 		if rec := recover(); rec != nil {
 			retErr = fmt.Errorf("panic in handler: %v", rec)
-			EncodeResponse(conn, &resp, retErr)
 		}
+		EncodeResponse(conn, &resp, retErr)
 	}()
 
 	raw, err := protocol.DecodeMessage(conn, &req)
@@ -147,40 +126,11 @@ func handleRequest(lyt *layout.Layout, conn net.Conn) (retErr error) {
 		log.Printf("request: %d bytes", len(raw))
 	}
 	if err != nil {
-		retErr = fmt.Errorf("failed to decode command: %w", err)
-		EncodeResponse(conn, &resp, retErr)
-		return retErr
-	}
-
-	// Caddy requests perform public DNS I/O. Stop pending checks if their
-	// client goes away. The connection carries exactly one request.
-	ctx := context.Background()
-	if len(req.Files) > 0 && len(req.Reload.Services) > 0 {
-		requestCtx, cancel := context.WithCancel(ctx)
-		defer cancel()
-		ctx = requestCtx
-		go func() {
-			var next [1]byte
-			_, _ = conn.Read(next[:])
-			cancel()
-		}()
-	}
-
-	if req.MailDeployment != "" {
-		retErr = handleMailDeployment(ctx, lyt, &req, &resp)
-		EncodeResponse(conn, &resp, retErr)
-		return retErr
+		return fmt.Errorf("failed to decode command: %w", err)
 	}
 
 	if len(req.Reload.Services) > 0 {
-		if err := HandleReload(ctx, lyt, &req, &resp); err != nil {
-			retErr = err
-			EncodeResponse(conn, &resp, retErr)
-			return retErr
-		}
-
-		EncodeResponse(conn, &resp, nil)
-		return nil
+		return HandleReload(lyt, &req, &resp)
 	}
 
 	for _, service := range req.Services.Lines() {
@@ -188,9 +138,7 @@ func handleRequest(lyt *layout.Layout, conn net.Conn) (retErr error) {
 	}
 
 	if err := Dispatch(lyt, &req, &resp); err != nil {
-		retErr = err
-		EncodeResponse(conn, &resp, retErr)
-		return retErr
+		return err
 	}
 
 	if GetDebugFlag() {
@@ -199,7 +147,6 @@ func handleRequest(lyt *layout.Layout, conn net.Conn) (retErr error) {
 		}
 	}
 
-	EncodeResponse(conn, &resp, nil)
 	return nil
 }
 
@@ -214,8 +161,7 @@ func EncodeResponse(w io.Writer, resp *protocol.Response, err error) {
 		log.Printf("response: %+v", resp)
 	}
 
-	encoder := json.NewEncoder(w)
-	if err := encoder.Encode(resp); err != nil {
+	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		log.Printf("ERROR: failed to encode response: %v", err)
 	}
 }

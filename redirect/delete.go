@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -16,7 +15,7 @@ Provide the redirect's fully qualified domain name.
 An unknown redirect is treated as already absent.
 Remove deployed configuration and DNS records manually where applicable.`
 
-func DeleteRedirectCommand(_ *layout.Layout) *cobra.Command {
+func DeleteRedirectCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

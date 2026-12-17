@@ -1,7 +1,6 @@
 package wordpress
 
 import (
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -11,7 +10,7 @@ const showWordPressDescribe = `Show an existing WordPress instance
 
 Without an argument, list the WordPress instances in the organization.`
 
-func ShowWordPressCommand(_ *layout.Layout) *cobra.Command {
+func ShowWordPressCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

@@ -18,28 +18,17 @@ const (
 	FileTaskService FileTask = "service"
 )
 
-// PublicDNS describes the public records required for a generated Caddy name.
-type PublicDNS struct {
-	Name       string `json:"name"`
-	Zone       string `json:"zone"`
-	Target     string `json:"target"`
-	TargetZone string `json:"target_zone"`
-	IPv4       string `json:"ipv4"`
-	IPv6       string `json:"ipv6"`
-}
-
 // File describes a file task to be executed on prod.
 type File struct {
-	Task      FileTask    `json:"task"`
-	Path      string      `json:"path"`
-	Content   []byte      `json:"content"`
-	Target    string      `json:"target"`
-	Backup    bool        `json:"backup"`
-	Mode      fs.FileMode `json:"mode"`
-	User      string      `json:"user"`
-	Group     string      `json:"group"`
-	Service   string      `json:"service"` // optional service restart/reload
-	PublicDNS []PublicDNS `json:"public_dns,omitempty"`
+	Task    FileTask    `json:"task"`
+	Path    string      `json:"path"`
+	Content []byte      `json:"content"`
+	Target  string      `json:"target"`
+	Backup  bool        `json:"backup"`
+	Mode    fs.FileMode `json:"mode"`
+	User    string      `json:"user"`
+	Group   string      `json:"group"`
+	Service string      `json:"service"` // optional service restart/reload
 }
 
 // String returns a short human-readable description of the file task.

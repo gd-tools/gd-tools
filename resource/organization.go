@@ -311,8 +311,8 @@ func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
 		org.RelayPswd = protocol.CreatePassphrase(3)
 	}
 
-	if org.DeployPublic == "" {
-		// TODO
+	if err := org.EnsureSSHKey(); err != nil {
+		return nil, err
 	}
 
 	if err := org.EnsureACMEAccountKey(); err != nil {
@@ -407,12 +407,22 @@ func (org *Organization) SaveOrganization() error {
 	return nil
 }
 
-// GenerateSSHKey creates an Ed25519 SSH key pair.
+// EnsureSSHKey creates an Ed25519 SSH key pair.
 //
 // It stores the private key in PEM format and the public key in authorized_keys format.
 // Apart from setting the data, the key is also stored on disk.
 // Upon creation, an existing key is used instead of generating a new one.
-func (org *Organization) GenerateSSHKey(lyt *layout.Layout, signer string) error {
+func (org *Organization) EnsureSSHKey() error {
+	if org == nil {
+		panic("missing Organization in EnsureSSHKey()")
+	}
+	signer := org.AdminEmail()
+
+	if org.Layout == nil {
+		panic("missing Layout in EnsureSSHKey()")
+	}
+	lyt := org.Layout
+
 	privData, privErr := afero.ReadFile(lyt.FS, OrganizationPrivateKeyFile)
 	pubData, pubErr := afero.ReadFile(lyt.FS, OrganizationPublicKeyFile)
 	if privErr == nil && pubErr == nil {
@@ -460,16 +470,16 @@ func (org *Organization) GenerateSSHKey(lyt *layout.Layout, signer string) error
 	return nil
 }
 
-// generateACMEAccountKey creates an RSA private key for the ACME account.
+// EnsureACMEAccountKey creates an RSA private key for the ACME account.
 //
 // It stores the private key in PEM format and stores it on disk.
 // An existing key is reused instead of generating a new one.
 func (org *Organization) EnsureACMEAccountKey() error {
 	if org == nil {
-		panic("missing Organization in GenerateACMEAccountKey()")
+		panic("missing Organization in EnsureACMEAccountKey()")
 	}
 	if org.Layout == nil {
-		panic("missing Layout in GenerateACMEAccountKey()")
+		panic("missing Layout in EnsureACMEAccountKey()")
 	}
 
 	data, err := afero.ReadFile(org.Layout.FS, ACMEAccountKeyFile)

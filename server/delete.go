@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -16,11 +15,8 @@ An unknown server is treated as already absent.
 The mail server and servers that still host applications or redirects are protected.
 Clean up any deployed resources separately.`
 
-func DeleteServerCommand(_ *layout.Layout) *cobra.Command {
-	org, _ := resource.GetOrganization(true)
-	if org == nil {
-		org = resource.GetEmptyOrganization()
-	}
+func DeleteServerCommand() *cobra.Command {
+	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
 		Use:   "server <fqdn>",

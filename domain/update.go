@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -15,11 +14,8 @@ const updateDomainDescribe = `Update the saved configuration of an email domain.
 
 Provide the domain name and the configuration flags to change.`
 
-func UpdateDomainCommand(_ *layout.Layout) *cobra.Command {
-	org, _ := resource.GetOrganization(true)
-	if org == nil {
-		org = resource.GetEmptyOrganization()
-	}
+func UpdateDomainCommand() *cobra.Command {
+	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
 		Use:   "domain <name>",

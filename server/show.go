@@ -3,7 +3,6 @@ package server
 import (
 	"time"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -19,19 +18,16 @@ to list the server names. If .current-server is missing or its selection
 is invalid, gdt selects the most recently changed server when loading the
 organization.`
 
-func ShowServerCommand(lyt *layout.Layout) *cobra.Command {
-	org, _ := resource.GetOrganization(true)
-	if org == nil {
-		org = resource.GetEmptyOrganization()
-	}
+func ShowServerCommand() *cobra.Command {
+	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
 		Use:   "server [fqdn]",
 		Short: "Show configured servers",
 		Long:  showServerDescribe,
 		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return showServerRun(lyt, cmd, args)
+		RunE: func(_ *cobra.Command, args []string) error {
+			return showServerRun(args)
 		},
 		ValidArgsFunction: org.CompleteServers,
 	}
@@ -39,7 +35,7 @@ func ShowServerCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func showServerRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func showServerRun(args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err

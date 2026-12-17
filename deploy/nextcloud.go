@@ -13,7 +13,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployNextcloudDescribe = `Deploy a Nextcloud instance on its hosting server.
+const deployNextcloudDescribe = `Deploy a Nextcloud instance on its hosting server
 
 Provide the instance FQDN.
 The command starts the stack, reconciles Nextcloud and its resources, then
@@ -21,24 +21,22 @@ activates Caddy after local readiness succeeds.
 Use --pull to refresh the configured image tags before starting the stack.`
 
 func DeployNextcloudCmd(dctx *DeployContext) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "nextcloud <fqdn>",
 		Short: "Deploy a Nextcloud instance",
 		Long:  deployNextcloudDescribe,
 		Args:  cobra.ExactArgs(1),
-
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return dctx.finishAppDeployment(deployNextcloudRun(cmd.Context(), dctx))
+			return deployNextcloudRun(cmd.Context(), dctx)
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
-	}
-
-	if org := resource.GetCurrentOrganization(); org != nil {
-		cmd.ValidArgsFunction = org.CompleteNextclouds
+		ValidArgsFunction: org.CompleteNextclouds,
 	}
 
 	flags := cmd.Flags()
 	flags.BoolVar(&dctx.Pull, FlagPull, false, appPullHelp)
+
 	return cmd
 }
 
@@ -88,7 +86,7 @@ func nextcloudDNS(ctx context.Context, dctx *DeployContext) error {
 		SkipMX:   dctx.SkipMX,
 	}
 
-	if err := reconcilePublicDNS(ctx, opts, publicHost(srv, nxt.DomainName, nxt.FQDN())); err != nil {
+	if err := dns.SetCNAME(ctx, opts, nxt.DomainName, nxt.HostName, srv.FQDN()); err != nil {
 		return err
 	}
 
@@ -178,14 +176,13 @@ func nextcloudCaddy(dctx *DeployContext) {
 	nxt := dctx.Nextcloud
 
 	dctx.caddyFiles = append(dctx.caddyFiles, protocol.File{
-		Task:      protocol.FileTaskWrite,
-		Path:      lyt.CaddySitePath(nxt.FQDN()),
-		Content:   render.Parse("nextcloud/caddy", nxt),
-		PublicDNS: []protocol.PublicDNS{publicHost(dctx.Server, nxt.DomainName, nxt.FQDN())},
-		Mode:      0o644,
-		User:      "root",
-		Group:     "root",
-		Service:   "caddy",
+		Task:    protocol.FileTaskWrite,
+		Path:    lyt.CaddySitePath(nxt.FQDN()),
+		Content: render.Parse("nextcloud/caddy", nxt),
+		Mode:    0o644,
+		User:    "root",
+		Group:   "root",
+		Service: "caddy",
 	})
 }
 

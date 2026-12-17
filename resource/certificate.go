@@ -1,12 +1,16 @@
 package resource
 
 import (
+	"crypto/x509"
+	"encoding/pem"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gd-tools/gd-tools/acme"
 	"github.com/go-acme/lego/v4/certcrypto"
+	"github.com/spf13/cobra"
 )
 
 const (
@@ -14,6 +18,43 @@ const (
 	CertificateFile    = "fullchain.pem"
 	CertificateKeyFile = "privkey.pem"
 )
+
+// CertificateNames returns the names of all locally stored certificates.
+func (org *Organization) CertificateNames() ([]string, error) {
+	entries, err := org.Layout.ReadDir(CertificatesDir)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var names []string
+	for _, entry := range entries {
+		if entry.IsDir() {
+			names = append(names, entry.Name())
+		}
+	}
+
+	return names, nil
+}
+
+// ReadCertificate reads the leaf certificate for a FQDN.
+func (org *Organization) ReadCertificate(fqdn string) (*x509.Certificate, error) {
+	path := filepath.Join(CertificatesDir, fqdn, CertificateFile)
+
+	data, err := org.Layout.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	block, _ := pem.Decode(data)
+	if block == nil || block.Type != "CERTIFICATE" {
+		return nil, fmt.Errorf("invalid certificate in %q", path)
+	}
+
+	return x509.ParseCertificate(block.Bytes)
+}
 
 // EnsureCertificate obtains or renews a certificate if necessary.
 // The first domain determines the certificate directory.
@@ -91,4 +132,26 @@ func (org *Organization) EnsureCertificate(provider string, domains ...string) e
 	}
 
 	return nil
+}
+
+func (org *Organization) CompleteCertificates(_ *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+	if org == nil {
+		panic("missing Organization in CompleteCertificates()")
+	}
+
+	var names []string
+	if len(args) == 0 {
+		certificates, err := org.CertificateNames()
+		if err != nil {
+			return nil, cobra.ShellCompDirectiveError
+		}
+
+		for _, fqdn := range certificates {
+			if strings.HasPrefix(fqdn, toComplete) {
+				names = append(names, fqdn)
+			}
+		}
+	}
+
+	return names, cobra.ShellCompDirectiveNoFileComp
 }

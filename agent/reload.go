@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
@@ -18,6 +17,7 @@ func (r ServiceRunner) Run(name string, args ...string) error {
 	if lyt == nil {
 		lyt = layout.Prod()
 	}
+
 	out, err := lyt.OutputCommandRaw(name, args...)
 	if err != nil {
 		msg := strings.TrimSpace(out)
@@ -41,13 +41,17 @@ func serviceValidate(name string, runner ServiceRunner) error {
 	case "rspamd":
 		return runner.Run("rspamadm", "configtest")
 
+	case "caddy":
+		return runner.Run("caddy", "validate",
+			"--config", "/etc/caddy/Caddyfile",
+			"--adapter", "caddyfile")
 	}
 
 	return nil
 }
 
 // HandleReload verifies, enables, and reloads services.
-func HandleReload(ctx context.Context, lyt *layout.Layout, req *protocol.Request, resp *protocol.Response) error {
+func HandleReload(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response) error {
 	if req == nil {
 		return fmt.Errorf("missing Request in HandleReload()")
 	}
@@ -58,35 +62,12 @@ func HandleReload(ctx context.Context, lyt *layout.Layout, req *protocol.Request
 	if lyt == nil {
 		lyt = layout.Prod()
 	}
-	var caddy bool
-	var services []protocol.Service
-	for _, svc := range req.Reload.Services {
-		if svc.Name == "caddy" {
-			caddy = true
-		} else {
-			services = append(services, svc)
-		}
-	}
-	if !caddy && len(req.Files) > 0 {
-		return fmt.Errorf("reload request contains files without Caddy activation")
-	}
-	if caddy {
-		if err := checkNewCaddySites(ctx, lyt, req.Files, resp); err != nil || resp.DNSPending != "" {
-			return err
-		}
-	}
-	if len(services) > 0 {
-		if err := reloadServices(lyt, services, resp); err != nil {
-			return err
-		}
-	}
-	if caddy {
-		return applyCaddy(ctx, lyt, req.Files, resp)
-	}
-	return nil
-}
 
-func reloadServices(lyt *layout.Layout, services []protocol.Service, resp *protocol.Response) error {
+	services := req.Reload.Services
+	if len(services) == 0 {
+		return nil
+	}
+
 	runner := ServiceRunner{Layout: lyt}
 
 	if err := protocol.DaemonReload(runner); err != nil {

@@ -3,7 +3,6 @@ package domain
 import (
 	"slices"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -14,11 +13,8 @@ const showDomainDescribe = `Show email domains in the current organization.
 Without an argument, list all configured domains and their account addresses.
 Provide a domain name to show its mail settings and account addresses.`
 
-func ShowDomainCommand(_ *layout.Layout) *cobra.Command {
-	org, _ := resource.GetOrganization(true)
-	if org == nil {
-		org = resource.GetEmptyOrganization()
-	}
+func ShowDomainCommand() *cobra.Command {
+	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
 		Use:   "domain [name]",

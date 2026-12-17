@@ -4,21 +4,17 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
 
-const updateServerDescribe = `Update the saved configuration of a server.
+const updateServerDescribe = `Update the saved configuration of a server
 
 Provide the server FQDN and the flags to change.`
 
-func UpdateServerCommand(_ *layout.Layout) *cobra.Command {
-	org, _ := resource.GetOrganization(true)
-	if org == nil {
-		org = resource.GetEmptyOrganization()
-	}
+func UpdateServerCommand() *cobra.Command {
+	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
 		Use:   "server <fqdn>",

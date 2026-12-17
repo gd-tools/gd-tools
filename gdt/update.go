@@ -5,7 +5,6 @@ import (
 
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/domain"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
 	"github.com/gd-tools/gd-tools/redirect"
@@ -18,40 +17,42 @@ const describeUpdate = `The update command is used to update resources.
 
 A resource in this context can be anything from organization to server to domain to account.`
 
-func updateCommand(lyt *layout.Layout) *cobra.Command {
+func updateCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update <resource>",
 		Short: "Update an existing resource of a certain kind",
 		Long:  describeUpdate,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runUpdate(lyt, cmd)
+			return runUpdate()
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
 	cmd.AddCommand(
-		organization.UpdateOrganizationCommand(lyt),
-		server.UpdateServerCommand(lyt),
+		organization.UpdateOrganizationCommand(),
+		server.UpdateServerCommand(),
 
-		domain.UpdateDomainCommand(lyt),
-		account.UpdateAccountCommand(lyt),
+		// TODO update certificate
 
-		nextcloud.UpdateNextcloudCommand(lyt),
+		domain.UpdateDomainCommand(),
+		account.UpdateAccountCommand(),
+
+		nextcloud.UpdateNextcloudCommand(),
 		nextcloud.UpdateUserCommand(),
 		nextcloud.UpdateGroupCommand(),
 		nextcloud.UpdateAppCommand(),
 		nextcloud.UpdateFolderCommand(),
 		nextcloud.UpdateGrantCommand(),
 
-		wordpress.UpdateWordPressCommand(lyt),
+		wordpress.UpdateWordPressCommand(),
 
-		redirect.UpdateRedirectCommand(lyt),
+		redirect.UpdateRedirectCommand(),
 	)
 
 	return cmd
 }
 
-func runUpdate(lyt *layout.Layout, cmd *cobra.Command) error {
+func runUpdate() error {
 	return fmt.Errorf("please specify a resource type to update")
 }

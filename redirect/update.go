@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -16,7 +15,7 @@ const updateRedirectDescribe = `Update a web redirect.
 Provide the redirect FQDN and the flags to change its target, status or DNS provider.
 If the target has no HTTP or HTTPS scheme, HTTPS is used.`
 
-func UpdateRedirectCommand(_ *layout.Layout) *cobra.Command {
+func UpdateRedirectCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -17,7 +16,7 @@ Without an argument, list the instances and their hosting servers.
 Provide an instance FQDN to show its configuration, apps, users, groups,
 folders and grants. This also selects its hosting server.`
 
-func ShowNextcloudCommand(_ *layout.Layout) *cobra.Command {
+func ShowNextcloudCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

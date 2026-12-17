@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
@@ -19,7 +18,7 @@ const updateNextcloudDescribe = `Update the configuration of a Nextcloud instanc
 Provide the instance FQDN and the flags to update.
 The command saves the changes in the organization configuration.`
 
-func UpdateNextcloudCommand(_ *layout.Layout) *cobra.Command {
+func UpdateNextcloudCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -19,14 +18,14 @@ Examples:
     --language en \
     --region US`
 
-func UpdateOrganizationCommand(lyt *layout.Layout) *cobra.Command {
+func UpdateOrganizationCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "organization",
 		Short: "Update selected fields in the organization",
 		Long:  updateOrganizationDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return updateOrganizationRun(lyt, cmd, args)
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return updateOrganizationRun(cmd)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
@@ -37,7 +36,7 @@ func UpdateOrganizationCommand(lyt *layout.Layout) *cobra.Command {
 	return cmd
 }
 
-func updateOrganizationRun(_ *layout.Layout, cmd *cobra.Command, args []string) error {
+func updateOrganizationRun(cmd *cobra.Command) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err

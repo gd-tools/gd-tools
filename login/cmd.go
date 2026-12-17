@@ -1,7 +1,6 @@
 package login
 
 import (
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/transport"
 	"github.com/spf13/cobra"
@@ -17,7 +16,7 @@ var (
 	openShell = transport.OpenShell
 )
 
-func LoginCommand(_ *layout.Layout) *cobra.Command {
+func LoginCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "Login to the current server as root",

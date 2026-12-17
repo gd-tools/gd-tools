@@ -2,31 +2,30 @@ package deploy
 
 import (
 	"context"
-	"strings"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
-	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
 
-const deployDNSDescribe = `Synchronize DNS records with the configured providers.
+const deployDNSDescribe = `Synchronize DNS records with the configured providers
 
 The command prepares the current server and applies the applicable host and mail records.`
 
 func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "03-dns",
 		Short: "Deploy DNS records to providers",
 		Long:  deployDNSDescribe,
 		Args:  cobra.NoArgs,
-
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployDNSRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployDNSRun(ctx context.Context, dctx *DeployContext, finish bool) error {
@@ -43,6 +42,7 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 		ui.Action("skipping DNS")
 		return nil
 	}
+
 	ui.Verified("starting DNS deployment")
 
 	if dctx.IsMailServer() {
@@ -79,11 +79,21 @@ func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 			SkipMX:   dctx.SkipMX,
 		}
 
-		if err := reconcilePublicDNS(ctx, opts, publicHost(srv, dom.DomName, dom.FQDN())); err != nil {
-			return err
-		}
-		if err := reconcilePublicDNS(ctx, opts, publicAliases(srv, dom.DomName, dom.AliasFQDNs())...); err != nil {
-			return err
+		hosts := append([]string{dom.MailHost()}, dom.AliasHosts()...)
+
+		for _, host := range hosts {
+			if host == "@" || protocol.MakeFQDN(host, dom.DomName) == srv.FQDN() {
+				if err := dns.SetA(ctx, opts, dom.DomName, host, srv.IPv4Addr); err != nil {
+					return err
+				}
+				if err := dns.SetAAAA(ctx, opts, dom.DomName, host, srv.IPv6Addr); err != nil {
+					return err
+				}
+			} else {
+				if err := dns.SetCNAME(ctx, opts, dom.DomName, host, srv.FQDN()); err != nil {
+					return err
+				}
+			}
 		}
 
 		if err := dns.SetDMARC(ctx, opts, dom.DomName, dom.DMARC); err != nil {
@@ -134,16 +144,16 @@ func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	/* TODO
-	if len(smtp2goRecords) != 0 {
-		if err := org.ValidateSmtp2goDNSClaims(smtp2goRecords); err != nil {
-			return err
-		}
-	}
-	for _, records := range smtp2goRecords {
-		if err := records.Apply(ctx); err != nil {
-			return err
-		}
-	}
+	   if len(smtp2goRecords) != 0 {
+	           if err := org.ValidateSmtp2goDNSClaims(smtp2goRecords); err != nil {
+	                   return err
+	           }
+	   }
+	   for _, records := range smtp2goRecords {
+	           if err := records.Apply(ctx); err != nil {
+	                   return err
+	           }
+	   }
 	*/
 
 	return nil
@@ -170,58 +180,15 @@ func EnsureServerDNS(ctx context.Context, dctx *DeployContext) error {
 	}
 	ui.Debug("PTR %s -> %s", srv.IPv6Addr, fqdn)
 
-	// PTRs match. It is now safe to create/update forward DNS.
 	opts := dns.OptionsDNS{
 		Provider: srv.Provider,
 		SkipDNS:  dctx.SkipDNS,
+		SkipMX:   dctx.SkipMX,
 	}
 
-	return reconcilePublicDNS(ctx, opts, publicHost(srv, srv.DomainName, fqdn))
-}
-
-func publicHost(srv *resource.Server, zone, name string) protocol.PublicDNS {
-	record := protocol.PublicDNS{Name: name, Zone: zone, IPv4: srv.IPv4Addr, IPv6: srv.IPv6Addr}
-	if name != srv.FQDN() {
-		record.Target = srv.FQDN()
-		record.TargetZone = srv.DomainName
+	if err := dns.SetA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv4Addr); err != nil {
+		return err
 	}
-	return record
-}
 
-func publicAliases(srv *resource.Server, zone string, names []string) []protocol.PublicDNS {
-	records := make([]protocol.PublicDNS, 0, len(names))
-	for _, name := range names {
-		records = append(records, publicHost(srv, zone, name))
-	}
-	return records
-}
-
-func publicSiteDNS(srv *resource.Server, zone, name, canonical string) []protocol.PublicDNS {
-	records := []protocol.PublicDNS{publicHost(srv, zone, name)}
-	if canonical != name {
-		records = append(records, protocol.PublicDNS{Name: canonical, Zone: zone, IPv4: srv.IPv4Addr, IPv6: srv.IPv6Addr})
-	}
-	return records
-}
-
-func reconcilePublicDNS(ctx context.Context, opts dns.OptionsDNS, records ...protocol.PublicDNS) error {
-	for _, record := range records {
-		label := "@"
-		if record.Name != record.Zone {
-			label = strings.TrimSuffix(record.Name, "."+record.Zone)
-		}
-		if record.Target != "" {
-			if err := dns.SetCNAME(ctx, opts, record.Zone, label, record.Target); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := dns.SetA(ctx, opts, record.Zone, label, record.IPv4); err != nil {
-			return err
-		}
-		if err := dns.SetAAAA(ctx, opts, record.Zone, label, record.IPv6); err != nil {
-			return err
-		}
-	}
-	return nil
+	return dns.SetAAAA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv6Addr)
 }

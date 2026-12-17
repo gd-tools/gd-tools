@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -17,7 +16,7 @@ An unknown instance is treated as already absent.
 Remove deployed files and DNS records manually where applicable.`
 
 // DeleteWordPressCommand provides the 'delete wordpress' command.
-func DeleteWordPressCommand(_ *layout.Layout) *cobra.Command {
+func DeleteWordPressCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
@@ -25,8 +24,8 @@ func DeleteWordPressCommand(_ *layout.Layout) *cobra.Command {
 		Short: "Delete a WordPress instance",
 		Long:  deleteWordPressDescribe,
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return deleteWordPressRun(cmd, args[0])
+		RunE: func(_ *cobra.Command, args []string) error {
+			return deleteWordPressRun(args[0])
 		},
 		ValidArgsFunction: org.CompleteWordPresses,
 	}
@@ -35,7 +34,7 @@ func DeleteWordPressCommand(_ *layout.Layout) *cobra.Command {
 }
 
 // deleteWordPressRun deletes an existing wordpress from the repository.
-func deleteWordPressRun(cmd *cobra.Command, fqdn string) error {
+func deleteWordPressRun(fqdn string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err

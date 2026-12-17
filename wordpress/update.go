@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -16,7 +15,7 @@ const updateWordPressDescribe = `Update the configuration of a WordPress instanc
 Provide the instance FQDN and the flags to update.
 The command saves the changes in the organization configuration.`
 
-func UpdateWordPressCommand(_ *layout.Layout) *cobra.Command {
+func UpdateWordPressCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

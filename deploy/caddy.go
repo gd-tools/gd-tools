@@ -11,13 +11,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployCaddyDescribe = `Deploy Caddy on the current server after applying the DNS prerequisites.
+const deployCaddyDescribe = `Deploy Caddy on the current server
 
 Use the Caddy package installed during basic system setup.
 Generate the applicable reverse-proxy and site configuration.`
 
 func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	// TODO org, _ := resource.GetOrganization(false)
+
+	cmd := &cobra.Command{
 		Use:   "04-caddy",
 		Short: "Deploy the Caddy reverse proxy server",
 		Long:  deployCaddyDescribe,
@@ -26,6 +28,8 @@ func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error {
@@ -232,37 +236,34 @@ func baseCaddySites(dctx *DeployContext) []protocol.File {
 			dom := &org.Domains[index]
 
 			sites = append(sites, protocol.File{
-				Task:      protocol.FileTaskWrite,
-				Path:      lyt.CaddySitePath(dom.DiscoverySiteName()),
-				Content:   render.Parse("discovery/caddy", dom),
-				PublicDNS: publicAliases(srv, dom.DomName, dom.DiscoveryFQDNs()),
-				Mode:      0o644,
-				User:      "root",
-				Group:     "root",
-				Service:   "caddy",
+				Task:    protocol.FileTaskWrite,
+				Path:    lyt.CaddySitePath(dom.DiscoverySiteName()),
+				Content: render.Parse("discovery/caddy", dom),
+				Mode:    0o644,
+				User:    "root",
+				Group:   "root",
+				Service: "caddy",
 			})
 
 			sites = append(sites, protocol.File{
-				Task:      protocol.FileTaskWrite,
-				Path:      lyt.CaddySitePath(dom.SelfcareSiteName()),
-				Content:   render.Parse("selfcare/caddy", dom),
-				PublicDNS: publicAliases(srv, dom.DomName, dom.MailFQDNs()),
-				Mode:      0o644,
-				User:      "root",
-				Group:     "root",
-				Service:   "caddy",
+				Task:    protocol.FileTaskWrite,
+				Path:    lyt.CaddySitePath(dom.SelfcareSiteName()),
+				Content: render.Parse("selfcare/caddy", dom),
+				Mode:    0o644,
+				User:    "root",
+				Group:   "root",
+				Service: "caddy",
 			})
 		}
 	} else {
 		sites = append(sites, protocol.File{
-			Task:      protocol.FileTaskWrite,
-			Path:      lyt.CaddySitePath(srv.FQDN()),
-			Content:   render.Parse("system/apps.caddy", srv),
-			PublicDNS: []protocol.PublicDNS{publicHost(srv, srv.DomainName, srv.FQDN())},
-			Mode:      0o644,
-			User:      "root",
-			Group:     "root",
-			Service:   "caddy",
+			Task:    protocol.FileTaskWrite,
+			Path:    lyt.CaddySitePath(srv.FQDN()),
+			Content: render.Parse("system/apps.caddy", srv),
+			Mode:    0o644,
+			User:    "root",
+			Group:   "root",
+			Service: "caddy",
 		})
 	}
 

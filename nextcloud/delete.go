@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -17,7 +16,7 @@ An unknown instance is treated as already absent.
 Remove deployed files and DNS records manually where applicable.`
 
 // DeleteNextcloudCommand provides the 'delete nextcloud' command.
-func DeleteNextcloudCommand(_ *layout.Layout) *cobra.Command {
+func DeleteNextcloudCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
@@ -25,8 +24,8 @@ func DeleteNextcloudCommand(_ *layout.Layout) *cobra.Command {
 		Short: "Delete a nextcloud instance",
 		Long:  deleteNextcloudDescribe,
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return deleteNextcloudRun(cmd, args[0])
+		RunE: func(_ *cobra.Command, args []string) error {
+			return deleteNextcloudRun(args[0])
 		},
 		ValidArgsFunction: org.CompleteNextclouds,
 	}
@@ -35,7 +34,7 @@ func DeleteNextcloudCommand(_ *layout.Layout) *cobra.Command {
 }
 
 // deleteNextcloudRun deletes an existing nextcloud from the repository.
-func deleteNextcloudRun(cmd *cobra.Command, fqdn string) error {
+func deleteNextcloudRun(fqdn string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err

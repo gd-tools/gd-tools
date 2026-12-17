@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployBasicsDescribe = `Apply basic operating-system settings on the current server.
+const deployBasicsDescribe = `Apply basic operating-system settings on the current server
 
 The command prepares the deployment agent first.`
 
@@ -47,13 +47,6 @@ func deployBasicsRun(ctx context.Context, dctx *DeployContext, finish bool) erro
 
 	if err := basicsSystem(ctx, dctx); err != nil {
 		return err
-	}
-
-	// Hold activation before the following prerequisites write Caddy and mail configuration.
-	if dctx.mailConfiguring {
-		if _, err := Send(ctx, dctx, &protocol.Request{MailDeployment: protocol.MailDeploymentBegin}); err != nil {
-			return err
-		}
 	}
 
 	if finish {

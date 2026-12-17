@@ -1,7 +1,6 @@
 package redirect
 
 import (
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
@@ -11,7 +10,7 @@ const showRedirectDescribe = `List the web redirects configured for the current 
 
 Each line shows the source, target and hosting server.`
 
-func ShowRedirectCommand(_ *layout.Layout) *cobra.Command {
+func ShowRedirectCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "redirect",
 		Short: "List web redirects",
