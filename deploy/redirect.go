@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/resource"
@@ -48,8 +47,19 @@ func deployRedirectRun(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
-	dctx.caddyFiles = append(dctx.caddyFiles, redirectSiteFile(dctx.Layout, dctx.Server, dctx.Redirect))
-	return restartServices(ctx, dctx)
+	if err := redirectCertificate(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := redirectCaddy(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := restartServices(ctx, dctx); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func redirectDNS(ctx context.Context, dctx *DeployContext) error {
@@ -78,8 +88,27 @@ func redirectDNS(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func redirectSiteFile(lyt *layout.Layout, srv *resource.Server, rdr *resource.Redirect) protocol.File {
-	return protocol.File{
+func redirectCertificate(ctx context.Context, dctx *DeployContext) error {
+	rdr := dctx.Redirect
+
+	domains := []string{rdr.FQDN()}
+	if rdr.IsWWW() {
+		domains = append(domains, rdr.DomainName)
+	}
+
+	if err := deployCertificate(ctx, dctx, "caddy", rdr.Provider, domains...); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func redirectCaddy(ctx context.Context, dctx *DeployContext) error {
+	lyt := dctx.Layout
+	rdr := dctx.Redirect
+	req := protocol.Request{}
+
+	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.CaddySitePath(rdr.FQDN()),
 		Content: render.Parse("redirect/caddy", rdr),
@@ -87,5 +116,11 @@ func redirectSiteFile(lyt *layout.Layout, srv *resource.Server, rdr *resource.Re
 		User:    "root",
 		Group:   "root",
 		Service: "caddy",
+	})
+
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
 	}
+
+	return nil
 }

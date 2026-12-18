@@ -9,10 +9,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployBackupDescribe = `Deploy the Borg backup infrastructure on the current server.
+const deployBackupDescribe = `Deploy the Borg backup infrastructure on the current server
 
-The command prepares the system through Caddy, installs the backup scripts
-and schedules backups.`
+The command prepares the system through Caddy, installs the backup scripts and schedules backups.`
 
 func DeployBackupCmd(dctx *DeployContext) *cobra.Command {
 	return &cobra.Command{

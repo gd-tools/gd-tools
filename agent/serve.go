@@ -211,7 +211,7 @@ func (sm *SessionManager) ServePage(w http.ResponseWriter, r *http.Request, page
 	data.Language.SetHeaders(w)
 	log.Printf("Serving page %q", page)
 
-	data.Version = foundation.Version
+	data.Version = foundation.GetVersion()
 	data.Session = SessionFromRequest(r)
 	data.IsAdmin = sm.isAdmin(data.Session)
 	data.Domain = sm.Domain

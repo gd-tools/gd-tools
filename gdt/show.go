@@ -4,6 +4,7 @@ import (
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/certificate"
 	"github.com/gd-tools/gd-tools/domain"
+	"github.com/gd-tools/gd-tools/freemailer"
 	"github.com/gd-tools/gd-tools/nextcloud"
 	"github.com/gd-tools/gd-tools/organization"
 	"github.com/gd-tools/gd-tools/redirect"
@@ -37,7 +38,7 @@ func showCommand() *cobra.Command {
 
 		domain.ShowDomainCommand(),
 		account.ShowAccountCommand(),
-		organization.ShowFreemailerCommand(),
+		freemailer.ShowFreemailerCommand(),
 
 		nextcloud.ShowNextcloudCommand(),
 		nextcloud.ShowUserCommand(),

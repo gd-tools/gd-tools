@@ -39,13 +39,15 @@ install: embedded-gdt
 
 clean:
 	rm -f bin/gdt bin/gd-tools $(AGENT) tags
+	rm -rf dist
 
 format:
 	goimports -w .
 	$(GO) mod tidy
 
 format-check:
-	@output=$$(goimports -l .) && test -z "$$output"
+	@output=$$(goimports -l .) && \
+		test -z "$$output" || { echo "$$output"; exit 1; }
 
 check: vet test
 

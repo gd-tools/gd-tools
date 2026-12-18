@@ -73,6 +73,11 @@ func (lyt Layout) LogsPath(paths ...string) string {
 	return joinPath(lyt.ToolsPath("logs"), paths...)
 }
 
+// CertificatesPath returns a path for ACME certificates.
+func (lyt *Layout) CertificatesPath(paths ...string) string {
+	return joinPath(lyt.DataPath("certificates"), paths...)
+}
+
 // CaddyPath returns a path below the Caddy directory.
 func (lyt Layout) CaddyPath(paths ...string) string {
 	return joinPath(lyt.DataPath("caddy"), paths...)
@@ -95,12 +100,12 @@ func (lyt Layout) MailboxesPath(paths ...string) string {
 
 // BootstrapBinary returns the path to the bootstrap binary.
 func (lyt Layout) BootstrapBinary() string {
-	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.Version)
+	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetVersion())
 }
 
 // BootstrapArchive returns the path to the bootstrap archive.
 func (lyt Layout) BootstrapArchive() string {
-	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.Version+".tar")
+	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetVersion()+".tar")
 }
 
 // ServicePath returns the path to a systemd service file.

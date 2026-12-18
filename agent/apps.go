@@ -164,7 +164,7 @@ func serveAppsPage(w http.ResponseWriter, r *http.Request, appsInfo protocol.App
 		DisplayName: appsInfo.DisplayName,
 		ImprintURL:  appsInfo.ImprintURL,
 		PrivacyURL:  appsInfo.PrivacyURL,
-		Version:     foundation.Version,
+		Version:     foundation.GetVersion(),
 	}
 
 	html := webrender.ParseHTML("base", page, "apps/base.html")

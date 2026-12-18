@@ -21,7 +21,7 @@ func newRootCommand(lyt *layout.Layout, args []string, stderr io.Writer) *cobra.
 		Use:               "gd-tools",
 		Short:             "gd-tools production tools",
 		Long:              rootDescribe,
-		Version:           fmt.Sprintf("%s (%s)", foundation.Version, foundation.Date),
+		Version:           fmt.Sprintf("%s (%s)", foundation.GetVersion(), foundation.GetDate()),
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},

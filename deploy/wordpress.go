@@ -15,7 +15,7 @@ import (
 const deployWordPressDescribe = `Deploy a WordPress instance on its hosting server
 
 Provide the instance FQDN.
-The command starts the stack and activates Caddy after local readiness succeeds.
+The command starts the stack and activates Caddy.
 Complete the first-time setup in the browser at the public WordPress URL.
 Use --pull to refresh the configured image tags before starting the stack.
 Use WordPress itself for updates to the core files and database schema.`
@@ -40,13 +40,13 @@ func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployWordPressRun(ctx context.Context, dctx *DeployContext) error {
-	if err := deployCaddyRun(ctx, dctx, false); err != nil {
-		return err
-	}
-
 	if ui.Dry() {
 		ui.DryShow("deploying WordPress " + dctx.WordPress.FQDN())
 		return nil
+	}
+
+	if err := deployCaddyRun(ctx, dctx, false); err != nil {
+		return err
 	}
 
 	if err := wordpressDNS(ctx, dctx); err != nil {

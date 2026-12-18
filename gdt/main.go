@@ -23,7 +23,7 @@ App commands identify the instance by FQDN.`
 func NewRootCommand(lyt *layout.Layout) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:     "gdt",
-		Version: fmt.Sprintf("%s (%s)", foundation.Version, foundation.Date),
+		Version: fmt.Sprintf("%s (%s)", foundation.GetVersion(), foundation.GetDate()),
 		Short:   "gdt helps managing Ubuntu servers",
 		Long:    rootDescribe,
 

@@ -117,7 +117,7 @@ func uploadFiles(lyt *layout.Layout, srv *resource.Server, client *ssh.Client, r
 	defer fs.Close()
 
 	if remoteBinary != "" {
-		ui.Action(fmt.Sprintf("uploading bootstrap installer (%s)", foundation.Version))
+		ui.Action(fmt.Sprintf("uploading bootstrap installer (%s)", foundation.GetVersion()))
 		binData, err := bootstrapAgentBinary()
 		if err != nil {
 			return err

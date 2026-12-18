@@ -21,7 +21,7 @@ const (
 	Smtp2goPort = 587
 )
 
-const deployPostfixDescribe = `Deploy Postfix on the organization's mail server.
+const deployPostfixDescribe = `Deploy Postfix on the organization's mail server
 
 The command prepares sender rewriting and configures email domains,
 mailboxes, aliases and relay settings.`
@@ -47,7 +47,6 @@ func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return fmt.Errorf("primary mail domain %q is required: %w", dctx.Organization.Origin, err)
 	}
 
-	dctx.mailConfiguring = true
 	if err := deployPostSRSdRun(ctx, dctx, false); err != nil {
 		return err
 	}

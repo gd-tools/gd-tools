@@ -14,7 +14,6 @@ import (
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
-	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/go-acme/lego/certcrypto"
 	"github.com/spf13/afero"
@@ -332,8 +331,8 @@ func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
 		return nil, err
 	}
 
-	if len(org.Freemailers) == 0 {
-		render.Lines("system/freemailers.txt", "#", org.Freemailers)
+	if err := org.LoadAllFreemailers(); err != nil {
+		return nil, err
 	}
 
 	if err := org.LoadAllNextclouds(); err != nil {

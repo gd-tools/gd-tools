@@ -32,7 +32,7 @@ func SendHello(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
-	if resp.Version != foundation.Version {
+	if resp.Version != foundation.GetVersion() {
 		return fmt.Errorf("invalid version from 'hello': %q", resp.Version)
 	}
 

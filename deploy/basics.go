@@ -12,10 +12,10 @@ import (
 
 const deployBasicsDescribe = `Apply basic operating-system settings on the current server
 
-The command prepares the deployment agent first.`
+The command prepares the deployment agent before it runs.`
 
 func DeployBasicsCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "01-basics",
 		Short: "Deploy basic system settings",
 		Long:  deployBasicsDescribe,
@@ -24,6 +24,8 @@ func DeployBasicsCmd(dctx *DeployContext) *cobra.Command {
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployBasicsRun(ctx context.Context, dctx *DeployContext, finish bool) error {

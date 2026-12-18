@@ -66,8 +66,11 @@ func deployNextcloudRun(ctx context.Context, dctx *DeployContext) error {
 	if err := nextcloudResources(ctx, dctx, cfg); err != nil {
 		return err
 	}
-	nextcloudCaddy(dctx)
 	*/
+
+	if err := nextcloudCaddy(ctx, dctx); err != nil {
+		return err
+	}
 
 	if err := restartServices(ctx, dctx); err != nil {
 		return err
@@ -171,11 +174,12 @@ func nextcloudStart(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func nextcloudCaddy(dctx *DeployContext) {
+func nextcloudCaddy(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	nxt := dctx.Nextcloud
+	req := protocol.Request{}
 
-	dctx.caddyFiles = append(dctx.caddyFiles, protocol.File{
+	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.CaddySitePath(nxt.FQDN()),
 		Content: render.Parse("nextcloud/caddy", nxt),
@@ -184,6 +188,12 @@ func nextcloudCaddy(dctx *DeployContext) {
 		Group:   "root",
 		Service: "caddy",
 	})
+
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 /* TODO

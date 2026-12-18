@@ -2,7 +2,7 @@ version: 2
 
 before:
   hooks:
-    - make release-materials VERSION={{ .Version }} DATE={{ .Date }}
+    - make embedded-agent VERSION={{ .Version }} DATE={{ .Date }}
 
 builds:
   - id: gdt
@@ -13,37 +13,23 @@ builds:
     env: [CGO_ENABLED=0]
     tags: [embedagent]
     flags: [-trimpath]
-    hooks:
-      pre:
-        # dist must stay empty until GoReleaser reaches the build stage.
-        # Parallel targets may all try to link the same source archive.
-        - cmd: >-
-            sh -ec 'ln "$1" "$2" || test "$1" -ef "$2"'
-            sh
-            "deploy/artifacts/release/gd-tools_{{ .Version }}_source.tar.gz"
-            "dist/gd-tools_{{ .Version }}_source.tar.gz"
     ldflags:
       - -X github.com/gd-tools/gd-tools/foundation.Version={{ .Version }}
       - -X github.com/gd-tools/gd-tools/foundation.Date={{ .Date }}
 
 archives:
-  - id: default
-    formats: [tar.gz]
+  - formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - README*
       - LICENSE*
-      - src: deploy/artifacts/release/licenses
-        dst: licenses
+      - THIRD-PARTY-NOTICES.txt
 
 checksum:
-  name_template: "checksums.txt"
-  extra_files:
-    - glob: "dist/gd-tools_{{ .Version }}_source.tar.gz"
+  name_template: checksums.txt
 
 release:
   github:
     owner: gd-tools
     name: gd-tools
-  extra_files:
-    - glob: "dist/gd-tools_{{ .Version }}_source.tar.gz"
+

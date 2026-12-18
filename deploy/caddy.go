@@ -7,26 +7,28 @@ import (
 
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
+	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
 
-const deployCaddyDescribe = `Deploy Caddy on the current server
+const deployCaddyDescribe = `Deploy Caddy on a given or the current server
 
 Use the Caddy package installed during basic system setup.
 Generate the applicable reverse-proxy and site configuration.`
 
 func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
-	// TODO org, _ := resource.GetOrganization(false)
+	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
 		Use:   "04-caddy",
 		Short: "Deploy the Caddy reverse proxy server",
 		Long:  deployCaddyDescribe,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployCaddyRun(cmd.Context(), dctx, true)
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteServers,
 	}
 
 	return cmd
@@ -197,7 +199,9 @@ func caddySites(ctx context.Context, dctx *DeployContext) error {
 		Group:   "root",
 	})
 
-	dctx.caddyFiles = append(dctx.caddyFiles, baseCaddySites(dctx)...)
+	for _, file := range baseCaddySites(dctx) {
+		req.AddFile(file)
+	}
 
 	vars := struct {
 		Email string
@@ -206,12 +210,11 @@ func caddySites(ctx context.Context, dctx *DeployContext) error {
 		Email: dctx.Organization.AdminEmail(),
 		Path:  lyt.CaddyPath(),
 	}
-	data := render.Parse("caddy/Caddyfile", vars)
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.EtcPath("caddy", "Caddyfile"),
-		Content: data,
+		Content: render.Parse("caddy/Caddyfile", vars),
 		Backup:  true,
 		Mode:    0o644,
 		User:    "root",
@@ -219,10 +222,11 @@ func caddySites(ctx context.Context, dctx *DeployContext) error {
 		Service: "caddy",
 	})
 
-	dctx.caddyFiles = append(dctx.caddyFiles, req.Files...)
-	req.Files = nil
-	_, err := Send(ctx, dctx, &req)
-	return err
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func baseCaddySites(dctx *DeployContext) []protocol.File {

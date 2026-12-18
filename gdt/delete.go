@@ -5,8 +5,8 @@ import (
 
 	"github.com/gd-tools/gd-tools/account"
 	"github.com/gd-tools/gd-tools/domain"
+	"github.com/gd-tools/gd-tools/freemailer"
 	"github.com/gd-tools/gd-tools/nextcloud"
-	"github.com/gd-tools/gd-tools/organization"
 	"github.com/gd-tools/gd-tools/redirect"
 	"github.com/gd-tools/gd-tools/server"
 	"github.com/gd-tools/gd-tools/wordpress"
@@ -36,7 +36,7 @@ func deleteCommand() *cobra.Command {
 
 		domain.DeleteDomainCommand(),
 		account.DeleteAccountCommand(),
-		organization.DeleteFreemailerCommand(),
+		freemailer.DeleteFreemailerCommand(),
 
 		nextcloud.DeleteNextcloudCommand(),
 		nextcloud.DeleteUserCommand(),
