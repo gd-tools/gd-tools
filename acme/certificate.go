@@ -3,6 +3,7 @@ package acme
 import (
 	"crypto"
 	"fmt"
+	"os"
 
 	"github.com/go-acme/lego/v4/certcrypto"
 	"github.com/go-acme/lego/v4/certificate"
@@ -46,9 +47,13 @@ func GetCertificate(provider, token, email string, domains []string, key crypto.
 	}
 
 	config := lego.NewConfig(user)
-	// TODO config.CADirURL = lego.LEDirectoryProduction
-	config.CADirURL = lego.LEDirectoryStaging
 	config.Certificate.KeyType = certcrypto.RSA2048
+
+	if os.Getenv("GDT_LEGO_STAGING") != "" {
+		config.CADirURL = lego.LEDirectoryStaging
+	} else {
+		config.CADirURL = lego.LEDirectoryProduction
+	}
 
 	client, err := lego.NewClient(config)
 	if err != nil {

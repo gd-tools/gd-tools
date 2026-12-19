@@ -57,6 +57,12 @@ var (
 		Hide:  true,
 	}
 
+	CAA = resource.StringFlag{
+		Name:  "caa",
+		Field: "CAA",
+		Usage: "CAA certificate authorities, comma separated",
+	}
+
 	DMARC = resource.StringFlag{
 		Name:  "dmarc",
 		Field: "DMARC",
@@ -66,11 +72,6 @@ var (
 		Name:  "mx",
 		Field: "MX",
 		Usage: "MX record(s) prio:fqdn[,...]",
-	}
-	CAA = resource.StringFlag{
-		Name:  "caa",
-		Field: "CAA",
-		Usage: "CAA certificate issuer(s), comma separated",
 	}
 	SPF = resource.StringFlag{
 		Name:  "includes",

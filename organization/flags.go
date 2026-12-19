@@ -126,6 +126,12 @@ var (
 		Hide:  true,
 	}
 
+	CAA = resource.StringFlag{
+		Name:  "caa",
+		Field: "CAA",
+		Usage: "CAA certificate authorities, comma separated",
+	}
+
 	Provider = resource.StringFlag{
 		Name:  "provider",
 		Field: "Provider",
@@ -213,6 +219,7 @@ func organizationCommonFlags(cmd *cobra.Command) {
 
 	PostSRSdSecret.StringAdd(cmd, "")
 
+	CAA.StringAdd(cmd, resource.DefaultCAA)
 	Provider.StringAdd(cmd, "")
 	dns.AddProviderOptions(cmd)
 
@@ -227,6 +234,9 @@ func organizationCommonFlags(cmd *cobra.Command) {
 
 	SpamhausKey.StringAdd(cmd, "")
 	SpamratsKey.StringAdd(cmd, "")
+
+	AccountOffset.StringAdd(cmd, DefaultAccountOffset)
+	DomainOffset.StringAdd(cmd, DefaultDomainOffset)
 }
 
 func organizationCreateFlags(cmd *cobra.Command) {
@@ -241,9 +251,6 @@ func organizationCreateFlags(cmd *cobra.Command) {
 
 	AdminLocal.StringAdd(cmd, "")
 	RelayLocal.StringAdd(cmd, "")
-
-	AccountOffset.StringAdd(cmd, DefaultAccountOffset)
-	DomainOffset.StringAdd(cmd, DefaultDomainOffset)
 }
 
 func organizationUpdateFlags(cmd *cobra.Command) {
@@ -251,10 +258,7 @@ func organizationUpdateFlags(cmd *cobra.Command) {
 	Language.StringAdd(cmd, "")
 	Region.StringAdd(cmd, "")
 
-	AccountOffset.StringAdd(cmd, "")
-	DomainOffset.StringAdd(cmd, "")
-
-	// TODO add bool flag to update --ssh-key
+	// TODO add bool flag to update --ssh-key and --acme-key
 }
 
 // validateBasics ensures a valid organization name and origin.

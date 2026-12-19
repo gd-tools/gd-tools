@@ -129,7 +129,13 @@ func (svc *Service) ReloadOrRestart(r Runner) (string, error) {
 	}
 
 	if tryReload {
-		if err := r.Run("systemctl", "reload", svc.Name); err == nil {
+		var err error
+		if svc.Name == "caddy" {
+			err = r.Run("caddy", "reload", "--config", "/etc/caddy/Caddyfile", "--force")
+		} else {
+			err = r.Run("systemctl", "reload", svc.Name)
+		}
+		if err == nil {
 			return "reloaded", nil
 		}
 	}

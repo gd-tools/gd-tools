@@ -132,6 +132,7 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 
 	PostSRSdSecret.StringCreate(cmd, &org.PostSRSdSecret, protocol.CreatePassword(32), &createErr)
 
+	CAA.StringCreate(cmd, &org.CAA, resource.DefaultCAA, &createErr)
 	Provider.StringCreate(cmd, &org.Provider, "", &createErr)
 	CloudflareKey.StringCreate(cmd, &org.CloudflareKey, "", &createErr)
 	HetznerKey.StringCreate(cmd, &org.HetznerKey, "", &createErr)
@@ -144,6 +145,7 @@ func createOrganizationRun(lyt *layout.Layout, cmd *cobra.Command) error {
 
 	SpamhausKey.StringCreate(cmd, &org.SpamhausKey, "", &createErr)
 	SpamratsKey.StringCreate(cmd, &org.SpamratsKey, "", &createErr)
+
 	AccountOffset.StringCreate(cmd, &org.AccountOffset, DefaultAccountOffset, &createErr)
 	DomainOffset.StringCreate(cmd, &org.DomainOffset, DefaultDomainOffset, &createErr)
 

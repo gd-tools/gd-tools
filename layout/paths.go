@@ -124,6 +124,16 @@ func (lyt Layout) CaddySitePath(name string) string {
 	return filepath.Join(lyt.CaddySitesDir(), name+".caddy")
 }
 
+// CaddyTLSPath returns the path to the Caddy TLS certificates.
+func (lyt Layout) CaddyTLSPath(parts ...string) string {
+	return joinPath(lyt.EtcPath("caddy", "tls"), parts...)
+}
+
+// CaddySitesPath returns the path to the Caddy sites configuration.
+func (lyt Layout) CaddySitesPath(parts ...string) string {
+	return joinPath(lyt.EtcPath("caddy", "sites"), parts...)
+}
+
 // LibStatePath returns the path to persistent state.
 func (lyt Layout) LibStatePath(parts ...string) string {
 	return joinPath(lyt.VarPath("lib", "gd-tools"), parts...)

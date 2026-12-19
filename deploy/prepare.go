@@ -36,7 +36,7 @@ func deployPrepareRun(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	if err := EnsureServerDNS(ctx, dctx); err != nil {
+	if err := VerifyServerPTR(ctx, dctx); err != nil {
 		return err
 	}
 

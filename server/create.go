@@ -99,6 +99,7 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 	SSHPort.IntCreate(cmd, &srv.SSHPort, &createErr)
 	TLSPort.IntCreate(cmd, &srv.TLSPort, &createErr)
 
+	CAA.StringCreate(cmd, &srv.CAA, org.CAA, &createErr)
 	Provider.StringCreate(cmd, &srv.Provider, org.Provider, &createErr)
 
 	BackupDays.IntCreate(cmd, &srv.BackupDays, &createErr)

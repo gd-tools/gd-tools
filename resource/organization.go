@@ -32,6 +32,8 @@ const (
 	DefaultMailHost    = "mail"
 	DefaultWebmailHost = "webmail"
 
+	DefaultCAA = "letsencrypt.org,sectigo.com"
+
 	DefaultSmtp2goHost = "mail-eu2.smtp2go.com"
 )
 
@@ -120,6 +122,9 @@ type Organization struct {
 	CloudflareKey string `json:"cloudflare_key"`
 	HetznerKey    string `json:"hetzner_key"`
 	IonosKey      string `json:"ionos_key"`
+
+	// Allowed Certification authorities
+	CAA string `json:"caa"`
 
 	// SMTP2GO relay configuration
 	Smtp2goAPIKey string `json:"smtp2go_api_key"`
@@ -310,6 +315,10 @@ func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
 		org.RelayPswd = protocol.CreatePassphrase(3)
 	}
 
+	if org.CAA == "" {
+		org.CAA = DefaultCAA
+	}
+
 	if err := org.EnsureSSHKey(); err != nil {
 		return nil, err
 	}
@@ -389,6 +398,10 @@ func (org *Organization) SaveOrganization() error {
 	}
 	if org.Layout == nil {
 		panic("missing Layout in SaveOrganization()")
+	}
+
+	if org.CAA == "" {
+		org.CAA = DefaultCAA
 	}
 
 	if org.Servers == nil {

@@ -49,7 +49,7 @@ func CreateDomainCommand(_ *layout.Layout) *cobra.Command {
 	AdminPswd.StringAdd(cmd, "")
 
 	DMARC.StringAdd(cmd, resource.DefaultDMARC)
-	CAA.StringAdd(cmd, resource.DefaultCAA)
+	CAA.StringAdd(cmd, org.CAA)
 	MX.StringAdd(cmd, "10:"+org.MailFQDN())
 	SPF.StringAdd(cmd, "")
 	DKIM.StringAdd(cmd, resource.DefaultSelector)
@@ -111,7 +111,7 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	AdminPswd.StringCreate(cmd, &dom.AdminPswd, org.AdminPswd, &createErr)
 
 	DMARC.StringCreate(cmd, &dom.DMARC, resource.DefaultDMARC, &createErr)
-	CAA.StringCreate(cmd, &dom.CAA, resource.DefaultCAA, &createErr)
+	CAA.StringCreate(cmd, &dom.CAA, org.CAA, &createErr)
 	MX.StringCreate(cmd, &dom.MX, "10:"+org.MailFQDN(), &createErr)
 	SPF.StringCreate(cmd, &dom.Includes, "", &createErr)
 	DKIM.StringCreate(cmd, &dom.V_DKIM, resource.DefaultSelector, &createErr)

@@ -4,11 +4,8 @@
 # Created by gd-tools - do not edit.
 #
 {
-	email {{ .Email }}
-
-	storage file_system {
-		root {{ .Path }}
-	}
+	auto_https disable_certs
 }
 
 import sites/*.caddy
+

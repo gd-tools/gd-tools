@@ -62,6 +62,12 @@ var (
 		Usage: "default DNS provider (cloudflare|hetzner|ionos)",
 	}
 
+	CAA = resource.StringFlag{
+		Name:  "caa",
+		Field: "CAA",
+		Usage: "CAA certificate authorities, comma separated",
+	}
+
 	BackupDays = resource.IntFlag{
 		Name:  "backup-days",
 		Field: "BackupDays",
@@ -102,6 +108,7 @@ func addCommonFlags(cmd *cobra.Command, org *resource.Organization) {
 	BackupHour.IntAdd(cmd, 3)
 	BackupMinute.IntAdd(cmd, 30)
 
+	CAA.StringAdd(cmd, org.CAA)
 	Provider.StringAdd(cmd, org.Provider)
 	dns.AddProviderOptions(cmd)
 }

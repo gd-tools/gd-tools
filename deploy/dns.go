@@ -9,14 +9,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployDNSDescribe = `Synchronize DNS records with the configured providers
+const deployDNSDescribe = `Synchronize DNS records with the configured provider
 
-The command prepares the current server and applies the applicable host and mail records.`
+The command ensures valid CAA records and creates the A/AAAA records for the current server.`
 
 func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "03-dns",
-		Short: "Deploy DNS records to providers",
+		Short: "Deploy CAA and A/AAAA records for the server",
 		Long:  deployDNSDescribe,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -28,7 +28,7 @@ func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
 	return cmd
 }
 
-func deployDNSRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 	if err := deployDirectoriesRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -45,23 +45,26 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 
 	ui.Verified("starting DNS deployment")
 
-	if dctx.IsMailServer() {
-		if err := dnsMailServer(ctx, dctx); err != nil {
-			return err
-		}
-	} else {
-		if err := dnsAppsServer(ctx, dctx); err != nil {
-			return err
-		}
+	srv := dctx.Server
+	opts := dns.OptionsDNS{
+		Provider: srv.Provider,
+		SkipDNS:  dctx.SkipDNS,
+		SkipMX:   dctx.SkipMX,
+	}
+
+	if err := dns.SetCAA(ctx, opts, srv.DomainName, srv.CAA); err != nil {
+		return err
+	}
+
+	if err := dns.SetA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv4Addr); err != nil {
+		return err
+	}
+
+	if err := dns.SetAAAA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv6Addr); err != nil {
+		return err
 	}
 
 	ui.Verified("completed DNS deployment")
-
-	if finish {
-		if err := restartServices(ctx, dctx); err != nil {
-			return err
-		}
-	}
 
 	return nil
 }
@@ -165,7 +168,7 @@ func dnsAppsServer(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func EnsureServerDNS(ctx context.Context, dctx *DeployContext) error {
+func VerifyServerPTR(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	fqdn := srv.FQDN()
 
@@ -180,6 +183,7 @@ func EnsureServerDNS(ctx context.Context, dctx *DeployContext) error {
 	}
 	ui.Debug("PTR %s -> %s", srv.IPv6Addr, fqdn)
 
+	/* TODO remove
 	opts := dns.OptionsDNS{
 		Provider: srv.Provider,
 		SkipDNS:  dctx.SkipDNS,
@@ -190,5 +194,10 @@ func EnsureServerDNS(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
-	return dns.SetAAAA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv6Addr)
+	if err := dns.SetAAAA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv6Addr); err != nil {
+		return err
+	}
+	*/
+
+	return nil
 }

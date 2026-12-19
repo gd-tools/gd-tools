@@ -90,9 +90,6 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 	// ----------- Files -----------
 
 	for _, file := range req.Files {
-		if isCaddyConfigPath(lyt, file.Path) {
-			return fmt.Errorf("Caddy configuration must be sent with a Caddy reload request")
-		}
 		status, changed, err := FileHandler(lyt, file)
 		if err != nil {
 			return err

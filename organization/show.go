@@ -72,6 +72,7 @@ func ShowOrganizationRun() error {
 	ui.Printf("postSRSd secret:     %s\n", ui.Hide(org.PostSRSdSecret))
 
 	ui.Printf("\n")
+	ui.Printf("CAA provider(s):    %s\n", ui.Dash(org.CAA))
 	ui.Printf("DNS provider:       %s\n", ui.Dash(org.Provider))
 	ui.Printf("Cloudflare key:     %s\n", ui.Hide(org.CloudflareKey))
 	ui.Printf("Hetzner key:        %s\n", ui.Hide(org.HetznerKey))

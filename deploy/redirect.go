@@ -96,7 +96,7 @@ func redirectCertificate(ctx context.Context, dctx *DeployContext) error {
 		domains = append(domains, rdr.DomainName)
 	}
 
-	if err := deployCertificate(ctx, dctx, "caddy", rdr.Provider, domains...); err != nil {
+	if err := DeployCertificate(ctx, dctx, "caddy", rdr.Provider, domains...); err != nil {
 		return err
 	}
 

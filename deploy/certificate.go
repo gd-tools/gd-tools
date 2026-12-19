@@ -9,7 +9,7 @@ import (
 	"github.com/gd-tools/gd-tools/resource"
 )
 
-func deployCertificate(ctx context.Context, dctx *DeployContext, service, provider string, domains ...string) error {
+func DeployCertificate(ctx context.Context, dctx *DeployContext, service, provider string, domains ...string) error {
 	if len(domains) == 0 {
 		return fmt.Errorf("missing domains in certificate deployment")
 	}
@@ -35,6 +35,13 @@ func deployCertificate(ctx context.Context, dctx *DeployContext, service, provid
 	}
 
 	req := protocol.Request{}
+
+	req.AddDirectory(protocol.Directory{
+		Path:    lyt.EtcPath(service, "tls"),
+		DirMode: 0o750,
+		User:    "root",
+		Group:   service,
+	})
 
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.EtcPath(service, "tls", fqdn),

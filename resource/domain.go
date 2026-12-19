@@ -19,7 +19,6 @@ const (
 	DefaultDomainLocal = "admin"
 
 	DefaultDMARC = "v=DMARC1; p=quarantine; pct=100; adkim=s; aspf=s"
-	DefaultCAA   = "letsencrypt.org,sectigo.com"
 )
 
 // Domain is the persistent configuration of an email domain.

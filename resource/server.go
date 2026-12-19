@@ -24,7 +24,7 @@ const (
 // WARNING: this struct may contain sensitive data such as private keys and API
 // tokens. It must never be deployed to production systems as-is.
 type Server struct {
-	// Runtime header.
+	// Runtime header
 	Layout       *layout.Layout `json:"-"`
 	Organization *Organization  `json:"-"`
 
@@ -32,49 +32,53 @@ type Server struct {
 	CreatedAt int64 `json:"created_at"`
 	UpdatedAt int64 `json:"updated_at"`
 
-	// Server identity.
+	// Server identity
 	HostName   string `json:"host_name"`
 	DomainName string `json:"domain_name"`
 
-	// Baseline selected for this server.
+	// Baseline selected for this server
 	BaselineName string             `json:"baseline"`
 	Baseline     *baseline.Baseline `json:"-"`
 
-	// Network addresses and ports.
+	// Network addresses and ports
 	IPv4Addr string `json:"ipv4_addr"`
 	IPv6Addr string `json:"ipv6_addr"`
 	SSHPort  int    `json:"ssh_port"`
 	TLSPort  int    `json:"tls_port"`
 
-	// Basic server settings.
+	// Basic server settings
 	SwapSize  string   `json:"swap_size"`
 	FireRules []string `json:"-"`
 
-	// Mounted filesystems. Volume is a transient helper used for Hetzner
-	// volume operations and is not persisted.
+	// Mounted filesystems
+	//
+	// Volume is a transient helper used for Hetzner volumes and is not persisted.
 	Volume string           `json:"-"`
 	Mounts []protocol.Mount `json:"mounts"`
 
-	// Default DNS provider.
+	// Default DNS provider
 	Provider string `json:"provider"`
 
-	// mTLS credentials.
+	// Allowed Certification authorities
+	CAA string `json:"caa"`
+
+	// mTLS credentials
 	Transport transport.Transport `json:"transport"`
 
-	// BorgBackup retention periods and execution time.
+	// BorgBackup retention periods and execution time
 	BackupDays   int `json:"backup_days"`
 	BackupWeeks  int `json:"backup_weeks"`
 	BackupMonths int `json:"backup_months"`
 	BackupHour   int `json:"backup_hour"`
 	BackupMinute int `json:"backup_minute"`
 
-	// Non-mail-server web interface port.
+	// Non-mail-server web interface port
 	AppsPort int `json:"apps_port"`
 
-	// Registered Docker infos to avoid collisions.
+	// Registered Docker infos to avoid collisions
 	AppDocks []*AppDock `json:"-"`
 
-	// Things that are needed on a mail server (filled on load).
+	// Things that are needed on a mail server (filled on load)
 	VmailUser        protocol.UserID   `json:"vmail_user"`
 	PostSRSdDownload protocol.Download `json:"-"`
 }
@@ -267,6 +271,10 @@ func (org *Organization) LoadAllServers() error {
 
 		if srv.Mounts == nil {
 			srv.Mounts = []protocol.Mount{}
+		}
+
+		if srv.CAA == "" {
+			srv.CAA = org.CAA
 		}
 
 		if fqdn == org.MailFQDN() {

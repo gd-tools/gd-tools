@@ -64,6 +64,7 @@ func updateOrganizationRun(cmd *cobra.Command) error {
 
 	PostSRSdSecret.StringUpdate(cmd, &org.PostSRSdSecret, &changed, &updateErr)
 
+	CAA.StringUpdate(cmd, &org.CAA, &changed, &updateErr)
 	Provider.StringUpdate(cmd, &org.Provider, &changed, &updateErr)
 	CloudflareKey.StringUpdate(cmd, &org.CloudflareKey, &changed, &updateErr)
 	HetznerKey.StringUpdate(cmd, &org.HetznerKey, &changed, &updateErr)

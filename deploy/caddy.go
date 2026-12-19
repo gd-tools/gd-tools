@@ -39,7 +39,14 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 		return nil
 	}
 
-	if err := deployCaddyPrerequisites(ctx, dctx); err != nil {
+	srv := dctx.Server
+
+	domains := []string{srv.FQDN()}
+	if err := DeployCertificate(ctx, dctx, "caddy", srv.Provider, domains...); err != nil {
+		return err
+	}
+
+	if err := caddyFiles(ctx, dctx); err != nil {
 		return err
 	}
 
@@ -52,51 +59,34 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 	return nil
 }
 
-func deployCaddyPrerequisites(ctx context.Context, dctx *DeployContext) error {
-	if !dctx.IsMailServer() {
-	}
-
-	if err := caddySites(ctx, dctx); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func caddySites(ctx context.Context, dctx *DeployContext) error {
+func caddyFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
+	srv := dctx.Server
 	req := protocol.Request{}
 
 	req.AddDirectory(protocol.Directory{
-		Path:    lyt.CaddyPath(),
-		DirMode: 0o755,
-		User:    "caddy",
+		Path:    lyt.CaddySitesPath(),
+		DirMode: 0o750,
+		User:    "root",
 		Group:   "caddy",
 	})
 
-	req.AddDirectory(protocol.Directory{
-		Path:    lyt.CaddySitesDir(),
-		DirMode: 0o755,
-		User:    "root",
-		Group:   "root",
-	})
-
-	for _, file := range baseCaddySites(dctx) {
-		req.AddFile(file)
-	}
-
-	vars := struct {
-		Email string
-		Path  string
-	}{
-		Email: dctx.Organization.AdminEmail(),
-		Path:  lyt.CaddyPath(),
+	if !dctx.IsMailServer() {
+		req.AddFile(protocol.File{
+			Task:    protocol.FileTaskWrite,
+			Path:    lyt.CaddySitesPath(srv.FQDN() + ".caddy"),
+			Content: render.Parse("system/apps.caddy", srv),
+			Mode:    0o640,
+			User:    "root",
+			Group:   "caddy",
+			Service: "caddy",
+		})
 	}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.EtcPath("caddy", "Caddyfile"),
-		Content: render.Parse("caddy/Caddyfile", vars),
+		Content: render.Load("caddy/Caddyfile"),
 		Backup:  true,
 		Mode:    0o644,
 		User:    "root",

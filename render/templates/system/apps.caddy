@@ -4,5 +4,7 @@
 # Created by gd-tools - do not edit.
 #
 {{ .FQDN }} {
-	reverse_proxy 127.0.0.1:{{ .AppsPort }}
+	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
+
+	respond "this server is managed by gd-tools: {host}" 200
 }

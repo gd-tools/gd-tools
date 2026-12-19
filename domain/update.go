@@ -35,7 +35,7 @@ func UpdateDomainCommand() *cobra.Command {
 	Favicon.StringAdd(cmd, "")
 	AdminPswd.StringAdd(cmd, "")
 	DMARC.StringAdd(cmd, resource.DefaultDMARC)
-	CAA.StringAdd(cmd, resource.DefaultCAA)
+	CAA.StringAdd(cmd, org.CAA)
 	MX.StringAdd(cmd, "10:"+org.MailFQDN())
 	SPF.StringAdd(cmd, "")
 	Smtp2go.BoolAdd(cmd, false)

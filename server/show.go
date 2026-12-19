@@ -68,7 +68,10 @@ func showServerRun(args []string) error {
 	ui.Printf("SSH port:     %d\n", srv.SSHPort)
 	ui.Printf("TLS port:     %d\n", srv.TLSPort)
 	ui.Printf("Swap size:    %s\n", srv.SwapSize)
-	ui.Printf("DNS provider: %s\n", srv.Provider)
+
+	ui.Printf("\n")
+	ui.Printf("CAA provider(s): %s\n", ui.Dash(org.CAA))
+	ui.Printf("DNS provider:    %s\n", srv.Provider)
 
 	ui.Printf("\n")
 	for _, rule := range srv.FireRules {
@@ -89,11 +92,11 @@ func showServerRun(args []string) error {
 	ui.Printf("Agent private key:  %d bytes\n", len(srv.Transport.AgentKey))
 
 	ui.Printf("\n")
-	ui.Printf("Backup days:   %d\n", srv.BackupDays)
-	ui.Printf("Backup weeks:  %d\n", srv.BackupWeeks)
-	ui.Printf("Backup months: %d\n", srv.BackupMonths)
-	ui.Printf("Backup hour:   %d\n", srv.BackupHour)
-	ui.Printf("Backup minute: %d\n", srv.BackupMinute)
+	ui.Printf("Backup keep days:   %d\n", srv.BackupDays)
+	ui.Printf("Backup keep weeks:  %d\n", srv.BackupWeeks)
+	ui.Printf("Backup keep months: %d\n", srv.BackupMonths)
+	ui.Printf("Backup run hour:    %d\n", srv.BackupHour)
+	ui.Printf("Backup run minute:  %d\n", srv.BackupMinute)
 
 	return nil
 }
