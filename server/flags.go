@@ -19,6 +19,7 @@ var (
 		Usage: "operating environment for this production server",
 		Valid: baseline.ValidateBaseline,
 	}
+
 	IPv4 = resource.StringFlag{
 		Name:  "ipv4",
 		Field: "IPv4Addr",
@@ -29,6 +30,7 @@ var (
 		Field: "IPv6Addr",
 		Usage: "IPv6 address for the new server",
 	}
+
 	Volume = resource.StringFlag{
 		Name:  "volume",
 		Field: "Volume",
@@ -40,6 +42,7 @@ var (
 		Field: "SwapSize",
 		Usage: "create or verify swapfile, e.g. '4G'",
 	}
+
 	SSHPort = resource.IntFlag{
 		Name:  "ssh-port",
 		Field: "SSHPort",
@@ -52,11 +55,13 @@ var (
 		Usage: "port for the mTLS driven deployment phase",
 		Valid: resource.ValidatePort,
 	}
+
 	Provider = resource.StringFlag{
 		Name:  "provider",
 		Field: "Provider",
 		Usage: "default DNS provider (cloudflare|hetzner|ionos)",
 	}
+
 	BackupDays = resource.IntFlag{
 		Name:  "backup-days",
 		Field: "BackupDays",
@@ -84,27 +89,30 @@ var (
 	}
 )
 
-func addCommonFlags(cmd *cobra.Command) {
+func addCommonFlags(cmd *cobra.Command, org *resource.Organization) {
 	IPv4.StringAdd(cmd, "")
 	IPv6.StringAdd(cmd, "")
+
 	SSHPort.IntAdd(cmd, DefaultSSHPort)
 	TLSPort.IntAdd(cmd, transport.DefaultTLSPort)
+
 	BackupDays.IntAdd(cmd, 7)
 	BackupWeeks.IntAdd(cmd, 4)
 	BackupMonths.IntAdd(cmd, 12)
 	BackupHour.IntAdd(cmd, 3)
 	BackupMinute.IntAdd(cmd, 30)
 
-	Provider.StringAdd(cmd, "")
+	Provider.StringAdd(cmd, org.Provider)
 	dns.AddProviderOptions(cmd)
 }
 
-func addCreateFlags(cmd *cobra.Command) {
+func addCreateFlags(cmd *cobra.Command, org *resource.Organization) {
 	Baseline.StringAdd(cmd, baseline.DefaultBaseline)
+
 	Volume.StringAdd(cmd, "")
 	Swap.StringAdd(cmd, "")
 }
 
-func addUpdateFlags(cmd *cobra.Command) {
+func addUpdateFlags(cmd *cobra.Command, org *resource.Organization) {
 	// nothing to see here
 }

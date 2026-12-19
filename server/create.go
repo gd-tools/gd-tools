@@ -19,6 +19,8 @@ Creates the initial configuration on the development workstation.
 Does not modify the production server (yet).`
 
 func CreateServerCommand(lyt *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
 		Use:   "server <host> domain",
 		Short: "Initialize a new production server",
@@ -30,8 +32,8 @@ func CreateServerCommand(lyt *layout.Layout) *cobra.Command {
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	addCommonFlags(cmd)
-	addCreateFlags(cmd)
+	addCommonFlags(cmd, org)
+	addCreateFlags(cmd, org)
 
 	return cmd
 }
@@ -87,13 +89,18 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 	ui.Reset()
 
 	Baseline.StringCreate(cmd, &srv.BaselineName, baseline.DefaultBaseline, &createErr)
+
 	IPv4.StringCreate(cmd, &srv.IPv4Addr, "", &createErr)
 	IPv6.StringCreate(cmd, &srv.IPv6Addr, "", &createErr)
+
 	Swap.StringCreate(cmd, &srv.SwapSize, "", &createErr)
 	Volume.StringCreate(cmd, &srv.Volume, "", &createErr)
+
 	SSHPort.IntCreate(cmd, &srv.SSHPort, &createErr)
 	TLSPort.IntCreate(cmd, &srv.TLSPort, &createErr)
+
 	Provider.StringCreate(cmd, &srv.Provider, org.Provider, &createErr)
+
 	BackupDays.IntCreate(cmd, &srv.BackupDays, &createErr)
 	BackupWeeks.IntCreate(cmd, &srv.BackupWeeks, &createErr)
 	BackupMonths.IntCreate(cmd, &srv.BackupMonths, &createErr)

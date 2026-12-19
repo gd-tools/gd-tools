@@ -27,8 +27,8 @@ func UpdateServerCommand() *cobra.Command {
 		ValidArgsFunction: org.CompleteServers,
 	}
 
-	addCommonFlags(cmd)
-	addUpdateFlags(cmd)
+	addCommonFlags(cmd, org)
+	addUpdateFlags(cmd, org)
 
 	return cmd
 }
