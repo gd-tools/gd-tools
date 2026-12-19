@@ -133,17 +133,17 @@ type Organization struct {
 	AccountOffset string `json:"account_offset"`
 	DomainOffset  string `json:"domain_offset"`
 
-	// Registered FQDNs to avoid collisions
-	UsedFQDNs map[string]bool `json:"-"`
+	// Email related resources (includes Roundcube on Docker)
+	Freemailers []string  `json:"freemailers"`
+	Domains     []Domain  `json:"domains"`
+	Accounts    []Account `json:"accounts"`
 
 	// Servers belonging to the organization
 	Servers    []Server `json:"servers"`
 	MailServer *Server  `json:"-"`
 
-	// Email related resources (includes Roundcube on Docker)
-	Domains     []Domain  `json:"domains"`
-	Accounts    []Account `json:"accounts"`
-	Freemailers []string  `json:"freemailers"`
+	// Registered FQDNs to avoid collisions
+	UsedFQDNs map[string]bool `json:"-"`
 
 	// Cloud applications (Docker)
 	Nextclouds []Nextcloud `json:"nextclouds"`
@@ -391,8 +391,31 @@ func (org *Organization) SaveOrganization() error {
 		panic("missing Layout in SaveOrganization()")
 	}
 
+	if org.Servers == nil {
+		org.Servers = []Server{}
+	}
+
+	if org.Domains == nil {
+		org.Domains = []Domain{}
+	}
 	if org.Accounts == nil {
 		org.Accounts = []Account{}
+	}
+
+	if err := org.LoadAllFreemailers(); err != nil {
+		return err
+	}
+
+	if org.Nextclouds == nil {
+		org.Nextclouds = []Nextcloud{}
+	}
+
+	if org.WordPresses == nil {
+		org.WordPresses = []WordPress{}
+	}
+
+	if org.Redirects == nil {
+		org.Redirects = []Redirect{}
 	}
 
 	if _, err := SaveJSON(org.Layout.FS, OrganizationFile, org); err != nil {

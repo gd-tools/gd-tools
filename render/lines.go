@@ -9,12 +9,15 @@ import (
 
 // Lines loads a textual list from the gdt binary.
 // Where comment is usually something like '#'.
-func Lines(name, comment string, data any) []string {
-	return linesFromFS(templateFS, "templates/"+name, comment, data)
+func Lines(name, comment string) []string {
+	return linesFromFS(templateFS, "templates/"+name, comment)
 }
 
-func linesFromFS(files fs.FS, name, comment string, data any) []string {
-	content := parseFromFS(files, name, data)
+func linesFromFS(files fs.FS, name, comment string) []string {
+	content, err := loadFromFS(files, name)
+	if err != nil {
+		panic(err)
+	}
 
 	scanner := bufio.NewScanner(bytes.NewReader(content))
 

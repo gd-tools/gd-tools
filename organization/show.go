@@ -88,6 +88,7 @@ func ShowOrganizationRun() error {
 	ui.Printf("SpamRATS key:       %s\n", ui.Hide(org.SpamratsKey))
 	ui.Printf("Account offset:     %s\n", org.AccountOffset)
 	ui.Printf("Domain offset:      %s\n", org.DomainOffset)
+	ui.Printf("Freemailers:        %s\n", strings.Join(org.Freemailers, ", "))
 
 	if count := len(org.Servers); count > 0 {
 		ui.Printf("\n")

@@ -16,8 +16,7 @@ func (org *Organization) LoadAllFreemailers() error {
 	}
 
 	if len(org.Freemailers) == 0 {
-		render.Lines("system/freemailers.txt", "#", org.Freemailers)
-		return nil
+		org.Freemailers = render.Lines("system/freemailers.txt", "#")
 	}
 
 	org.SortFreemailers()
