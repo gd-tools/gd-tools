@@ -5,7 +5,6 @@ import (
 
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
@@ -23,7 +22,7 @@ Homepage ...: https://wordpress.org/
 Docker .....: https://hub.docker.com/_/wordpress
 Installation: https://developer.wordpress.org/advanced-administration/before-install/howto-install/`
 
-func CreateWordPressCommand(_ *layout.Layout) *cobra.Command {
+func CreateWordPressCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

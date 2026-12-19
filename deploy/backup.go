@@ -9,20 +9,23 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployBackupDescribe = `Deploy the Borg backup infrastructure on the current server
+const deployBackupDescribe = `Deploy the Borg backup infrastructure on a given or the current server
 
 The command prepares the system through Caddy, installs the backup scripts and schedules backups.`
 
 func DeployBackupCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "05-backup",
 		Short: "Deploy the Borg backup infrastructure",
 		Long:  deployBackupDescribe,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployBackupRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployBackupRun(ctx context.Context, dctx *DeployContext, finish bool) error {
@@ -81,9 +84,6 @@ func deployBackupRun(ctx context.Context, dctx *DeployContext, finish bool) erro
 
 	if finish {
 		if err := restartServices(ctx, dctx); err != nil {
-			return err
-		}
-		if err := updateFirewall(ctx, dctx); err != nil {
 			return err
 		}
 	}

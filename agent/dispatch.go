@@ -27,6 +27,7 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 	if req.Hello != "" {
 		resp.Version = foundation.GetVersion()
+		resp.Date = foundation.GetDate()
 
 		resp.AppReady = true
 		dirs := []string{

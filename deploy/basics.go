@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployBasicsDescribe = `Apply basic operating-system settings on the current server
+const deployBasicsDescribe = `Apply basic operating-system settings on a given or the current server
 
 The command prepares the deployment agent before it runs.`
 
@@ -19,7 +19,8 @@ func DeployBasicsCmd(dctx *DeployContext) *cobra.Command {
 		Use:   "01-basics",
 		Short: "Deploy basic system settings",
 		Long:  deployBasicsDescribe,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployBasicsRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -34,13 +35,14 @@ func deployBasicsRun(ctx context.Context, dctx *DeployContext, finish bool) erro
 	}
 
 	org := dctx.Organization
-	if len(org.Domains) == 0 {
-		return fmt.Errorf("primary domain %q does not exist - create it before deploying any server", org.Origin)
-	}
 
 	if ui.Dry() {
 		ui.DryShow("deploying basic system settings")
 		return nil
+	}
+
+	if len(org.Domains) == 0 {
+		return fmt.Errorf("primary domain %q does not exist - create it before deploying any server", org.Origin)
 	}
 
 	if err := basicsSetup(ctx, dctx); err != nil {

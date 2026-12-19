@@ -100,12 +100,12 @@ func (lyt Layout) MailboxesPath(paths ...string) string {
 
 // BootstrapBinary returns the path to the bootstrap binary.
 func (lyt Layout) BootstrapBinary() string {
-	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetVersion())
+	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetDate())
 }
 
 // BootstrapArchive returns the path to the bootstrap archive.
 func (lyt Layout) BootstrapArchive() string {
-	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetVersion()+".tar")
+	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetDate()+".tar")
 }
 
 // ServicePath returns the path to a systemd service file.

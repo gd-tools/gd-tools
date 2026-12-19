@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
@@ -22,7 +21,7 @@ The redirect may contain a complete URL path.
 Use --server to select the hosting server (defaults to the current server).`
 
 // CreateRedirectCommand provides the create redirect command.
-func CreateRedirectCommand(_ *layout.Layout) *cobra.Command {
+func CreateRedirectCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{

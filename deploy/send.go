@@ -35,6 +35,11 @@ func SendHello(ctx context.Context, dctx *DeployContext) error {
 	if resp.Version != foundation.GetVersion() {
 		return fmt.Errorf("invalid version from 'hello': %q", resp.Version)
 	}
+	if resp.Date != foundation.GetDate() {
+		return fmt.Errorf("invalid date from 'hello': %q", resp.Date)
+	}
+
+	dctx.AppReady = resp.AppReady
 
 	return nil
 }

@@ -11,6 +11,7 @@ import (
 // instead of a list of errors.
 type Response struct {
 	Version    string `json:"version"`
+	Date       string `json:"date"`
 	Error      string `json:"error"`
 	Breakpoint string `json:"breakpoint"`
 

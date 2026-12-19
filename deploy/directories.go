@@ -9,13 +9,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployDirectoriesDescribe = `Create the common system directories on the current server.
+const deployDirectoriesDescribe = `Create the common system directories on the current server
 
 The command applies the basic system setup first.
 The directories are used by applications, services and backups.`
 
 func DeployDirectoriesCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "02-directories",
 		Short: "Deploy common system directories",
 		Long:  deployDirectoriesDescribe,
@@ -24,6 +24,8 @@ func DeployDirectoriesCmd(dctx *DeployContext) *cobra.Command {
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployDirectoriesRun(ctx context.Context, dctx *DeployContext, finish bool) error {

@@ -1,8 +1,8 @@
 # Copyright (c) 2025-2026 Volker Wiegand
 
 GO      ?= go
-VERSION ?= dev
-DATE    := $(shell date +%Y-%m-%d_%H:%M:%S)
+VERSION ?= $(shell git describe --tags --always --dirty)
+DATE    := $(shell date +%Y-%m-%d_%H-%M-%S)
 
 LDFLAGS = -X github.com/gd-tools/gd-tools/foundation.Version=$(VERSION) \
           -X github.com/gd-tools/gd-tools/foundation.Date=$(DATE)

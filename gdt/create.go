@@ -46,9 +46,9 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 		nextcloud.CreateFolderCommand(),
 		nextcloud.CreateGrantCommand(),
 
-		wordpress.CreateWordPressCommand(lyt),
+		wordpress.CreateWordPressCommand(),
 
-		redirect.CreateRedirectCommand(lyt),
+		redirect.CreateRedirectCommand(),
 	)
 
 	return cmd

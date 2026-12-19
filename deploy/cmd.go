@@ -55,6 +55,7 @@ type DeployContext struct {
 
 	Breakpoint string
 	Services   protocol.Builder
+	AppReady   bool
 	caddyFiles []protocol.File
 }
 
@@ -94,7 +95,10 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	flags := cmd.PersistentFlags()
+
 	flags.String(FlagServer, org.CurrentFQDN, "select this server for deployment")
+	_ = cmd.RegisterFlagCompletionFunc(FlagServer, org.CompleteServers)
+
 	flags.Int(FlagTimeout, 10, "timeout for the 'hello' mTLS request in seconds")
 	flags.Bool(FlagSkipDNS, false, "do not apply DNS changes to the provider")
 	flags.Bool(FlagSkipSmtp2go, false, "do not contact the SMTP2GO API")

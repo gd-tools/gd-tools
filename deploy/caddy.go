@@ -2,12 +2,9 @@ package deploy
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
-	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
@@ -18,28 +15,32 @@ Use the Caddy package installed during basic system setup.
 Generate the applicable reverse-proxy and site configuration.`
 
 func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
-	org, _ := resource.GetOrganization(false)
-
 	cmd := &cobra.Command{
 		Use:   "04-caddy",
 		Short: "Deploy the Caddy reverse proxy server",
 		Long:  deployCaddyDescribe,
-		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployCaddyRun(cmd.Context(), dctx, true)
 		},
-		ValidArgsFunction: org.CompleteServers,
+		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
 	return cmd
 }
 
 func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if err := deployCaddyPrerequisites(ctx, dctx); err != nil {
+	if err := deployDNSRun(ctx, dctx, false); err != nil {
 		return err
 	}
+
 	if ui.Dry() {
+		ui.DryShow("deploying Caddy")
 		return nil
+	}
+
+	if err := deployCaddyPrerequisites(ctx, dctx); err != nil {
+		return err
 	}
 
 	if finish {
@@ -52,129 +53,10 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 }
 
 func deployCaddyPrerequisites(ctx context.Context, dctx *DeployContext) error {
-	if err := deployDNSRun(ctx, dctx, false); err != nil {
-		return err
-	}
-
-	if ui.Dry() {
-		ui.DryShow("deploying Caddy")
-		return nil
-	}
-
 	if !dctx.IsMailServer() {
-		if err := caddyAppsData(ctx, dctx); err != nil {
-			return err
-		}
-		if err := caddyAppsService(ctx, dctx); err != nil {
-			return err
-		}
 	}
 
 	if err := caddySites(ctx, dctx); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func caddyAppsData(ctx context.Context, dctx *DeployContext) error {
-	lyt := dctx.Layout
-	org := dctx.Organization
-	srv := dctx.Server
-	req := protocol.Request{}
-
-	req.AddDirectory(protocol.Directory{
-		Path:    lyt.DataPath(srv.FQDN()),
-		DirMode: 0o755,
-		User:    "root",
-		Group:   "root",
-	})
-
-	if org.Favicon != "" {
-		data, err := LoadLogo(lyt, org.Favicon, 64)
-		if err != nil {
-			return fmt.Errorf("load favicon %q: %w", org.Favicon, err)
-		}
-		req.AddFile(protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    lyt.DataPath(srv.FQDN(), protocol.AppsFaviconName),
-			Content: data,
-			Mode:    0o640,
-			User:    "root",
-			Group:   "www-data",
-		})
-	}
-
-	appsInfo := protocol.AppsInfo{
-		HasFavicon:  org.Favicon != "",
-		Language:    org.Language,
-		Port:        srv.AppsPort,
-		FQDN:        srv.FQDN(),
-		DisplayName: org.DisplayName,
-		ImprintURL:  org.ImprintURL,
-		PrivacyURL:  org.PrivacyURL,
-	}
-	appsData, err := json.MarshalIndent(appsInfo, "", "  ")
-	if err != nil {
-		return err
-	}
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.DataPath(srv.FQDN(), protocol.AppsInfoName),
-		Content: appsData,
-		Mode:    0o640,
-		User:    "root",
-		Group:   "www-data",
-		Service: "gd-apps",
-	})
-
-	if org.LogoFile != "" {
-		logoData, err := LoadLogo(lyt, org.LogoFile, 512)
-		if err != nil {
-			return err
-		}
-		req.AddFile(protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    lyt.DataPath(srv.FQDN(), protocol.AppsLogoName),
-			Content: logoData,
-			Mode:    0o640,
-			User:    "root",
-			Group:   "www-data",
-			Service: "gd-apps",
-		})
-	}
-
-	if _, err := Send(ctx, dctx, &req); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func caddyAppsService(ctx context.Context, dctx *DeployContext) error {
-	lyt := dctx.Layout
-	srv := dctx.Server
-	req := protocol.Request{}
-
-	vars := struct {
-		Path string
-		FQDN string
-	}{
-		Path: lyt.BootstrapBinary(),
-		FQDN: srv.FQDN(),
-	}
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskService,
-		Path:    lyt.ServicePath("gd-apps.service"),
-		Content: render.Parse("system/gd-apps.service", vars),
-		Mode:    0o644,
-		User:    "root",
-		Group:   "root",
-		Service: "gd-apps",
-	})
-
-	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
 
