@@ -112,9 +112,9 @@ func redirectCaddy(ctx context.Context, dctx *DeployContext) error {
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.CaddySitePath(rdr.FQDN()),
 		Content: render.Parse("redirect/caddy", rdr),
-		Mode:    0o644,
+		Mode:    0o640,
 		User:    "root",
-		Group:   "root",
+		Group:   "caddy",
 		Service: "caddy",
 	})
 

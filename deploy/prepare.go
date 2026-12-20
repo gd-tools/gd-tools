@@ -42,7 +42,11 @@ func deployPrepareRun(ctx context.Context, dctx *DeployContext) error {
 
 	// Best case: agent is already running with the expected version.
 	if err := SendHello(ctx, dctx); err == nil {
-		ui.Verified("agent is running and version is matching")
+		msg := "agent is running and version is matching"
+		if dctx.AppReady {
+			msg += " (AppReady)"
+		}
+		ui.Verified(msg)
 		return nil
 	}
 
@@ -95,7 +99,11 @@ func waitForAgent(ctx context.Context, dctx *DeployContext, attempts int, delay 
 
 	for i := 1; i <= attempts; i++ {
 		if err := SendHello(ctx, dctx); err == nil {
-			ui.Verified("the agent is ready to take orders")
+			msg := "agent is available to take orders"
+			if dctx.AppReady {
+				msg += " (AppReady)"
+			}
+			ui.Verified(msg)
 			return nil
 		} else {
 			lastErr = err

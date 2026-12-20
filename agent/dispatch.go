@@ -32,7 +32,7 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.AppReady = true
 		dirs := []string{
 			lyt.DataPath(),
-			lyt.CaddySitesDir(),
+			lyt.CaddySitesPath(),
 		}
 		for _, dir := range dirs {
 			info, err := lyt.FS.Stat(dir)

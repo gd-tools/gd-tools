@@ -21,6 +21,10 @@ const (
 	DefaultDMARC = "v=DMARC1; p=quarantine; pct=100; adkim=s; aspf=s"
 )
 
+var (
+	DiscoveryHosts = []string{"autoconfig", "autodiscover", "mta-sts"}
+)
+
 // Domain is the persistent configuration of an email domain.
 type Domain struct {
 	// Runtime header.
@@ -162,18 +166,19 @@ func (dom Domain) MailAliasFQDNs() []string {
 	return dom.fqdns(dom.MailHosts()[1:])
 }
 
-func discoveryHosts() []string {
-	return []string{"autoconfig", "autodiscover", "mta-sts"}
+// AutoFQDN returns the FQDN for the discovery certificate.
+func (dom Domain) AutoFQDN() string {
+	return protocol.MakeFQDN(DiscoveryHosts[0], dom.DomName)
 }
 
 // DiscoveryFQDNs returns the public names served by the discovery site.
 func (dom Domain) DiscoveryFQDNs() []string {
-	return dom.fqdns(discoveryHosts())
+	return dom.fqdns(DiscoveryHosts)
 }
 
 // AliasHosts returns the relative DNS aliases for discovery and additional mail names.
 func (dom Domain) AliasHosts() []string {
-	return append(discoveryHosts(), dom.MailHosts()[1:]...)
+	return append(DiscoveryHosts, dom.MailHosts()[1:]...)
 }
 
 // AliasFQDNs returns the fully qualified DNS aliases.

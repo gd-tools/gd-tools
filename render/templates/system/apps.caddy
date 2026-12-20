@@ -5,6 +5,5 @@
 #
 {{ .FQDN }} {
 	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
-
 	respond "this server is managed by gd-tools: {host}" 200
 }

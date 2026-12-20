@@ -4,6 +4,7 @@
 # Created by gd-tools - do not edit.
 #
 {{ range $index, $fqdn := .DiscoveryFQDNs }}{{ if $index }}, {{ end }}{{ $fqdn }}{{ end }} {
+	tls {{ .Layout.CaddyTLSPath .AutoFQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .AutoFQDN "privkey.pem" }}
 	root * {{ .DiscoveryPath }}
 	file_server
 }
