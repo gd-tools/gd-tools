@@ -2,7 +2,6 @@ package deploy
 
 import (
 	"context"
-	"errors"
 
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
@@ -12,7 +11,6 @@ import (
 )
 
 const (
-	FlagServer      = "server"
 	FlagTimeout     = "timeout"
 	FlagSkipDNS     = "skip-dns"
 	FlagSkipMX      = "skip-mx"
@@ -23,17 +21,13 @@ const (
 
 const appPullHelp = "pull fresh images for the selected services before starting containers (default: pull only missing images)"
 
-var (
-	ErrOnlyOnMailServer = errors.New("email deployment is only available on the mail server")
-)
-
 const deployDescribe = `Deploy the current server or a selected system or application component.
 
 Without a subcommand, prepare the selected server by installing or updating the deployment agent when needed.
 Component subcommands run their prerequisites before applying their own configuration.
 
 Each organization has one mail server, identified by its configured mail hostname and primary domain.
-Use 'gdt deploy email' on that server.`
+Any email related deployment command switches the current server to this one.`
 
 // DeployContext is the runtime environment for deployment.
 type DeployContext struct {
@@ -45,7 +39,6 @@ type DeployContext struct {
 	WordPress    *resource.WordPress
 	Redirect     *resource.Redirect
 
-	ServerFQDN  string
 	Timeout     int
 	SkipDNS     bool
 	SkipMX      bool
@@ -59,17 +52,7 @@ type DeployContext struct {
 	caddyFiles []protocol.File
 }
 
-func (dctx DeployContext) IsMailServer() bool {
-	if dctx.Server == nil || dctx.Organization == nil {
-		return false
-	}
-
-	return dctx.Server.FQDN() == dctx.Organization.MailFQDN()
-}
-
 func DeployCommand(lyt *layout.Layout) *cobra.Command {
-	org, _ := resource.GetOrganization(false)
-
 	dctx := DeployContext{
 		Layout: lyt,
 	}
@@ -95,9 +78,6 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 	}
 
 	flags := cmd.PersistentFlags()
-
-	flags.String(FlagServer, org.CurrentFQDN, "select this server for deployment")
-	_ = cmd.RegisterFlagCompletionFunc(FlagServer, org.CompleteServers)
 
 	flags.Int(FlagTimeout, 10, "timeout for the 'hello' mTLS request in seconds")
 	flags.Bool(FlagSkipDNS, false, "do not apply DNS changes to the provider")
@@ -140,23 +120,61 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 	dctx.Organization = org
 
 	flags := cmd.Flags()
-
-	dctx.ServerFQDN, err = flags.GetString(FlagServer)
-	if err != nil {
-		return err
-	}
-
-	srv, _, err := org.FindServer(dctx.ServerFQDN)
-	if err != nil {
-		return err
-	}
-	dctx.Server = srv
-
 	dctx.Timeout, _ = flags.GetInt(FlagTimeout)
 	dctx.SkipDNS, _ = flags.GetBool(FlagSkipDNS)
 	dctx.SkipMX, _ = flags.GetBool(FlagSkipMX)
 	dctx.SkipSmtp2go, _ = flags.GetBool(FlagSkipSmtp2go)
 	dctx.Upgrade, _ = flags.GetBool(FlagUpgrade)
+
+	switch cmd.Name() {
+	case "email", "11-unbound", "13-opendkim", "14-postsrsd", "15-postfix", "16-dovecot", "17-rspamd":
+		org.CurrentFQDN = org.MailFQDN()
+
+	case "12-discovery", "18-webmail":
+		if len(args) > 0 {
+			dctx.Domain, _, err = org.FindDomain(args[0])
+			if err != nil {
+				return err
+			}
+		}
+		org.CurrentFQDN = org.MailFQDN()
+
+	case "nextcloud":
+		dctx.Nextcloud, _, err = org.FindNextcloud(args[0])
+		if err != nil {
+			return err
+		}
+		org.CurrentFQDN = dctx.Nextcloud.ServerFQDN
+
+	case "wordpress":
+		dctx.WordPress, _, err = org.FindWordPress(args[0])
+		if err != nil {
+			return err
+		}
+		org.CurrentFQDN = dctx.WordPress.ServerFQDN
+
+	case "redirect":
+		dctx.Redirect, _, err = org.FindRedirect(args[0])
+		if err != nil {
+			return err
+		}
+		org.CurrentFQDN = dctx.Redirect.ServerFQDN
+
+	case "deploy", "system", "01-basics", "02-directories", "03-dns", "04-caddy", "05-backup":
+		// keep current server
+
+	default:
+		panic("subcommand not known to deployConfigure: " + cmd.Name())
+	}
+
+	srv, _, err := org.FindServer(org.CurrentFQDN)
+	if err != nil {
+		return err
+	}
+	if err := org.SaveCurrentServer(""); err != nil {
+		return err
+	}
+	dctx.Server = srv
 
 	return nil
 }

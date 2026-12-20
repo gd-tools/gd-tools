@@ -19,6 +19,7 @@ func DeployDirectoriesCmd(dctx *DeployContext) *cobra.Command {
 		Use:   "02-directories",
 		Short: "Deploy common system directories",
 		Long:  deployDirectoriesDescribe,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployDirectoriesRun(cmd.Context(), dctx, true)
 		},
@@ -29,6 +30,9 @@ func DeployDirectoriesCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployDirectoriesRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+	lyt := dctx.Layout
+	req := protocol.Request{}
+
 	if err := deployBasicsRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -37,9 +41,6 @@ func deployDirectoriesRun(ctx context.Context, dctx *DeployContext, finish bool)
 		ui.DryShow("deploying directories")
 		return nil
 	}
-
-	lyt := dctx.Layout
-	req := protocol.Request{}
 
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.RunPath("gd-tools"),

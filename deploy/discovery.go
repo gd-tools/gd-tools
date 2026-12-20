@@ -24,13 +24,6 @@ func DeployDiscoveryCmd(dctx *DeployContext) *cobra.Command {
 		Long:  deployDiscoveryDescribe,
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) > 0 {
-				dom, _, err := org.FindDomain(args[0])
-				if err != nil {
-					return err
-				}
-				dctx.Domain = dom
-			}
 			return deployDiscoveryRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: org.CompleteDomains,
@@ -41,10 +34,6 @@ func DeployDiscoveryCmd(dctx *DeployContext) *cobra.Command {
 
 func deployDiscoveryRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 	org := dctx.Organization
-
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
 
 	if err := deployUnboundRun(ctx, dctx, false); err != nil {
 		return err

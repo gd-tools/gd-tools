@@ -9,28 +9,26 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployPostSRSdDescribe = `Deploy sender rewriting for forwarded email.
+const deployPostSRSdDescribe = `Deploy sender rewriting on the organization's mail server
 
-The command prepares DKIM signing and configures PostSRSd to rewrite
-envelope sender addresses.`
+The command configures PostSRSd to rewrite envelope sender addresses.`
 
 func DeployPostSRSdCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "14-postsrsd",
 		Short: "Deploy sender rewriting (SRS)",
 		Long:  deployPostSRSdDescribe,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployPostSRSdRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployPostSRSdRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
-
 	if err := deployOpenDKIMRun(ctx, dctx, false); err != nil {
 		return err
 	}

@@ -30,11 +30,11 @@ func DeployBasicsCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployBasicsRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+	org := dctx.Organization
+
 	if err := deployPrepareRun(ctx, dctx); err != nil {
 		return err
 	}
-
-	org := dctx.Organization
 
 	if ui.Dry() {
 		ui.DryShow("deploying basic system settings")

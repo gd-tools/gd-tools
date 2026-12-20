@@ -10,27 +10,29 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployOpenDKIMDescribe = `Deploy DKIM signing on the organization's mail server.
+const deployOpenDKIMDescribe = `Deploy DKIM signing on the organization's mail server
 
-The command prepares mail discovery and configures OpenDKIM for the
-organization's email domains.`
+The command configures OpenDKIM for the organization's email domains.`
 
 func DeployOpenDKIMCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "13-opendkim",
 		Short: "Deploy DKIM signing",
 		Long:  deployOpenDKIMDescribe,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployOpenDKIMRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployOpenDKIMRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
+	lyt := dctx.Layout
+	srv := dctx.Server
+	req := protocol.Request{}
 
 	if err := deployDiscoveryRun(ctx, dctx, false); err != nil {
 		return err
@@ -40,10 +42,6 @@ func deployOpenDKIMRun(ctx context.Context, dctx *DeployContext, finish bool) er
 		ui.DryShow("deploying OpenDKIM")
 		return nil
 	}
-
-	lyt := dctx.Layout
-	srv := dctx.Server
-	req := protocol.Request{}
 
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.DataPath("opendkim"),

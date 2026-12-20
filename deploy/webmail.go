@@ -6,6 +6,7 @@ import (
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
+	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
@@ -16,19 +17,20 @@ var (
 
 const deployWebmailDescribe = `Deploy Roundcube webmail on the organization's mail server
 
-The command prepares the mail server through Rspamd and configures webmail for all email domains.`
+The command configures webmail for a given or all email domains.`
 
 func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
-	// TODO org, _ := resource.GetOrganization(false)
+	org, _ := resource.GetOrganization(false)
 
 	webmailCmd := &cobra.Command{
-		Use:   "18-webmail",
+		Use:   "18-webmail [domain]",
 		Short: "Deploy Roundcube webmail",
 		Long:  deployWebmailDescribe,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployWebmailRun(cmd.Context(), dctx, true)
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteDomains,
 	}
 
 	flags := webmailCmd.Flags()
@@ -38,10 +40,6 @@ func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
-
 	if err := deployRspamdRun(ctx, dctx, false); err != nil {
 		return err
 	}

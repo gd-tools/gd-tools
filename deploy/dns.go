@@ -19,7 +19,7 @@ func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy CAA and A/AAAA records for the server",
 		Long:  deployDNSDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployDNSRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -43,13 +43,11 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 		return nil
 	}
 
-	ui.Verified("starting DNS deployment")
+	ui.Debug("starting DNS deployment")
 
 	srv := dctx.Server
 	opts := dns.OptionsDNS{
 		Provider: srv.Provider,
-		SkipDNS:  dctx.SkipDNS,
-		SkipMX:   dctx.SkipMX,
 	}
 
 	if err := dns.SetCAA(ctx, opts, srv.DomainName, srv.CAA); err != nil {
@@ -64,7 +62,7 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 		return err
 	}
 
-	ui.Verified("completed DNS deployment")
+	ui.Debug("completed DNS deployment")
 
 	return nil
 }
@@ -158,12 +156,6 @@ func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 	           }
 	   }
 	*/
-
-	return nil
-}
-
-func dnsAppsServer(ctx context.Context, dctx *DeployContext) error {
-	ui.Action("DNS for pure apps server")
 
 	return nil
 }

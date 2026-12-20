@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployCaddyDescribe = `Deploy Caddy on a given or the current server
+const deployCaddyDescribe = `Deploy Caddy on the current server
 
 Use the Caddy package installed during basic system setup.
 Generate the applicable reverse-proxy and site configuration.`
@@ -30,6 +30,8 @@ func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+	srv := dctx.Server
+
 	if err := deployDNSRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -38,8 +40,6 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 		ui.DryShow("deploying Caddy")
 		return nil
 	}
-
-	srv := dctx.Server
 
 	domains := []string{srv.FQDN()}
 	if err := DeployCertificate(ctx, dctx, "caddy", srv.Provider, domains...); err != nil {
@@ -61,6 +61,7 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 
 func caddyFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
+	org := dctx.Organization
 	srv := dctx.Server
 	req := protocol.Request{}
 
@@ -71,7 +72,7 @@ func caddyFiles(ctx context.Context, dctx *DeployContext) error {
 		Group:   "caddy",
 	})
 
-	if !dctx.IsMailServer() {
+	if srv.FQDN() != org.MailFQDN() {
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
 			Path:    lyt.CaddySitesPath(srv.FQDN() + ".caddy"),
@@ -107,19 +108,9 @@ func baseCaddySites(dctx *DeployContext) []protocol.File {
 	srv := dctx.Server
 	var sites []protocol.File
 
-	if dctx.IsMailServer() {
+	if srv.FQDN() != org.MailFQDN() {
 		for index := range org.Domains {
 			dom := &org.Domains[index]
-
-			sites = append(sites, protocol.File{
-				Task:    protocol.FileTaskWrite,
-				Path:    lyt.CaddySitePath(dom.DiscoverySiteName()),
-				Content: render.Parse("discovery/caddy", dom),
-				Mode:    0o644,
-				User:    "root",
-				Group:   "root",
-				Service: "caddy",
-			})
 
 			sites = append(sites, protocol.File{
 				Task:    protocol.FileTaskWrite,
@@ -131,16 +122,6 @@ func baseCaddySites(dctx *DeployContext) []protocol.File {
 				Service: "caddy",
 			})
 		}
-	} else {
-		sites = append(sites, protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    lyt.CaddySitePath(srv.FQDN()),
-			Content: render.Parse("system/apps.caddy", srv),
-			Mode:    0o644,
-			User:    "root",
-			Group:   "root",
-			Service: "caddy",
-		})
 	}
 
 	return sites

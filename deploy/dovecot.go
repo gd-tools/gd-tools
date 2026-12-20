@@ -12,28 +12,26 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployDovecotDescribe = `Deploy Dovecot on the organization's mail server.
+const deployDovecotDescribe = `Deploy Dovecot on the organization's mail server
 
-The command prepares Postfix and configures IMAP, local mail delivery and
-mail self-service.`
+The command configures IMAP, local mail delivery and mail self-service.`
 
 func DeployDovecotCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "16-dovecot",
 		Short: "Deploy the Dovecot IMAP server",
 		Long:  deployDovecotDescribe,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployDovecotRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
-
 	if err := deployPostfixRun(ctx, dctx, false); err != nil {
 		return err
 	}

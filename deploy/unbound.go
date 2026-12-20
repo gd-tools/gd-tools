@@ -12,10 +12,10 @@ import (
 
 const deployUnboundDescribe = `Deploy Unbound on the organization's mail server
 
-The command applies the common system infrastructure before configuring the DNS resolver.`
+The command configures the DNS resolver required for spam control.`
 
 func DeployUnboundCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "11-unbound",
 		Short: "Deploy the Unbound DNS resolver",
 		Long:  deployUnboundDescribe,
@@ -25,16 +25,14 @@ func DeployUnboundCmd(dctx *DeployContext) *cobra.Command {
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployUnboundRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 	lyt := dctx.Layout
 	srv := dctx.Server
 	req := protocol.Request{}
-
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
 
 	if ui.Dry() {
 		ui.DryShow("deploying unbound")

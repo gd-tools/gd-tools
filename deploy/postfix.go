@@ -23,30 +23,24 @@ const (
 
 const deployPostfixDescribe = `Deploy Postfix on the organization's mail server
 
-The command prepares sender rewriting and configures email domains,
-mailboxes, aliases and relay settings.`
+The command configures email domains, mailboxes, aliases and relay settings.`
 
 func DeployPostfixCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "15-postfix",
 		Short: "Deploy the Postfix SMTP server",
 		Long:  deployPostfixDescribe,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployPostfixRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
-
-	if _, _, err := dctx.Organization.FindDomain(dctx.Organization.Origin); err != nil {
-		return fmt.Errorf("primary mail domain %q is required: %w", dctx.Organization.Origin, err)
-	}
-
 	if err := deployPostSRSdRun(ctx, dctx, false); err != nil {
 		return err
 	}

@@ -6,21 +6,23 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deploySystemDescribe = `Deploy the common infrastructure on the current server.
+const deploySystemDescribe = `Deploy the common infrastructure on the current server
 
-The command runs through the Borg backup step, then applies service reloads
-and firewall rules.`
+The command runs through the Borg backup step, then applies service reloads and firewall rules.`
 
 func DeploySystemCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "system",
 		Short: "Deploy system infrastructure upto backup",
 		Long:  deploySystemDescribe,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deploySystemRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deploySystemRun(ctx context.Context, dctx *DeployContext, finish bool) error {

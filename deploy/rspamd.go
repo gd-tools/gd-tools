@@ -9,28 +9,26 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployRspamdDescribe = `Deploy Rspamd on the organization's mail server.
+const deployRspamdDescribe = `Deploy Rspamd on the organization's mail server
 
-The command prepares the mail server through Dovecot and configures spam
-filtering and reputation settings.`
+The command configures spam filtering and reputation settings.`
 
 func DeployRspamdCmd(dctx *DeployContext) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "17-rspamd",
 		Short: "Deploy spam filtering",
 		Long:  deployRspamdDescribe,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deployRspamdRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
+
+	return cmd
 }
 
 func deployRspamdRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if !dctx.IsMailServer() {
-		return ErrOnlyOnMailServer
-	}
-
 	if err := deployDovecotRun(ctx, dctx, false); err != nil {
 		return err
 	}
