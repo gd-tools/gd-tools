@@ -154,9 +154,13 @@ func (org *Organization) FindAccount(email string) (*Account, int, error) {
 	return nil, -1, fmt.Errorf("could not find account %q", email)
 }
 
-func (org *Organization) CompleteAccounts(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+func (org *Organization) CompleteAccounts(_ *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 	if org == nil {
 		panic("missing Organization in CompleteAccounts()")
+	}
+
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
 	var names []string

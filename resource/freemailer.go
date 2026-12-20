@@ -50,6 +50,10 @@ func (org *Organization) FindFreemailer(name string) (string, int, error) {
 func (org *Organization) CompleteFreemailer(_ *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
 	var matches []string
 
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+
 	for _, name := range org.Freemailers {
 		if strings.HasPrefix(name, strings.ToLower(prefix)) {
 			matches = append(matches, name)

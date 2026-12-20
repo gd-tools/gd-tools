@@ -139,6 +139,10 @@ func (org *Organization) CompleteCertificates(_ *cobra.Command, args []string, t
 		panic("missing Organization in CompleteCertificates()")
 	}
 
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+
 	var names []string
 	if len(args) == 0 {
 		certificates, err := org.CertificateNames()

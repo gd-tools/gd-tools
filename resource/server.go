@@ -330,12 +330,15 @@ func (org *Organization) CompleteServers(_ *cobra.Command, args []string, toComp
 		panic("missing Organization in CompleteServers()")
 	}
 
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+
 	var names []string
-	if len(args) == 0 {
-		for _, srv := range org.Servers {
-			if strings.HasPrefix(srv.FQDN(), toComplete) {
-				names = append(names, srv.FQDN())
-			}
+	for _, srv := range org.Servers {
+		fqdn := srv.FQDN()
+		if strings.HasPrefix(fqdn, toComplete) {
+			names = append(names, fqdn)
 		}
 	}
 

@@ -85,12 +85,14 @@ func (org *Organization) CompleteRedirects(_ *cobra.Command, args []string, pref
 		panic("missing Organization in CompleteRedirects()")
 	}
 
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+
 	var names []string
-	if len(args) == 0 {
-		for _, rdr := range org.Redirects {
-			if fqdn := rdr.FQDN(); strings.HasPrefix(fqdn, prefix) {
-				names = append(names, fqdn)
-			}
+	for _, rdr := range org.Redirects {
+		if fqdn := rdr.FQDN(); strings.HasPrefix(fqdn, prefix) {
+			names = append(names, fqdn)
 		}
 	}
 

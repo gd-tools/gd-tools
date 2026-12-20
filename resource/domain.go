@@ -307,14 +307,23 @@ func (org *Organization) FindDomain(name string) (*Domain, int, error) {
 	return nil, -1, fmt.Errorf("could not find domain %q", name)
 }
 
-func (org *Organization) CompleteDomains(cmd *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+// CompleteDomains suggests domain names according to the command:
+//   - create: suggest the origin when no domains exist yet
+//   - delete: suggest existing domains except the protected origin
+//   - otherwise: suggest all existing domains
+func (org *Organization) CompleteDomains(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 	if org == nil {
 		panic("missing Organization in CompleteDomains()")
+	}
+
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
 	var names []string
 
 	if cmd.Name() == "create" {
+		// Guide the user towards creating the origin as the first domain.
 		if len(org.Domains) == 0 && strings.HasPrefix(org.Origin, toComplete) {
 			names = append(names, org.Origin)
 		}
@@ -323,6 +332,7 @@ func (org *Organization) CompleteDomains(cmd *cobra.Command, _ []string, toCompl
 	}
 
 	for _, dom := range org.Domains {
+		// The origin domain cannot be deleted.
 		if cmd.Name() == "delete" && dom.DomName == org.Origin {
 			continue
 		}

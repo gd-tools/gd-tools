@@ -103,9 +103,13 @@ func (org *Organization) FindWordPress(fqdn string) (*WordPress, int, error) {
 }
 
 // CompleteWordPresses returns all WordPress instances matching a pattern.
-func (org *Organization) CompleteWordPresses(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+func (org *Organization) CompleteWordPresses(_ *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 	if org == nil {
 		panic("missing Organization in CompleteWordPresses()")
+	}
+
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
 	var names []string
