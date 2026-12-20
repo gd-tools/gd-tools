@@ -66,10 +66,13 @@ func redirectDNS(ctx context.Context, dctx *DeployContext) error {
 	rdr := dctx.Redirect
 	srv := dctx.Server
 
+	if dctx.SkipDNS {
+		ui.Action("skipping DNS for redirect deployment")
+		return nil
+	}
+
 	opts := dns.OptionsDNS{
 		Provider: rdr.Provider,
-		SkipDNS:  dctx.SkipDNS,
-		SkipMX:   dctx.SkipMX,
 	}
 
 	if err := dns.SetCNAME(ctx, opts, rdr.DomainName, rdr.HostName, srv.FQDN()); err != nil {

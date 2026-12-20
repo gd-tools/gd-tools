@@ -83,10 +83,13 @@ func nextcloudDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	nxt := dctx.Nextcloud
 
+	if dctx.SkipDNS {
+		ui.Action("skipping DNS for Nextcloud deployment")
+		return nil
+	}
+
 	opts := dns.OptionsDNS{
 		Provider: nxt.Provider,
-		SkipDNS:  dctx.SkipDNS,
-		SkipMX:   dctx.SkipMX,
 	}
 
 	if err := dns.SetCNAME(ctx, opts, nxt.DomainName, nxt.HostName, srv.FQDN()); err != nil {

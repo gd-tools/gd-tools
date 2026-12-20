@@ -94,10 +94,13 @@ func webmailDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	dom := dctx.Domain
 
+	if dctx.SkipDNS {
+		ui.Action("skipping DNS for webmail deployment")
+		return nil
+	}
+
 	opts := dns.OptionsDNS{
 		Provider: dom.Provider,
-		SkipDNS:  dctx.SkipDNS,
-		SkipMX:   dctx.SkipMX,
 	}
 
 	if err := dns.SetCNAME(ctx, opts, dom.DomName, org.WebmailHost, srv.FQDN()); err != nil {

@@ -76,10 +76,13 @@ func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	wpr := dctx.WordPress
 
+	if dctx.SkipDNS {
+		ui.Action("skipping DNS for WordPress deployment")
+		return nil
+	}
+
 	opts := dns.OptionsDNS{
 		Provider: wpr.Provider,
-		SkipDNS:  dctx.SkipDNS,
-		SkipMX:   dctx.SkipMX,
 	}
 
 	if err := dns.SetCNAME(ctx, opts, wpr.DomainName, wpr.HostName, srv.FQDN()); err != nil {

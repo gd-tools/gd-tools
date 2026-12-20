@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/ui"
@@ -30,10 +31,6 @@ func DeployOpenDKIMCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployOpenDKIMRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	lyt := dctx.Layout
-	srv := dctx.Server
-	req := protocol.Request{}
-
 	if err := deployDiscoveryRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -42,6 +39,73 @@ func deployOpenDKIMRun(ctx context.Context, dctx *DeployContext, finish bool) er
 		ui.DryShow("deploying OpenDKIM")
 		return nil
 	}
+
+	if err := openDKIMDNS(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := openDKIMFiles(ctx, dctx); err != nil {
+		return err
+	}
+
+	if finish {
+		if err := restartServices(ctx, dctx); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func openDKIMDNS(ctx context.Context, dctx *DeployContext) error {
+	org := dctx.Organization
+	srv := dctx.Server
+
+	if dctx.SkipDNS {
+		ui.Action("skipping DNS for OpenDKIM deployment")
+		return nil
+	}
+
+	for _, dom := range org.Domains {
+		opts := dns.OptionsDNS{
+			Provider: dom.Provider,
+			SkipMX:   dctx.SkipMX,
+		}
+
+		if err := dns.SetDMARC(ctx, opts, dom.DomName, dom.DMARC); err != nil {
+			return err
+		}
+
+		for _, dkim := range dom.DKIMs {
+			if dkim.CNAME != "" {
+				cname := dkim.Selector + "._domainkey"
+				if err := dns.SetCNAME(ctx, opts, dom.DomName, cname, dkim.CNAME); err != nil {
+					return err
+				}
+			} else {
+				if err := dns.SetDKIM(ctx, opts, dom.DomName, dkim.Selector, dkim.PubValue); err != nil {
+					return err
+				}
+			}
+		}
+
+		if err := dns.SetSPF(ctx, opts, dom.DomName, "@", dom.GetSPF()); err != nil {
+			return err
+		}
+		if dom.DomName == srv.DomainName {
+			if err := dns.SetSPF(ctx, opts, dom.DomName, dom.MailHost(), dom.GetSPF()); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func openDKIMFiles(ctx context.Context, dctx *DeployContext) error {
+	lyt := dctx.Layout
+	srv := dctx.Server
+	req := protocol.Request{}
 
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.DataPath("opendkim"),
@@ -139,12 +203,6 @@ func deployOpenDKIMRun(ctx context.Context, dctx *DeployContext, finish bool) er
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
-	}
-
-	if finish {
-		if err := restartServices(ctx, dctx); err != nil {
-			return err
-		}
 	}
 
 	return nil

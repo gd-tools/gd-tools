@@ -39,7 +39,7 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 	}
 
 	if dctx.SkipDNS {
-		ui.Action("skipping DNS")
+		ui.Action("skipping DNS for server Caddy deployment")
 		return nil
 	}
 
