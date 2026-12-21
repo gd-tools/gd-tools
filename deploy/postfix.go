@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/resource"
@@ -31,7 +32,7 @@ func DeployPostfixCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy the Postfix SMTP server",
 		Long:  deployPostfixDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployPostfixRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -48,6 +49,14 @@ func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) err
 	if ui.Dry() {
 		ui.DryShow("deploying Postfix")
 		return nil
+	}
+
+	if err := postfixDNS(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := postfixCertificate(ctx, dctx); err != nil {
+		return err
 	}
 
 	if err := postfixVmailUser(ctx, dctx); err != nil {
@@ -70,12 +79,83 @@ func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return err
 	}
 
+	/* TODO step-by-step
 	if err := postfixRelay(ctx, dctx); err != nil {
 		return err
 	}
+	*/
 
 	if finish {
 		if err := restartServices(ctx, dctx); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func postfixDNS(ctx context.Context, dctx *DeployContext) error {
+	org := dctx.Organization
+	srv := dctx.Server
+
+	if dctx.SkipDNS {
+		ui.Skip("skipping DNS for Postfix deployment")
+		return nil
+	}
+
+	for _, dom := range org.Domains {
+		// N.B. the records for the Origin domain were set by 03-dns.
+		if dom.FQDN() != org.MailFQDN() {
+			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, org.MailHost, srv.FQDN()); err != nil {
+				return err
+			}
+		}
+
+		if dom.Legacy {
+			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, "smtp", srv.FQDN()); err != nil {
+				return err
+			}
+		}
+
+		if dom.Alias != "" {
+			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, dom.Alias, srv.FQDN()); err != nil {
+				return err
+			}
+		}
+
+		if !dctx.SkipMX {
+			if err := dns.SetMX(ctx, dom.Provider, dom.DomName, dom.GetMXs()); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func postfixCertificate(ctx context.Context, dctx *DeployContext) error {
+	org := dctx.Organization
+
+	if dctx.SkipDNS {
+		ui.Skip("skipping certificate for Postfix deployment")
+		return nil
+	}
+
+	for _, dom := range org.Domains {
+		domains := dom.MailFQDNs()
+
+		if err := DeployCertificate(ctx, dctx, "postfix", dom.Provider, domains...); err != nil {
+			return err
+		}
+
+		/* TODO move to Dovecot
+		if err := DeployCertificate(ctx, dctx, "dovecot", dom.Provider, domains...); err != nil {
+			return err
+		}
+		*/
+
+		// This is for the mail-selfcare user interface.
+		if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, domains...); err != nil {
 			return err
 		}
 	}
@@ -133,7 +213,7 @@ func postfixConfig(ctx context.Context, dctx *DeployContext) error {
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
 	req.AddFile(protocol.File{
@@ -144,7 +224,7 @@ func postfixConfig(ctx context.Context, dctx *DeployContext) error {
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
@@ -155,23 +235,9 @@ func postfixConfig(ctx context.Context, dctx *DeployContext) error {
 }
 
 func postfixDomains(ctx context.Context, dctx *DeployContext) error {
-	req := postfixDomainsRequest(dctx)
-	_, err := Send(ctx, dctx, &req)
-	return err
-}
-
-func postfixDomainsRequest(dctx *DeployContext) protocol.Request {
 	lyt := dctx.Layout
 	org := dctx.Organization
 	req := protocol.Request{}
-
-	req.AddDirectory(protocol.Directory{
-		Path:     lyt.EtcPath("postfix", "tls"),
-		DirMode:  0o755,
-		FileMode: 0o644,
-		User:     "root",
-		Group:    "root",
-	})
 
 	req.AddDirectory(protocol.Directory{
 		Path:      lyt.MailboxesPath(),
@@ -214,7 +280,7 @@ func postfixDomainsRequest(dctx *DeployContext) protocol.Request {
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
 	req.AddFile(protocol.File{
@@ -225,22 +291,17 @@ func postfixDomainsRequest(dctx *DeployContext) protocol.Request {
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
-	return req
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func postfixMailboxes(ctx context.Context, dctx *DeployContext) error {
-	req, err := postfixMailboxesRequest(dctx)
-	if err != nil {
-		return err
-	}
-	_, err = Send(ctx, dctx, &req)
-	return err
-}
-
-func postfixMailboxesRequest(dctx *DeployContext) (protocol.Request, error) {
 	lyt := dctx.Layout
 	org := dctx.Organization
 	req := protocol.Request{}
@@ -270,7 +331,7 @@ func postfixMailboxesRequest(dctx *DeployContext) (protocol.Request, error) {
 
 		data, err := json.MarshalIndent(acct.Mailbox(), "", "  ")
 		if err != nil {
-			return protocol.Request{}, err
+			return err
 		}
 
 		req.AddFile(protocol.File{
@@ -291,19 +352,17 @@ func postfixMailboxesRequest(dctx *DeployContext) (protocol.Request, error) {
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
-	return req, nil
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func postfixAliases(ctx context.Context, dctx *DeployContext) error {
-	req := postfixAliasesRequest(dctx)
-	_, err := Send(ctx, dctx, &req)
-	return err
-}
-
-func postfixAliasesRequest(dctx *DeployContext) protocol.Request {
 	lyt := dctx.Layout
 	org := dctx.Organization
 	req := protocol.Request{}
@@ -334,10 +393,14 @@ func postfixAliasesRequest(dctx *DeployContext) protocol.Request {
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
-	return req
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func postfixRelay(ctx context.Context, dctx *DeployContext) error {
@@ -366,7 +429,7 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
 	// Sender-dependent relay selection.
@@ -391,7 +454,7 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
 	// Require TLS for the SMTP2GO relay.
@@ -409,7 +472,7 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
-		Service: lyt.LibStatePath("postfix"),
+		Service: "postfix",
 	})
 
 	if _, err := Send(ctx, dctx, &req); err != nil {

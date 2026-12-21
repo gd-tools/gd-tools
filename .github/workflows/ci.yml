@@ -33,7 +33,7 @@ jobs:
         run: go install golang.org/x/tools/cmd/goimports@v0.53.0
 
       - name: Check
-        run: make format-check check test-race
+        run: make embedded-agent format-check check test-race
 
       - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94
         with:

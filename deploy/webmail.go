@@ -27,7 +27,7 @@ func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy Roundcube webmail",
 		Long:  deployWebmailDescribe,
 		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWebmailRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: org.CompleteDomains,
@@ -99,11 +99,7 @@ func webmailDNS(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	opts := dns.OptionsDNS{
-		Provider: dom.Provider,
-	}
-
-	if err := dns.SetCNAME(ctx, opts, dom.DomName, org.WebmailHost, srv.FQDN()); err != nil {
+	if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, org.WebmailHost, srv.FQDN()); err != nil {
 		return err
 	}
 

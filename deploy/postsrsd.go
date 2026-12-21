@@ -19,7 +19,7 @@ func DeployPostSRSdCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy sender rewriting (SRS)",
 		Long:  deployPostSRSdDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployPostSRSdRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

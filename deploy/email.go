@@ -16,7 +16,7 @@ func DeployEmailCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy system and email infrastructure",
 		Long:  deployEmailDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployEmailRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

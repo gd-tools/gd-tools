@@ -12,8 +12,6 @@ const (
 	DomainInfoName    = ".info.json"
 	DomainLogoName    = ".logo.png"
 	DomainFaviconName = ".favicon.png"
-
-	CertSyncMail = "# CERTSYNC_MAIL "
 )
 
 type Address struct {

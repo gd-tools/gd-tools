@@ -20,7 +20,7 @@ func DeployDirectoriesCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy common system directories",
 		Long:  deployDirectoriesDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployDirectoriesRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

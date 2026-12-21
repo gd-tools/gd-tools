@@ -21,7 +21,7 @@ func DeployOpenDKIMCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy DKIM signing",
 		Long:  deployOpenDKIMDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployOpenDKIMRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -67,34 +67,31 @@ func openDKIMDNS(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	for _, dom := range org.Domains {
-		opts := dns.OptionsDNS{
-			Provider: dom.Provider,
-			SkipMX:   dctx.SkipMX,
-		}
-
-		if err := dns.SetDMARC(ctx, opts, dom.DomName, dom.DMARC); err != nil {
+		if err := dns.SetDMARC(ctx, dom.Provider, dom.DomName, dom.DMARC); err != nil {
 			return err
 		}
 
 		for _, dkim := range dom.DKIMs {
 			if dkim.CNAME != "" {
 				cname := dkim.Selector + "._domainkey"
-				if err := dns.SetCNAME(ctx, opts, dom.DomName, cname, dkim.CNAME); err != nil {
+				if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, cname, dkim.CNAME); err != nil {
 					return err
 				}
 			} else {
-				if err := dns.SetDKIM(ctx, opts, dom.DomName, dkim.Selector, dkim.PubValue); err != nil {
+				if err := dns.SetDKIM(ctx, dom.Provider, dom.DomName, dkim.Selector, dkim.PubValue); err != nil {
 					return err
 				}
 			}
 		}
 
-		if err := dns.SetSPF(ctx, opts, dom.DomName, "@", dom.GetSPF()); err != nil {
-			return err
-		}
-		if dom.DomName == srv.DomainName {
-			if err := dns.SetSPF(ctx, opts, dom.DomName, dom.MailHost(), dom.GetSPF()); err != nil {
+		if !dctx.SkipMX {
+			if err := dns.SetSPF(ctx, dom.Provider, dom.DomName, "@", dom.GetSPF()); err != nil {
 				return err
+			}
+			if dom.DomName == srv.DomainName {
+				if err := dns.SetSPF(ctx, dom.Provider, dom.DomName, dom.MailHost(), dom.GetSPF()); err != nil {
+					return err
+				}
 			}
 		}
 	}

@@ -28,7 +28,7 @@ func DeployNextcloudCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a Nextcloud instance",
 		Long:  deployNextcloudDescribe,
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployNextcloudRun(cmd.Context(), dctx)
 		},
 		ValidArgsFunction: org.CompleteNextclouds,
@@ -88,11 +88,7 @@ func nextcloudDNS(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	opts := dns.OptionsDNS{
-		Provider: nxt.Provider,
-	}
-
-	if err := dns.SetCNAME(ctx, opts, nxt.DomainName, nxt.HostName, srv.FQDN()); err != nil {
+	if err := dns.SetCNAME(ctx, nxt.Provider, nxt.DomainName, nxt.HostName, srv.FQDN()); err != nil {
 		return err
 	}
 

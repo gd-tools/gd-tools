@@ -19,7 +19,7 @@ func DeployRspamdCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy spam filtering",
 		Long:  deployRspamdDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployRspamdRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

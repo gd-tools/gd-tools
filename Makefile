@@ -11,17 +11,17 @@ AGENT    = deploy/artifacts/gd-tools-linux-amd64
 PROJECT  = github.com/gd-tools/gd-tools
 LICENSES = MIT,BSD-2-Clause,BSD-3-Clause,Apache-2.0
 
-.PHONY: all binaries embedded-agent embedded-gdt install clean \
+.PHONY: all binaries embedded-agent install clean \
         format format-check check vet test test-race cover \
         license completion pull push
 
 all: binaries
 
-binaries: format
-	CGO_ENABLED=0 $(GO) build \
+binaries:
+	$(MAKE) embedded-agent VERSION="$(VERSION)" DATE="$(DATE)"
+	$(MAKE) format
+	CGO_ENABLED=0 $(GO) build -trimpath \
 		-ldflags "$(LDFLAGS)" -o bin/gdt ./gdt
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 $(GO) build \
-		-ldflags "$(LDFLAGS)" -o bin/gd-tools ./gd-tools
 	ctags -R --languages=Go .
 
 embedded-agent:
@@ -29,16 +29,11 @@ embedded-agent:
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 $(GO) build \
 		-trimpath -ldflags "$(LDFLAGS)" -o $(AGENT) ./gd-tools
 
-embedded-gdt: embedded-agent
-	CGO_ENABLED=0 $(GO) build -trimpath -tags embedagent \
-		-ldflags "$(LDFLAGS)" -o bin/gdt ./gdt
-	ctags -R --languages=Go .
-
-install: embedded-gdt
+install:
 	sudo install bin/gdt /usr/local/bin
 
 clean:
-	rm -f bin/gdt bin/gd-tools $(AGENT) tags
+	rm -f bin/gdt $(AGENT) tags
 	rm -rf dist
 
 format:
@@ -46,8 +41,7 @@ format:
 	$(GO) mod tidy
 
 format-check:
-	@output=$$(goimports -l .) && \
-		test -z "$$output" || { echo "$$output"; exit 1; }
+	@output=$$(goimports -l .) && test -z "$$output" || { echo "$$output"; exit 1; }
 
 check: vet test
 

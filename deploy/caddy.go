@@ -30,8 +30,6 @@ func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	srv := dctx.Server
-
 	if err := deployDNSRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -41,8 +39,7 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 		return nil
 	}
 
-	domains := []string{srv.FQDN()}
-	if err := DeployCertificate(ctx, dctx, "caddy", srv.Provider, domains...); err != nil {
+	if err := caddyCertificate(ctx, dctx); err != nil {
 		return err
 	}
 
@@ -54,6 +51,26 @@ func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error
 		if err := restartServices(ctx, dctx); err != nil {
 			return err
 		}
+	}
+
+	return nil
+}
+
+func caddyCertificate(ctx context.Context, dctx *DeployContext) error {
+	org := dctx.Organization
+	srv := dctx.Server
+
+	if dctx.SkipDNS {
+		ui.Skip("skipping certificate for Caddy deployment")
+		return nil
+	}
+
+	if srv.FQDN() == org.MailFQDN() {
+		return nil // Certificate will be managed by 15-postfix
+	}
+
+	if err := DeployCertificate(ctx, dctx, "caddy", srv.Provider, srv.FQDN()); err != nil {
+		return err
 	}
 
 	return nil

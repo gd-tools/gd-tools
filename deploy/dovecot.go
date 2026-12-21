@@ -22,7 +22,7 @@ func DeployDovecotCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy the Dovecot IMAP server",
 		Long:  deployDovecotDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployDovecotRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

@@ -10,7 +10,7 @@ type MX struct {
 }
 
 // SetMX creates or updates the MX RRSet for a domain.
-func SetMX(ctx context.Context, opts OptionsDNS, zone string, records []RRecord) error {
+func SetMX(ctx context.Context, provider, zone string, records []RRecord) error {
 	rrset := RRSet{
 		Name:    "@",
 		Type:    RR_MX,
@@ -18,5 +18,5 @@ func SetMX(ctx context.Context, opts OptionsDNS, zone string, records []RRecord)
 		Mode:    RRSetReplace,
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }

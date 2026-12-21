@@ -5,7 +5,7 @@ import (
 )
 
 // SetDMARC creates or updates the DMARC RRSet for a domain.
-func SetDMARC(ctx context.Context, opts OptionsDNS, zone, dmarc string) error {
+func SetDMARC(ctx context.Context, provider, zone, dmarc string) error {
 	record := RRecord{
 		Prio:  0,
 		Value: dmarc,
@@ -18,5 +18,5 @@ func SetDMARC(ctx context.Context, opts OptionsDNS, zone, dmarc string) error {
 		Mode:    RRSetReplace,
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }

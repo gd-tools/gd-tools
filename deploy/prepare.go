@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	_ "embed"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -17,6 +18,9 @@ import (
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 )
+
+//go:embed artifacts/gd-tools-linux-amd64
+var embeddedAgent []byte
 
 // Hook for SFTP client creation.
 var newSFTPClient = func(client *ssh.Client) (*sftp.Client, error) {
@@ -126,12 +130,7 @@ func uploadFiles(lyt *layout.Layout, srv *resource.Server, client *ssh.Client, r
 
 	if remoteBinary != "" {
 		ui.Action(fmt.Sprintf("uploading bootstrap installer (%s)", foundation.GetVersion()))
-		binData, err := bootstrapAgentBinary()
-		if err != nil {
-			return err
-		}
-
-		if err := transport.WriteRemoteFile(fs, remoteBinary, binData, 0o755); err != nil {
+		if err := transport.WriteRemoteFile(fs, remoteBinary, embeddedAgent, 0o755); err != nil {
 			return fmt.Errorf("failed to upload %s: %w", remoteBinary, err)
 		}
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 // SetCAA creates or updates the CAA RRSet for a domain.
-func SetCAA(ctx context.Context, opts OptionsDNS, zone, caa string) error {
+func SetCAA(ctx context.Context, provider, zone, caa string) error {
 	if caa == "" {
 		return nil
 	}
@@ -32,5 +32,5 @@ func SetCAA(ctx context.Context, opts OptionsDNS, zone, caa string) error {
 		Mode:    RRSetReplace,
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }

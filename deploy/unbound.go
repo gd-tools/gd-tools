@@ -20,7 +20,7 @@ func DeployUnboundCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy the Unbound DNS resolver",
 		Long:  deployUnboundDescribe,
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployUnboundRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: cobra.NoFileCompletions,

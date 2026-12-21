@@ -246,7 +246,7 @@ type Smtp2goCNAMEs struct {
 	ReturnPathName string
 	dkimTarget     string
 	returnTarget   string
-	opts           OptionsDNS
+	Provider       string
 }
 
 // FQDNs returns the record owners in the same form used by the DNS providers.
@@ -255,7 +255,7 @@ func (records Smtp2goCNAMEs) FQDNs() (dkim, returnPath string) {
 }
 
 // PrepareSmtp2go obtains both CNAMEs before any DNS record is written.
-func PrepareSmtp2go(ctx context.Context, opts OptionsDNS, domain string) (Smtp2goCNAMEs, error) {
+func PrepareSmtp2go(ctx context.Context, provider, domain string) (Smtp2goCNAMEs, error) {
 	info, err := smtp2goEnsureDomain(ctx, domain)
 	if err != nil {
 		return Smtp2goCNAMEs{}, err
@@ -273,17 +273,17 @@ func PrepareSmtp2go(ctx context.Context, opts OptionsDNS, domain string) (Smtp2g
 	}
 	return Smtp2goCNAMEs{
 		Domain: domain, DKIMName: dkim + "._domainkey", ReturnPathName: returnPath,
-		dkimTarget: dkimTarget, returnTarget: returnTarget, opts: opts,
+		dkimTarget: dkimTarget, returnTarget: returnTarget, Provider: provider,
 	}, nil
 }
 
 // Apply writes the validated CNAMEs and verifies them with SMTP2GO.
 func (records Smtp2goCNAMEs) Apply(ctx context.Context) error {
 	domain := records.Domain
-	if err := SetCNAME(ctx, records.opts, domain, records.DKIMName, records.dkimTarget); err != nil {
+	if err := SetCNAME(ctx, records.Provider, domain, records.DKIMName, records.dkimTarget); err != nil {
 		return err
 	}
-	if err := SetCNAME(ctx, records.opts, domain, records.ReturnPathName, records.returnTarget); err != nil {
+	if err := SetCNAME(ctx, records.Provider, domain, records.ReturnPathName, records.returnTarget); err != nil {
 		return err
 	}
 

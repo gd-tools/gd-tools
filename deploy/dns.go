@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
@@ -29,6 +28,8 @@ func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
+	srv := dctx.Server
+
 	if err := deployDirectoriesRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -43,100 +44,29 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 		return nil
 	}
 
-	ui.Debug("starting DNS deployment")
-
-	srv := dctx.Server
-	opts := dns.OptionsDNS{
-		Provider: srv.Provider,
-	}
-
-	if err := dns.SetCAA(ctx, opts, srv.DomainName, srv.CAA); err != nil {
+	if err := dns.SetCAA(ctx, srv.Provider, srv.DomainName, srv.CAA); err != nil {
 		return err
 	}
 
-	if err := dns.SetA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv4Addr); err != nil {
+	if err := dns.SetA(ctx, srv.Provider, srv.DomainName, srv.HostName, srv.IPv4Addr); err != nil {
 		return err
 	}
 
-	if err := dns.SetAAAA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv6Addr); err != nil {
+	if err := dns.SetAAAA(ctx, srv.Provider, srv.DomainName, srv.HostName, srv.IPv6Addr); err != nil {
 		return err
 	}
-
-	ui.Debug("completed DNS deployment")
 
 	return nil
 }
 
 func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
-	srv := dctx.Server
 
 	var smtp2goRecords []dns.Smtp2goCNAMEs
 
 	for _, dom := range org.Domains {
-		opts := dns.OptionsDNS{
-			Provider: dom.Provider,
-			SkipDNS:  dctx.SkipDNS,
-			SkipMX:   dctx.SkipMX,
-		}
-
-		hosts := append([]string{dom.MailHost()}, dom.AliasHosts()...)
-
-		for _, host := range hosts {
-			if host == "@" || protocol.MakeFQDN(host, dom.DomName) == srv.FQDN() {
-				if err := dns.SetA(ctx, opts, dom.DomName, host, srv.IPv4Addr); err != nil {
-					return err
-				}
-				if err := dns.SetAAAA(ctx, opts, dom.DomName, host, srv.IPv6Addr); err != nil {
-					return err
-				}
-			} else {
-				if err := dns.SetCNAME(ctx, opts, dom.DomName, host, srv.FQDN()); err != nil {
-					return err
-				}
-			}
-		}
-
-		if err := dns.SetDMARC(ctx, opts, dom.DomName, dom.DMARC); err != nil {
-			return err
-		}
-
-		for _, dkim := range dom.DKIMs {
-			if dkim.CNAME != "" {
-				cname := dkim.Selector + "._domainkey"
-				if err := dns.SetCNAME(ctx, opts, dom.DomName, cname, dkim.CNAME); err != nil {
-					return err
-				}
-			} else {
-				if err := dns.SetDKIM(ctx, opts, dom.DomName, dkim.Selector, dkim.PubValue); err != nil {
-					return err
-				}
-			}
-		}
-
-		if err := dns.SetCAA(ctx, opts, dom.DomName, dom.CAA); err != nil {
-			return err
-		}
-
-		if err := dns.SetMX(ctx, opts, dom.DomName, dom.GetMXs()); err != nil {
-			return err
-		}
-
-		if err := dns.SetSPF(ctx, opts, dom.DomName, "@", dom.GetSPF()); err != nil {
-			return err
-		}
-		if dom.DomName == srv.DomainName {
-			if err := dns.SetSPF(ctx, opts, dom.DomName, dom.MailHost(), dom.GetSPF()); err != nil {
-				return err
-			}
-		}
-
-		if err := dns.SetSTS(ctx, opts, dom.DomName); err != nil {
-			return err
-		}
-
 		if dom.Smtp2go && !dctx.SkipSmtp2go {
-			records, err := dns.PrepareSmtp2go(ctx, opts, dom.DomName)
+			records, err := dns.PrepareSmtp2go(ctx, dom.Provider, dom.DomName)
 			if err != nil {
 				return err
 			}
@@ -174,22 +104,6 @@ func VerifyServerPTR(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 	ui.Debug("PTR %s -> %s", srv.IPv6Addr, fqdn)
-
-	/* TODO remove
-	opts := dns.OptionsDNS{
-		Provider: srv.Provider,
-		SkipDNS:  dctx.SkipDNS,
-		SkipMX:   dctx.SkipMX,
-	}
-
-	if err := dns.SetA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv4Addr); err != nil {
-		return err
-	}
-
-	if err := dns.SetAAAA(ctx, opts, srv.DomainName, srv.HostName, srv.IPv6Addr); err != nil {
-		return err
-	}
-	*/
 
 	return nil
 }

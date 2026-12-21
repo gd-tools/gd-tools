@@ -21,10 +21,6 @@ const (
 	DefaultDMARC = "v=DMARC1; p=quarantine; pct=100; adkim=s; aspf=s"
 )
 
-var (
-	DiscoveryHosts = []string{"autoconfig", "autodiscover", "mta-sts"}
-)
-
 // Domain is the persistent configuration of an email domain.
 type Domain struct {
 	// Runtime header.
@@ -112,11 +108,6 @@ func (dom Domain) SelfcarePort() int {
 	return dom.Webmail.Port + 1
 }
 
-// CertSyncMail renders the marker for postfix/dovecot syncing.
-func (dom Domain) CertSyncMail() string {
-	return protocol.CertSyncMail
-}
-
 // MailHost returns the configured relative name for mail and selfcare.
 func (dom Domain) MailHost() string {
 	return dom.Organization.MailHost
@@ -161,46 +152,29 @@ func (dom Domain) MailFQDNs() []string {
 	return dom.fqdns(dom.MailHosts())
 }
 
-// MailAliasFQDNs returns the additional mail names that need their own Caddy site blocks.
-func (dom Domain) MailAliasFQDNs() []string {
-	return dom.fqdns(dom.MailHosts()[1:])
-}
-
-// AutoFQDN returns the FQDN for the discovery certificate.
-func (dom Domain) AutoFQDN() string {
-	return protocol.MakeFQDN(DiscoveryHosts[0], dom.DomName)
+// DiscoveryHosts returns the relative names served by the discovery site.
+func (dom Domain) DiscoveryHosts() []string {
+	return []string{"autoconfig", "autodiscover", "mta-sts"}
 }
 
 // DiscoveryFQDNs returns the public names served by the discovery site.
 func (dom Domain) DiscoveryFQDNs() []string {
-	return dom.fqdns(DiscoveryHosts)
+	return dom.fqdns(dom.DiscoveryHosts())
 }
 
-// AliasHosts returns the relative DNS aliases for discovery and additional mail names.
-func (dom Domain) AliasHosts() []string {
-	return append(DiscoveryHosts, dom.MailHosts()[1:]...)
+// DiscoverySite returns the filename for the discovery site.
+func (dom Domain) DiscoverySite() string {
+	return protocol.MakeFQDN(dom.DiscoveryHosts()[0], dom.DomName)
 }
 
-// AliasFQDNs returns the fully qualified DNS aliases.
-func (dom Domain) AliasFQDNs() []string {
-	names := dom.AliasHosts()
-
-	for i, host := range names {
-		if host == "@" {
-			names[i] = dom.DomName
-		} else {
-			names[i] = protocol.MakeFQDN(host, dom.DomName)
-		}
-	}
-
-	return names
-}
-
+// Internal function to turn a list of hosts into FQDNs.
 func (dom Domain) fqdns(hosts []string) []string {
 	var names []string
+
 	for _, host := range hosts {
 		names = append(names, protocol.MakeFQDN(host, dom.DomName))
 	}
+
 	return names
 }
 

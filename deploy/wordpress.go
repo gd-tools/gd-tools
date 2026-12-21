@@ -28,7 +28,7 @@ func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a WordPress instance",
 		Long:  deployWordPressDescribe,
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWordPressRun(cmd.Context(), dctx)
 		},
 		ValidArgsFunction: org.CompleteWordPresses,
@@ -81,19 +81,15 @@ func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	opts := dns.OptionsDNS{
-		Provider: wpr.Provider,
-	}
-
-	if err := dns.SetCNAME(ctx, opts, wpr.DomainName, wpr.HostName, srv.FQDN()); err != nil {
+	if err := dns.SetCNAME(ctx, wpr.Provider, wpr.DomainName, wpr.HostName, srv.FQDN()); err != nil {
 		return err
 	}
 
 	if wpr.IsWWW() {
-		if err := dns.SetA(ctx, opts, wpr.DomainName, "@", srv.IPv4Addr); err != nil {
+		if err := dns.SetA(ctx, wpr.Provider, wpr.DomainName, "@", srv.IPv4Addr); err != nil {
 			return err
 		}
-		if err := dns.SetAAAA(ctx, opts, wpr.DomainName, "@", srv.IPv6Addr); err != nil {
+		if err := dns.SetAAAA(ctx, wpr.Provider, wpr.DomainName, "@", srv.IPv6Addr); err != nil {
 			return err
 		}
 	}

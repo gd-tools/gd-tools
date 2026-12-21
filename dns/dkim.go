@@ -4,7 +4,7 @@ import (
 	"context"
 )
 
-func SetDKIM(ctx context.Context, opts OptionsDNS, zone, selector, value string) error {
+func SetDKIM(ctx context.Context, provider, zone, selector, value string) error {
 	record := RRecord{
 		Prio:  0,
 		Value: "v=DKIM1; " + value,
@@ -17,5 +17,5 @@ func SetDKIM(ctx context.Context, opts OptionsDNS, zone, selector, value string)
 		Mode:    RRSetReplace,
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }

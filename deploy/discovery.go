@@ -23,7 +23,7 @@ func DeployDiscoveryCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy email client auto-configuration",
 		Long:  deployDiscoveryDescribe,
 		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployDiscoveryRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: org.CompleteDomains,
@@ -96,18 +96,16 @@ func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	opts := dns.OptionsDNS{
-		Provider: dom.Provider,
-	}
-
-	for _, host := range resource.DiscoveryHosts {
-		if err := dns.SetCNAME(ctx, opts, dom.DomName, host, srv.FQDN()); err != nil {
+	for _, host := range dom.DiscoveryHosts() {
+		if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, host, srv.FQDN()); err != nil {
 			return err
 		}
 	}
 
-	if err := dns.SetSTS(ctx, opts, dom.DomName); err != nil {
-		return err
+	if !dctx.SkipMX {
+		if err := dns.SetSTS(ctx, dom.Provider, dom.DomName); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -188,10 +186,9 @@ func discoveryDomainFiles(ctx context.Context, dctx *DeployContext) error {
 		Group:   "root",
 	})
 
-	site := protocol.MakeFQDN(resource.DiscoveryHosts[0], dom.DomName)
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    lyt.CaddySitesPath(site + ".caddy"),
+		Path:    lyt.CaddySitesPath(dom.DiscoverySite() + ".caddy"),
 		Content: render.Parse("discovery/caddy", dom),
 		Mode:    0o640,
 		User:    "root",

@@ -8,7 +8,7 @@ import (
 //
 // This is required by modern receivers (Microsoft, Apple, Google)
 // who validate SPF against the envelope/HELO domain, not only the From domain.
-func SetSPF(ctx context.Context, opts OptionsDNS, zone, name, value string) error {
+func SetSPF(ctx context.Context, provider, zone, name, value string) error {
 	record := RRecord{
 		Prio:  0,
 		Value: value,
@@ -22,5 +22,5 @@ func SetSPF(ctx context.Context, opts OptionsDNS, zone, name, value string) erro
 		Prefix:  "v=spf1",
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }

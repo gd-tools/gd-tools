@@ -24,7 +24,7 @@ func DeployRedirectCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a web redirect",
 		Long:  deployRedirectDescribe,
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployRedirectRun(cmd.Context(), dctx)
 		},
 		ValidArgsFunction: org.CompleteRedirects,
@@ -71,19 +71,15 @@ func redirectDNS(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	opts := dns.OptionsDNS{
-		Provider: rdr.Provider,
-	}
-
-	if err := dns.SetCNAME(ctx, opts, rdr.DomainName, rdr.HostName, srv.FQDN()); err != nil {
+	if err := dns.SetCNAME(ctx, rdr.Provider, rdr.DomainName, rdr.HostName, srv.FQDN()); err != nil {
 		return err
 	}
 
 	if rdr.IsWWW() {
-		if err := dns.SetA(ctx, opts, rdr.DomainName, "@", srv.IPv4Addr); err != nil {
+		if err := dns.SetA(ctx, rdr.Provider, rdr.DomainName, "@", srv.IPv4Addr); err != nil {
 			return err
 		}
-		if err := dns.SetAAAA(ctx, opts, rdr.DomainName, "@", srv.IPv6Addr); err != nil {
+		if err := dns.SetAAAA(ctx, rdr.Provider, rdr.DomainName, "@", srv.IPv6Addr); err != nil {
 			return err
 		}
 	}

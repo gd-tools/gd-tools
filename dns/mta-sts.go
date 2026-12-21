@@ -5,19 +5,19 @@ import (
 )
 
 // SetSTS announces the MTA-STS policy for the given domain.
-func SetSTS(ctx context.Context, opts OptionsDNS, zone string) error {
-	if err := stsInfo(ctx, opts, zone); err != nil {
+func SetSTS(ctx context.Context, provider, zone string) error {
+	if err := stsInfo(ctx, provider, zone); err != nil {
 		return err
 	}
 
-	if err := stsReport(ctx, opts, zone); err != nil {
+	if err := stsReport(ctx, provider, zone); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func stsInfo(ctx context.Context, opts OptionsDNS, zone string) error {
+func stsInfo(ctx context.Context, provider, zone string) error {
 	record := RRecord{
 		Prio:  0,
 		Value: "v=STSv1; id=20250724-1", // My birthday, in gd-tools first year :-)
@@ -30,10 +30,10 @@ func stsInfo(ctx context.Context, opts OptionsDNS, zone string) error {
 		Mode:    RRSetReplace,
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }
 
-func stsReport(ctx context.Context, opts OptionsDNS, zone string) error {
+func stsReport(ctx context.Context, provider, zone string) error {
 	record := RRecord{
 		Prio:  0,
 		Value: "v=TLSRPTv1; rua=mailto:postmaster@" + zone,
@@ -46,5 +46,5 @@ func stsReport(ctx context.Context, opts OptionsDNS, zone string) error {
 		Mode:    RRSetReplace,
 	}
 
-	return ExecuteDNS(ctx, opts, zone, rrset)
+	return ExecuteDNS(ctx, provider, zone, rrset)
 }
