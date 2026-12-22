@@ -44,7 +44,7 @@ func updateAccountRun(cmd *cobra.Command, email string) error {
 		return err
 	}
 
-	acct, _, err := org.FindAccount(email)
+	acct, _, err := org.FindAccount(email, false)
 	if err != nil {
 		return err
 	}
@@ -62,6 +62,8 @@ func updateAccountRun(cmd *cobra.Command, email string) error {
 	if updateErr != nil {
 		return updateErr
 	}
+
+	// TODO check for duplicate aliases
 
 	if IsAdmin.BoolChanged(cmd) && !acct.IsAdmin {
 		dom, _, err := org.FindDomain(acct.DomainName())

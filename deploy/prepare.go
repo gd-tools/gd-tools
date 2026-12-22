@@ -46,9 +46,11 @@ func deployPrepareRun(ctx context.Context, dctx *DeployContext) error {
 
 	// Best case: agent is already running with the expected version.
 	if err := SendHello(ctx, dctx); err == nil {
-		msg := "agent is running and version is matching"
-		if dctx.AppReady {
-			msg += " (AppReady)"
+		msg := "agent is running and its version matches"
+		if dctx.EmailOK {
+			msg += " (EmailOK)"
+		} else if dctx.SystemOK {
+			msg += " (SystemOK)"
 		}
 		ui.Verified(msg)
 		return nil
@@ -71,6 +73,7 @@ func deployPrepareRun(ctx context.Context, dctx *DeployContext) error {
 	execBinary := lyt.BootstrapBinary()
 	uploadBinary := execBinary
 
+	// This compares the build date, so is version independent.
 	ok, err := transport.RemoteCmdExists(client, execBinary)
 	if err != nil {
 		return err
@@ -103,9 +106,11 @@ func waitForAgent(ctx context.Context, dctx *DeployContext, attempts int, delay 
 
 	for i := 1; i <= attempts; i++ {
 		if err := SendHello(ctx, dctx); err == nil {
-			msg := "agent is available to take orders"
-			if dctx.AppReady {
-				msg += " (AppReady)"
+			msg := "agent is now available to take orders"
+			if dctx.EmailOK {
+				msg += " (EmailOK)"
+			} else if dctx.SystemOK {
+				msg += " (SystemOK)"
 			}
 			ui.Verified(msg)
 			return nil

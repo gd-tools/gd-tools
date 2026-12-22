@@ -31,6 +31,8 @@ func FileHandler(lyt *layout.Layout, file protocol.File) (string, bool, error) {
 		return handleFilePostmap(lyt, file)
 	case protocol.FileTaskService:
 		return handleFileService(lyt, file)
+	case protocol.FileTaskCompose:
+		return handleFileCompose(lyt, file)
 	}
 
 	return "", false, fmt.Errorf("unsupported file task %q", file.Task)
@@ -210,4 +212,33 @@ func handleFileService(lyt *layout.Layout, file protocol.File) (string, bool, er
 	}
 
 	return fmt.Sprintf("[ok] service %q is active", service), false, nil
+}
+
+func handleFileCompose(lyt *layout.Layout, file protocol.File) (string, bool, error) {
+	_, changed, err := handleFileWrite(lyt, file)
+	if err != nil {
+		return "", false, err
+	}
+
+	policy := "missing"
+	if file.Pull {
+		policy = "always"
+	}
+
+	args := []string{
+		"compose", "-f", file.Path, "up",
+		"--pull", policy,
+		"--wait",
+		"--wait-timeout", "180",
+	}
+
+	if err := lyt.RunCommand("docker", args...); err != nil {
+		return "", false, fmt.Errorf("failed to start Compose project %q: %w", file.Path, err)
+	}
+
+	if changed {
+		return fmt.Sprintf("[do] Compose project %q has been configured", file.Path), true, nil
+	}
+
+	return fmt.Sprintf("[ok] Compose project %q is running", file.Path), false, nil
 }

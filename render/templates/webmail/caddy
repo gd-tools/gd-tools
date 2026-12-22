@@ -1,8 +1,10 @@
 #
-# Caddy configuration
+# Caddy configuration for Roundcube webmail
 #
 # Created by gd-tools - do not edit.
 #
 {{ .WebmailFQDN }} {
+	tls {{ .Layout.CaddyTLSPath .WebmailFQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .WebmailFQDN "privkey.pem" }}
+
 	reverse_proxy 127.0.0.1:{{ .Webmail.Port }}
 }

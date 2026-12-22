@@ -138,7 +138,7 @@ func (org *Organization) SortAccounts() {
 }
 
 // FindAccount returns the account and its index in the organization slice.
-func (org *Organization) FindAccount(email string) (*Account, int, error) {
+func (org *Organization) FindAccount(email string, aliases bool) (*Account, int, error) {
 	if org == nil {
 		panic("missing Organization in FindAccount()")
 	}
@@ -148,6 +148,14 @@ func (org *Organization) FindAccount(email string) (*Account, int, error) {
 
 		if acct.Email == email {
 			return acct, index, nil
+		}
+
+		if aliases {
+			for _, alias := range strings.Split(acct.Aliases, ",") {
+				if alias != "" && alias+"@"+acct.DomainName() == email {
+					return acct, index, nil
+				}
+			}
 		}
 	}
 

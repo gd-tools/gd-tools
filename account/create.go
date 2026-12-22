@@ -55,8 +55,8 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 		return err
 	}
 
-	if _, _, err := org.FindAccount(email); err == nil {
-		return fmt.Errorf("account %q exists already", email)
+	if _, _, err := org.FindAccount(email, true); err == nil {
+		return fmt.Errorf("account or alias %q exists already", email)
 	}
 
 	now := time.Now().Unix()
@@ -79,6 +79,8 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 	if createErr != nil {
 		return createErr
 	}
+
+	// TODO sort aliases
 
 	if _, err := acct.EnsurePassword(); err != nil {
 		return err

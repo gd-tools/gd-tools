@@ -24,6 +24,7 @@ func DeployRedirectCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a web redirect",
 		Long:  deployRedirectDescribe,
 		Args:  cobra.ExactArgs(1),
+		// N.B. the instance has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployRedirectRun(cmd.Context(), dctx)
 		},
@@ -44,10 +45,6 @@ func deployRedirectRun(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	if err := redirectDNS(ctx, dctx); err != nil {
-		return err
-	}
-
-	if err := redirectCertificate(ctx, dctx); err != nil {
 		return err
 	}
 
@@ -75,24 +72,16 @@ func redirectDNS(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
+	domains := []string{rdr.FQDN()}
 	if rdr.IsWWW() {
+		domains = append(domains, rdr.DomainName)
+
 		if err := dns.SetA(ctx, rdr.Provider, rdr.DomainName, "@", srv.IPv4Addr); err != nil {
 			return err
 		}
 		if err := dns.SetAAAA(ctx, rdr.Provider, rdr.DomainName, "@", srv.IPv6Addr); err != nil {
 			return err
 		}
-	}
-
-	return nil
-}
-
-func redirectCertificate(ctx context.Context, dctx *DeployContext) error {
-	rdr := dctx.Redirect
-
-	domains := []string{rdr.FQDN()}
-	if rdr.IsWWW() {
-		domains = append(domains, rdr.DomainName)
 	}
 
 	if err := DeployCertificate(ctx, dctx, "caddy", rdr.Provider, domains...); err != nil {
@@ -109,7 +98,7 @@ func redirectCaddy(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    lyt.CaddySitePath(rdr.FQDN()),
+		Path:    lyt.CaddySitesPath(rdr.FQDN()) + ".caddy",
 		Content: render.Parse("redirect/caddy", rdr),
 		Mode:    0o640,
 		User:    "root",

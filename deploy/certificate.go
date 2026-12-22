@@ -10,6 +10,9 @@ import (
 )
 
 func DeployCertificate(ctx context.Context, dctx *DeployContext, service, provider string, domains ...string) error {
+	if dctx.SkipDNS {
+		panic("DeployCertificate called with SkipDNS enabled")
+	}
 	if len(domains) == 0 {
 		return fmt.Errorf("missing domains in certificate deployment")
 	}

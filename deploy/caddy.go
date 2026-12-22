@@ -118,28 +118,3 @@ func caddyFiles(ctx context.Context, dctx *DeployContext) error {
 
 	return nil
 }
-
-func baseCaddySites(dctx *DeployContext) []protocol.File {
-	lyt := dctx.Layout
-	org := dctx.Organization
-	srv := dctx.Server
-	var sites []protocol.File
-
-	if srv.FQDN() != org.MailFQDN() {
-		for index := range org.Domains {
-			dom := &org.Domains[index]
-
-			sites = append(sites, protocol.File{
-				Task:    protocol.FileTaskWrite,
-				Path:    lyt.CaddySitePath(dom.SelfcareSiteName()),
-				Content: render.Parse("selfcare/caddy", dom),
-				Mode:    0o644,
-				User:    "root",
-				Group:   "root",
-				Service: "caddy",
-			})
-		}
-	}
-
-	return sites
-}

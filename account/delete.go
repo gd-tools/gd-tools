@@ -42,7 +42,7 @@ func deleteAccountRun(email string) error {
 		return err
 	}
 
-	acct, pos, err := org.FindAccount(email)
+	acct, pos, err := org.FindAccount(email, false)
 	if err != nil {
 		ui.Verified(fmt.Sprintf("there is no account %q", email))
 		return nil

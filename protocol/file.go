@@ -16,6 +16,7 @@ const (
 	FileTaskSymlink FileTask = "symlink"
 	FileTaskPostmap FileTask = "postmap"
 	FileTaskService FileTask = "service"
+	FileTaskCompose FileTask = "compose"
 )
 
 // File describes a file task to be executed on prod.
@@ -25,6 +26,7 @@ type File struct {
 	Content []byte      `json:"content"`
 	Target  string      `json:"target"`
 	Backup  bool        `json:"backup"`
+	Pull    bool        `json:"pull"` // for FileTaskCompose
 	Mode    fs.FileMode `json:"mode"`
 	User    string      `json:"user"`
 	Group   string      `json:"group"`

@@ -28,14 +28,12 @@ func DeployNextcloudCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a Nextcloud instance",
 		Long:  deployNextcloudDescribe,
 		Args:  cobra.ExactArgs(1),
+		// N.B. the optional instance has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployNextcloudRun(cmd.Context(), dctx)
 		},
 		ValidArgsFunction: org.CompleteNextclouds,
 	}
-
-	flags := cmd.Flags()
-	flags.BoolVar(&dctx.Pull, FlagPull, false, appPullHelp)
 
 	return cmd
 }
@@ -160,10 +158,7 @@ func nextcloudFiles(ctx context.Context, dctx *DeployContext) error {
 func nextcloudStart(ctx context.Context, dctx *DeployContext) error {
 	nxt := dctx.Nextcloud
 	req := protocol.Request{Compose: &protocol.Compose{
-		Path:    dctx.Layout.DataPath(nxt.FQDN()),
-		FQDN:    nxt.FQDN(),
-		Project: nxt.Short,
-		Pull:    dctx.Pull,
+		Path: dctx.Layout.DataPath(nxt.FQDN()),
 	}}
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
@@ -180,7 +175,7 @@ func nextcloudCaddy(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    lyt.CaddySitePath(nxt.FQDN()),
+		Path:    lyt.CaddySitesPath(nxt.FQDN()) + ".caddy",
 		Content: render.Parse("nextcloud/caddy", nxt),
 		Mode:    0o644,
 		User:    "root",

@@ -34,7 +34,7 @@ func showAccountRun(email string) error {
 		return err
 	}
 
-	acct, _, err := org.FindAccount(email)
+	acct, _, err := org.FindAccount(email, false)
 	if err != nil {
 		return err
 	}

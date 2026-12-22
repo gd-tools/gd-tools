@@ -45,21 +45,17 @@ func deployDiscoveryRun(ctx context.Context, dctx *DeployContext, finish bool) e
 	}
 
 	if dctx.Domain != nil {
-		if err := discoveryDomain(ctx, dctx); err != nil {
+		dom := dctx.Domain
+		if err := discoveryDomain(ctx, dctx, dom); err != nil {
 			return err
 		}
+		dctx.Domain = dom
 	} else {
-		defer func() {
-			dctx.Domain = nil
-		}()
-
-		for index := range dctx.Organization.Domains {
-			dctx.Domain = &org.Domains[index]
-			if err := discoveryDomain(ctx, dctx); err != nil {
+		for index := range org.Domains {
+			if err := discoveryDomain(ctx, dctx, &org.Domains[index]); err != nil {
 				return err
 			}
 		}
-		dctx.Domain = nil
 	}
 
 	if finish {
@@ -71,12 +67,13 @@ func deployDiscoveryRun(ctx context.Context, dctx *DeployContext, finish bool) e
 	return nil
 }
 
-func discoveryDomain(ctx context.Context, dctx *DeployContext) error {
-	if err := discoveryDomainDNS(ctx, dctx); err != nil {
-		return err
-	}
+func discoveryDomain(ctx context.Context, dctx *DeployContext, dom *resource.Domain) error {
+	dctx.Domain = dom
+	defer func() {
+		dctx.Domain = nil
+	}()
 
-	if err := discoveryDomainCertificate(ctx, dctx); err != nil {
+	if err := discoveryDomainDNS(ctx, dctx); err != nil {
 		return err
 	}
 
@@ -106,17 +103,6 @@ func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
 		if err := dns.SetSTS(ctx, dom.Provider, dom.DomName); err != nil {
 			return err
 		}
-	}
-
-	return nil
-}
-
-func discoveryDomainCertificate(ctx context.Context, dctx *DeployContext) error {
-	dom := dctx.Domain
-
-	if dctx.SkipDNS {
-		ui.Skip("skipping certificate for discovery deployment")
-		return nil
 	}
 
 	if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, dom.DiscoveryFQDNs()...); err != nil {

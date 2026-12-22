@@ -1,10 +1,11 @@
 #
-# Caddy configuration
+# Caddy configuration for mail discovery
 #
 # Created by gd-tools - do not edit.
 #
 {{ range $index, $fqdn := .DiscoveryFQDNs }}{{ if $index }}, {{ end }}{{ $fqdn }}{{ end }} {
 	tls {{ .Layout.CaddyTLSPath .DiscoverySite "pubcert.pem" }} {{ .Layout.CaddyTLSPath .DiscoverySite "privkey.pem" }}
+
 	root * {{ .DiscoveryPath }}
 	file_server
 }

@@ -29,22 +29,14 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.Version = foundation.GetVersion()
 		resp.Date = foundation.GetDate()
 
-		resp.AppReady = true
-		dirs := []string{
-			lyt.DataPath(),
-			lyt.CaddySitesPath(),
+		resp.SystemOK = false
+		if info, err := lyt.FS.Stat(lyt.CaddySitesPath()); err == nil && info.IsDir() {
+			resp.SystemOK = true
 		}
-		for _, dir := range dirs {
-			info, err := lyt.FS.Stat(dir)
-			if err != nil || !info.IsDir() {
-				resp.AppReady = false
-				return nil
-			}
-		}
-		info, err := lyt.FS.Stat(lyt.BinPath("bb.exec"))
-		if err != nil || !info.Mode().IsRegular() {
-			resp.AppReady = false
-			return nil
+
+		resp.EmailOK = false
+		if info, err := lyt.FS.Stat(lyt.VmailPath("dovecot")); err == nil && info.IsDir() {
+			resp.EmailOK = true
 		}
 
 		return nil

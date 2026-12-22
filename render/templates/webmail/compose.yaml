@@ -24,6 +24,6 @@ services:
       ROUNDCUBEMAIL_SKIN: elastic
 
     volumes:
-      - {{ .WebmailPath "data" }}:/var/roundcube/db
-      - {{ .WebmailPath "logo.png" }}:/var/www/html/logo.png:ro
-      - {{ .WebmailPath "branding.php" }}:/var/roundcube/config/branding.php:ro
+      - {{ .ComposePath "data" }}:/var/roundcube/db
+      - {{ .ComposePath "logo.png" }}:/var/www/html/logo.png:ro
+      - {{ .ComposePath "branding.php" }}:/var/roundcube/config/branding.php:ro

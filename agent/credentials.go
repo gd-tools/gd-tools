@@ -84,7 +84,7 @@ func CredentialsHandler(lyt *layout.Layout, req *protocol.Request, resp *protoco
 	}
 	defer tx.Rollback()
 
-	// Use SQLite's own case comparison and avoid a parameter limit on large lists.
+	// Collect the desired accounts to identify obsolete credentials.
 	if _, err := tx.Exec(`CREATE TEMP TABLE desired_accounts (email TEXT PRIMARY KEY COLLATE NOCASE)`); err != nil {
 		return fmt.Errorf("prepare Dovecot account list: %w", err)
 	}

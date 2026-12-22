@@ -16,10 +16,7 @@ const (
 	FlagSkipMX      = "skip-mx"
 	FlagSkipSmtp2go = "skip-smtp2go"
 	FlagUpgrade     = "upgrade"
-	FlagPull        = "pull"
 )
-
-const appPullHelp = "pull fresh images for the selected services before starting containers (default: pull only missing images)"
 
 const deployDescribe = `Deploy the current server or a selected system or application component.
 
@@ -44,12 +41,11 @@ type DeployContext struct {
 	SkipMX      bool
 	SkipSmtp2go bool
 	Upgrade     bool
-	Pull        bool
 
 	Breakpoint string
 	Services   protocol.Builder
-	AppReady   bool
-	caddyFiles []protocol.File
+	SystemOK   bool
+	EmailOK    bool
 }
 
 func DeployCommand(lyt *layout.Layout) *cobra.Command {
@@ -83,7 +79,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 	flags.Bool(FlagSkipDNS, false, "do not apply DNS changes to the provider")
 	flags.Bool(FlagSkipSmtp2go, false, "do not contact the SMTP2GO API")
 	flags.Bool(FlagSkipMX, false, "do not apply MX changes to the DNS provider")
-	flags.BoolP(FlagUpgrade, "u", false, "run 'apt-get upgrade -y' after 'apt-get update'")
+	flags.BoolP(FlagUpgrade, "u", false, "upgrade system packages and pull updated Docker images")
 
 	cmd.AddCommand(
 		DeploySystemCmd(&dctx),

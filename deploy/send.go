@@ -39,7 +39,8 @@ func SendHello(ctx context.Context, dctx *DeployContext) error {
 		return fmt.Errorf("invalid date from 'hello': %q", resp.Date)
 	}
 
-	dctx.AppReady = resp.AppReady
+	dctx.SystemOK = resp.SystemOK
+	dctx.EmailOK = resp.EmailOK
 
 	return nil
 }
@@ -53,7 +54,7 @@ func SendHello(ctx context.Context, dctx *DeployContext) error {
 //   - close connection
 func Send(ctx context.Context, dctx *DeployContext, req *protocol.Request) (*protocol.Response, error) {
 	if dctx == nil {
-		panic("missing Server in Send()")
+		panic("missing DeployContext in Send()")
 	}
 	if dctx.Server == nil {
 		panic("missing Server in Send()")
@@ -64,23 +65,6 @@ func Send(ctx context.Context, dctx *DeployContext, req *protocol.Request) (*pro
 
 	if ui.Dry() {
 		return nil, fmt.Errorf("cannot send an agent request during a dry run")
-	}
-
-	// Leave room for Compose startup and the agent's failure diagnosis.
-	// An explicit caller deadline still takes precedence.
-	switch {
-	case req.Compose != nil && req.Compose.FQDN != "":
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, protocol.AppComposeRequestTimeout)
-		defer cancel()
-	case req.WordPress != nil:
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, protocol.WordPressReadinessTimeout+15*time.Second)
-		defer cancel()
-	case req.Nextcloud != nil:
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, protocol.NextcloudReconcileTimeout+15*time.Second)
-		defer cancel()
 	}
 
 	var resp protocol.Response
@@ -158,7 +142,7 @@ func dialTLS(ctx context.Context, srv *resource.Server) (*tls.Conn, error) {
 		}
 	}
 
-	if err := conn.Handshake(); err != nil {
+	if err := conn.HandshakeContext(ctx); err != nil {
 		conn.Close()
 		return nil, fmt.Errorf("tls handshake with %s failed: %w", target, err)
 	}

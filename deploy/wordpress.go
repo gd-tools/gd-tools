@@ -28,13 +28,12 @@ func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a WordPress instance",
 		Long:  deployWordPressDescribe,
 		Args:  cobra.ExactArgs(1),
+		// N.B. the optional instance has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWordPressRun(cmd.Context(), dctx)
 		},
 		ValidArgsFunction: org.CompleteWordPresses,
 	}
-
-	cmd.Flags().BoolVar(&dctx.Pull, FlagPull, false, appPullHelp)
 
 	return cmd
 }
@@ -151,10 +150,7 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 func wordpressStart(ctx context.Context, dctx *DeployContext) error {
 	wpr := dctx.WordPress
 	req := protocol.Request{Compose: &protocol.Compose{
-		Path:    dctx.Layout.DataPath(wpr.FQDN()),
-		FQDN:    wpr.FQDN(),
-		Project: wpr.Short,
-		Pull:    dctx.Pull,
+		Path: dctx.Layout.DataPath(wpr.FQDN()),
 	}}
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
@@ -165,16 +161,19 @@ func wordpressStart(ctx context.Context, dctx *DeployContext) error {
 }
 
 func wordpressCaddy(dctx *DeployContext) {
-	lyt := dctx.Layout
-	wpr := dctx.WordPress
+	/*
+		 TODO later
+			lyt := dctx.Layout
+			wpr := dctx.WordPress
 
-	dctx.caddyFiles = append(dctx.caddyFiles, protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.CaddySitePath(wpr.FQDN()),
-		Content: render.Parse("wordpress/caddy", wpr),
-		Mode:    0o644,
-		User:    "root",
-		Group:   "root",
-		Service: "caddy",
-	})
+			req.AddFile(protocol.File{
+				Task:    protocol.FileTaskWrite,
+				Path:    lyt.CaddySitesPath(wpr.FQDN()) + ".caddy",
+				Content: render.Parse("wordpress/caddy", wpr),
+				Mode:    0o644,
+				User:    "root",
+				Group:   "root",
+				Service: "caddy",
+			})
+	*/
 }

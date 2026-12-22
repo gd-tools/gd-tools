@@ -2,7 +2,6 @@ package resource
 
 import (
 	"fmt"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -61,39 +60,6 @@ type Domain struct {
 
 	// SMTP2GO domain configuration.
 	Smtp2go bool `json:"smtp2go"`
-}
-
-// DiscoverySiteName returns the Caddy filename stem for mail discovery.
-func (dom Domain) DiscoverySiteName() string {
-	return dom.FQDN() + "-discovery"
-}
-
-// SelfcareSiteName returns the Caddy filename stem for the selfcare service.
-func (dom Domain) SelfcareSiteName() string {
-	return dom.FQDN() + "-selfcare"
-}
-
-// WebmailSiteName returns the Caddy filename stem for webmail.
-func (dom Domain) WebmailSiteName() string {
-	return dom.FQDN() + "-" + dom.WebmailHost()
-}
-
-func (dom Domain) DiscoveryPath(paths ...string) string {
-	lyt := layout.Prod()
-
-	base := lyt.DataPath(dom.FQDN(), "discovery")
-	elems := append([]string{base}, paths...)
-
-	return filepath.Join(elems...)
-}
-
-func (dom Domain) WebmailPath(paths ...string) string {
-	lyt := layout.Prod()
-
-	base := lyt.DataPath(dom.FQDN(), "webmail")
-	elems := append([]string{base}, paths...)
-
-	return filepath.Join(elems...)
 }
 
 func (dom Domain) AdminEmail() string {
@@ -176,6 +142,23 @@ func (dom Domain) fqdns(hosts []string) []string {
 	}
 
 	return names
+}
+
+// DiscoveryPath is the root for the "autoconfig & friends" files.
+func (dom Domain) DiscoveryPath(paths ...string) string {
+	lyt := layout.Prod()
+
+	elems := append([]string{dom.DiscoverySite()}, paths...)
+
+	return lyt.DataPath(elems...)
+}
+
+func (dom Domain) ComposePath(paths ...string) string {
+	lyt := layout.Prod()
+
+	elems := append([]string{dom.WebmailFQDN()}, paths...)
+
+	return lyt.DataPath(elems...)
 }
 
 // GetMXs returns the domain MX records.

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/gd-tools/gd-tools/baseline"
+	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/spf13/cobra"
 )
@@ -44,6 +45,14 @@ func (wpr WordPress) LinkName() string {
 	} else {
 		return wpr.FQDN()
 	}
+}
+
+func (wpr WordPress) ComposePath(paths ...string) string {
+	lyt := layout.Prod()
+
+	elems := append([]string{wpr.FQDN()}, paths...)
+
+	return lyt.DataPath(elems...)
 }
 
 // LoadAllWordPresses loads WordPresses into memory.

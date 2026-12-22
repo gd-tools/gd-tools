@@ -1,19 +1,16 @@
 package deploy
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
-	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
@@ -52,10 +49,6 @@ func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) err
 	}
 
 	if err := postfixDNS(ctx, dctx); err != nil {
-		return err
-	}
-
-	if err := postfixCertificate(ctx, dctx); err != nil {
 		return err
 	}
 
@@ -128,34 +121,8 @@ func postfixDNS(ctx context.Context, dctx *DeployContext) error {
 				return err
 			}
 		}
-	}
 
-	return nil
-}
-
-func postfixCertificate(ctx context.Context, dctx *DeployContext) error {
-	org := dctx.Organization
-
-	if dctx.SkipDNS {
-		ui.Skip("skipping certificate for Postfix deployment")
-		return nil
-	}
-
-	for _, dom := range org.Domains {
-		domains := dom.MailFQDNs()
-
-		if err := DeployCertificate(ctx, dctx, "postfix", dom.Provider, domains...); err != nil {
-			return err
-		}
-
-		/* TODO move to Dovecot
-		if err := DeployCertificate(ctx, dctx, "dovecot", dom.Provider, domains...); err != nil {
-			return err
-		}
-		*/
-
-		// This is for the mail-selfcare user interface.
-		if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, domains...); err != nil {
+		if err := DeployCertificate(ctx, dctx, "postfix", dom.Provider, dom.MailFQDNs()...); err != nil {
 			return err
 		}
 	}
@@ -369,14 +336,7 @@ func postfixAliases(ctx context.Context, dctx *DeployContext) error {
 
 	var bld protocol.Builder
 
-	// Keep the previous order when multiple accounts claim the same alias.
-	accounts := slices.SortedFunc(slices.Values(org.Accounts), func(a, b resource.Account) int {
-		if order := cmp.Compare(a.DomainName(), b.DomainName()); order != 0 {
-			return order
-		}
-		return cmp.Compare(a.LocalPart(), b.LocalPart())
-	})
-	for _, acct := range accounts {
+	for _, acct := range org.Accounts {
 		for _, alias := range strings.Split(acct.Aliases, ",") {
 			if alias == "" {
 				continue

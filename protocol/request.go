@@ -17,12 +17,9 @@ const (
 
 // Compose describes a Docker container to be started.
 type Compose struct {
-	// FQDN and Project identify an app stack which waits for container readiness.
-	FQDN    string `json:"fqdn,omitempty"`
-	Project string `json:"project,omitempty"`
-	Path    string `json:"path"`
-	Pull    bool   `json:"pull"`
-	Build   bool   `json:"build"`
+	Path  string `json:"path"`
+	Pull  bool   `json:"pull"`
+	Build bool   `json:"build"`
 
 	// The Domain marker is special for Selfcare.
 	Domain string `json:"domain"`

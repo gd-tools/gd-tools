@@ -41,6 +41,10 @@ func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return nil
 	}
 
+	if err := dovecotDNS(ctx, dctx); err != nil {
+		return err
+	}
+
 	if err := dovecotConfig(ctx, dctx); err != nil {
 		return err
 	}
@@ -62,18 +66,34 @@ func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) err
 	return nil
 }
 
+func dovecotDNS(ctx context.Context, dctx *DeployContext) error {
+	org := dctx.Organization
+
+	if dctx.SkipDNS {
+		ui.Skip("skipping DNS for Dovecot deployment")
+		return nil
+	}
+
+	for _, dom := range org.Domains {
+		domains := dom.MailFQDNs()
+
+		if err := DeployCertificate(ctx, dctx, "dovecot", dom.Provider, domains...); err != nil {
+			return err
+		}
+
+		// This is for the mail-selfcare user interface.
+		if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, domains...); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func dovecotConfig(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	srv := dctx.Server
 	req := protocol.Request{}
-
-	req.AddDirectory(protocol.Directory{
-		Path:     lyt.EtcPath("dovecot", "tls"),
-		DirMode:  0o755,
-		FileMode: 0o644,
-		User:     "root",
-		Group:    "root",
-	})
 
 	confFiles := []string{
 		"10-auth.conf",
@@ -101,7 +121,7 @@ func dovecotConfig(ctx context.Context, dctx *DeployContext) error {
 			Mode:    0o644,
 			User:    "root",
 			Group:   "root",
-			Service: lyt.LibStatePath("dovecot"),
+			Service: "dovecot",
 		})
 	}
 
@@ -113,18 +133,9 @@ func dovecotConfig(ctx context.Context, dctx *DeployContext) error {
 }
 
 func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
-	req, err := dovecotDomainsRequest(dctx)
-	if err != nil {
-		return err
-	}
-	_, err = Send(ctx, dctx, &req)
-	return err
-}
-
-func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 	lyt := dctx.Layout
 	org := dctx.Organization
-	req := protocol.Request{Credentials: make([]protocol.Credential, 0, len(org.Accounts))}
+	req := protocol.Request{}
 
 	req.AddDirectory(protocol.Directory{
 		Path:     lyt.VmailPath("dovecot"),
@@ -142,7 +153,7 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 		if favicon != "" {
 			data, err := LoadLogo(lyt, favicon, 64)
 			if err != nil {
-				return protocol.Request{}, fmt.Errorf("load favicon %q: %w", favicon, err)
+				return fmt.Errorf("load favicon %q: %w", favicon, err)
 			}
 			req.AddFile(protocol.File{
 				Task:    protocol.FileTaskWrite,
@@ -168,7 +179,7 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 		}
 		domData, err := json.MarshalIndent(domInfo, "", "  ")
 		if err != nil {
-			return protocol.Request{}, err
+			return err
 		}
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
@@ -183,7 +194,7 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 		if dom.LogoFile != "" {
 			logoData, err := LoadLogo(lyt, dom.LogoFile, 512)
 			if err != nil {
-				return protocol.Request{}, err
+				return err
 			}
 			req.AddFile(protocol.File{
 				Task:    protocol.FileTaskWrite,
@@ -222,7 +233,7 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 			Mode:    0o600,
 			User:    "vmail",
 			Group:   "vmail",
-			Service: lyt.LibStatePath("dovecot"),
+			Service: "dovecot",
 		})
 
 		mainContent := render.Parse("dovecot/main.sieve", dom)
@@ -233,7 +244,7 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 			Mode:    0o600,
 			User:    "vmail",
 			Group:   "vmail",
-			Service: lyt.LibStatePath("dovecot"),
+			Service: "dovecot",
 		})
 
 		req.AddFile(protocol.File{
@@ -245,7 +256,11 @@ func dovecotDomainsRequest(dctx *DeployContext) (protocol.Request, error) {
 		})
 	}
 
-	return req, nil
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
@@ -259,6 +274,7 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 		User:    "root",
 		Group:   "root",
 	})
+
 	for _, dom := range dctx.Organization.Domains {
 		vars := struct {
 			Path   string
@@ -281,6 +297,16 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 			User:    "root",
 			Group:   "root",
 			Service: service,
+		})
+
+		req.AddFile(protocol.File{
+			Task:    protocol.FileTaskWrite,
+			Path:    lyt.CaddySitesPath(dom.FQDN()) + ".caddy",
+			Content: render.Parse("selfcare/caddy", dom),
+			Mode:    0o644,
+			User:    "root",
+			Group:   "root",
+			Service: "caddy",
 		})
 	}
 

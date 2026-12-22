@@ -1,15 +1,10 @@
 #
-# Caddy configuration
+# Caddy configuration for mail selfcare
 #
 # Created by gd-tools - do not edit.
 #
-{{ .CertSyncMail}}{{ .FQDN }}
 {{ .FQDN }} {
+	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
+
 	reverse_proxy 127.0.0.1:{{ .SelfcarePort }}
 }
-{{- range .MailAliasFQDNs }}
-
-{{ $.CertSyncMail }}{{ . }}
-{{ . }} {
-}
-{{- end }}

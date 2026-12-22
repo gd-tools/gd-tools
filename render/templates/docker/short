@@ -1,6 +1,6 @@
 #!/bin/bash
 
-cd {{ .Path }} || exit 1
+cd {{ .ComposePath }} || exit 1
 
 if [ "$#" -eq 0 ]; then
     exec "${SHELL:-/bin/bash}"

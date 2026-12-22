@@ -2,7 +2,6 @@ package layout
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/gd-tools/gd-tools/foundation"
 )
@@ -78,11 +77,6 @@ func (lyt *Layout) CertificatesPath(paths ...string) string {
 	return joinPath(lyt.DataPath("certificates"), paths...)
 }
 
-// CaddyPath returns a path below the Caddy directory.
-func (lyt Layout) CaddyPath(paths ...string) string {
-	return joinPath(lyt.DataPath("caddy"), paths...)
-}
-
 // HooksPath returns a path below the backup hooks directory.
 func (lyt Layout) HooksPath(paths ...string) string {
 	return joinPath(lyt.DataPath("hooks"), paths...)
@@ -113,25 +107,14 @@ func (lyt Layout) ServicePath(name string) string {
 	return lyt.EtcPath("systemd", "system", name)
 }
 
-// CaddySitesDir returns the Caddy sites directory.
-func (lyt Layout) CaddySitesDir() string {
-	return lyt.EtcPath("caddy", "sites")
-}
-
-// CaddySitePath returns the path to a Caddy site config.
-func (lyt Layout) CaddySitePath(name string) string {
-	name = strings.TrimSuffix(name, ".caddy")
-	return filepath.Join(lyt.CaddySitesDir(), name+".caddy")
-}
-
-// CaddyTLSPath returns the path to the Caddy TLS certificates.
-func (lyt Layout) CaddyTLSPath(parts ...string) string {
-	return joinPath(lyt.EtcPath("caddy", "tls"), parts...)
-}
-
 // CaddySitesPath returns the path to the Caddy sites configuration.
 func (lyt Layout) CaddySitesPath(parts ...string) string {
 	return joinPath(lyt.EtcPath("caddy", "sites"), parts...)
+}
+
+// CaddyTLSPath returns the path to the Caddy TLS configuration.
+func (lyt Layout) CaddyTLSPath(parts ...string) string {
+	return joinPath(lyt.EtcPath("caddy", "tls"), parts...)
 }
 
 // LibStatePath returns the path to persistent state.

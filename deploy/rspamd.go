@@ -42,10 +42,6 @@ func deployRspamdRun(ctx context.Context, dctx *DeployContext, finish bool) erro
 		return err
 	}
 
-	if err := rspamdDKIM(ctx, dctx); err != nil {
-		return err
-	}
-
 	if err := rspamdExtern(ctx, dctx); err != nil {
 		return err
 	}
@@ -76,6 +72,7 @@ func rspamdActions(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	req := protocol.Request{}
 
+	// Add spam header from score 5 on, reject from 15 on.
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.EtcPath("rspamd", "local.d", "actions.conf"),
@@ -86,6 +83,7 @@ func rspamdActions(ctx context.Context, dctx *DeployContext) error {
 		Service: "rspamd",
 	})
 
+	// Disable greylisting - delays outweigh advantage.
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.EtcPath("rspamd", "local.d", "greylist.conf"),
@@ -96,23 +94,11 @@ func rspamdActions(ctx context.Context, dctx *DeployContext) error {
 		Service: "rspamd",
 	})
 
-	if _, err := Send(ctx, dctx, &req); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func rspamdDKIM(ctx context.Context, dctx *DeployContext) error {
-	lyt := dctx.Layout
-	srv := dctx.Server
-	req := protocol.Request{}
-
-	content := render.Parse("rspamd/dkim_signing.conf", srv)
+	// DKIM signing is handled by OpenDKIM.
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.EtcPath("rspamd", "local.d", "dkim_signing.conf"),
-		Content: content,
+		Content: render.Parse("rspamd/dkim_signing.conf", srv),
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",

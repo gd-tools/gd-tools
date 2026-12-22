@@ -39,8 +39,12 @@ func deployUnboundRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return nil
 	}
 
-	if err := SendHello(ctx, dctx); err == nil && dctx.AppReady {
-		ui.Verified(fmt.Sprintf("deploying to server %s (%s)", srv.FQDN(), srv.IPv4Addr))
+	if err := SendHello(ctx, dctx); err == nil && dctx.SystemOK {
+		state := " (SystemOK)"
+		if dctx.EmailOK {
+			state = " (EmailOK)"
+		}
+		ui.Verified(fmt.Sprintf("deploying to server %s (%s)", srv.FQDN(), srv.IPv4Addr) + state)
 	} else {
 		if err := deploySystemRun(ctx, dctx, false); err != nil {
 			return err

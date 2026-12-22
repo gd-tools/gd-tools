@@ -15,9 +15,13 @@ type Response struct {
 	Error      string `json:"error"`
 	Breakpoint string `json:"breakpoint"`
 
-	// AppReady reports whether Hello found the data directory, Caddy site
-	// directory and backup script on the target.
-	AppReady bool `json:"app_ready"`
+	// SystemOK reports whether Hello found the data directory,
+	// Caddy site directory and backup script on the target.
+	SystemOK bool `json:"system_ok"`
+
+	// EmailOK reports on top of SystemOK whether
+	// the email system is up and running.
+	EmailOK bool `json:"email_ok"`
 
 	// Informational output
 	InfoLines Builder `json:"info_lines"`

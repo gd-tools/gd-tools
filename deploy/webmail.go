@@ -11,10 +11,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var (
-	webmFlagFiles bool
-)
-
 const deployWebmailDescribe = `Deploy Roundcube webmail on the organization's mail server
 
 The command configures webmail for a given or all email domains.`
@@ -22,24 +18,24 @@ The command configures webmail for a given or all email domains.`
 func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
-	webmailCmd := &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "18-webmail [domain]",
 		Short: "Deploy Roundcube webmail",
 		Long:  deployWebmailDescribe,
 		Args:  cobra.MaximumNArgs(1),
+		// N.B. the optional domain has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWebmailRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: org.CompleteDomains,
 	}
 
-	flags := webmailCmd.Flags()
-	flags.BoolVar(&webmFlagFiles, "files", false, "stop after DNS configuration and file generation")
-
-	return webmailCmd
+	return cmd
 }
 
 func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+	org := dctx.Organization
+
 	if err := deployRspamdRun(ctx, dctx, false); err != nil {
 		return err
 	}
@@ -49,35 +45,18 @@ func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return nil
 	}
 
-	org := dctx.Organization
-	for index := range org.Domains {
-		dctx.Domain = &org.Domains[index]
-		dctx.Domain.Layout = dctx.Layout
-		dctx.Server = dctx.Domain.Server
-
-		if err := webmailDNS(ctx, dctx); err != nil {
+	if dctx.Domain != nil {
+		dom := dctx.Domain
+		if err := webmailDomain(ctx, dctx, dom); err != nil {
 			return err
 		}
-		if err := webmailFiles(ctx, dctx); err != nil {
-			return err
+		dctx.Domain = dom
+	} else {
+		for index := range org.Domains {
+			if err := webmailDomain(ctx, dctx, &org.Domains[index]); err != nil {
+				return err
+			}
 		}
-		if webmFlagFiles {
-			continue
-		}
-
-		if err := webmailCompose(ctx, dctx); err != nil {
-			return err
-		}
-
-		dctx.caddyFiles = append(dctx.caddyFiles, protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    dctx.Layout.CaddySitePath(dctx.Domain.WebmailSiteName()),
-			Content: render.Parse("webmail/caddy", dctx.Domain),
-			Mode:    0o644,
-			User:    "root",
-			Group:   "root",
-			Service: "caddy",
-		})
 	}
 
 	if finish {
@@ -89,7 +68,32 @@ func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) err
 	return nil
 }
 
-func webmailDNS(ctx context.Context, dctx *DeployContext) error {
+func webmailDomain(ctx context.Context, dctx *DeployContext, dom *resource.Domain) error {
+	dctx.Domain = dom
+	defer func() {
+		dctx.Domain = nil
+	}()
+
+	if err := webmailDomainDNS(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := webmailDomainFiles(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := webmailDomainCompose(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := webmailDomainCaddy(ctx, dctx); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func webmailDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 	dom := dctx.Domain
@@ -103,36 +107,17 @@ func webmailDNS(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
+	if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, dom.WebmailFQDN()); err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func webmailFiles(ctx context.Context, dctx *DeployContext) error {
+func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    dom.WebmailPath("compose.yaml"),
-		Content: render.Parse("webmail/compose.yaml", dom),
-		Mode:    0o644,
-		User:    "root",
-		Group:   "root",
-	})
-
-	data := struct {
-		Path string
-	}{
-		Path: dom.WebmailPath(),
-	}
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.BinPath(dom.Webmail.Short),
-		Content: render.Parse("docker/short", data),
-		Mode:    0o700,
-		User:    "root",
-		Group:   "root",
-	})
 
 	if dom.LogoFile != "" {
 		logoData, err := LoadLogo(lyt, dom.LogoFile, 512)
@@ -141,7 +126,7 @@ func webmailFiles(ctx context.Context, dctx *DeployContext) error {
 		}
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    dom.WebmailPath("logo.png"),
+			Path:    dom.ComposePath("logo.png"),
 			Content: logoData,
 			Mode:    0o644,
 			User:    "root",
@@ -149,13 +134,43 @@ func webmailFiles(ctx context.Context, dctx *DeployContext) error {
 		})
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    dom.WebmailPath("branding.php"),
+			Path:    dom.ComposePath("branding.php"),
 			Content: render.Parse("webmail/branding.php", dom),
 			Mode:    0o644,
 			User:    "root",
 			Group:   "root",
 		})
 	}
+
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
+		Path:    lyt.BinPath(dom.Webmail.Short),
+		Content: render.Parse("docker/short", dom),
+		Mode:    0o700,
+		User:    "root",
+		Group:   "root",
+	})
+
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func webmailDomainCompose(ctx context.Context, dctx *DeployContext) error {
+	dom := dctx.Domain
+	req := protocol.Request{}
+
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskCompose,
+		Path:    dom.ComposePath("compose.yaml"),
+		Content: render.Parse("webmail/compose.yaml", dom),
+		Pull:    dctx.Upgrade,
+		Mode:    0o644,
+		User:    "root",
+		Group:   "root",
+	})
 
 	// N.B. The data directory will be created by the docker compose command
 
@@ -166,15 +181,20 @@ func webmailFiles(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func webmailCompose(ctx context.Context, dctx *DeployContext) error {
+func webmailDomainCaddy(ctx context.Context, dctx *DeployContext) error {
+	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
 
-	req.Compose = &protocol.Compose{
-		Path:  dom.WebmailPath(),
-		Pull:  true,
-		Build: false,
-	}
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
+		Path:    lyt.CaddySitesPath(dom.WebmailFQDN() + ".caddy"),
+		Content: render.Parse("webmail/caddy", dom),
+		Mode:    0o640,
+		User:    "root",
+		Group:   "caddy",
+		Service: "caddy",
+	})
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err

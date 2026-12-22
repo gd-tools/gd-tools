@@ -5,9 +5,13 @@
 #
 {{ if .IsWWW }}
 {{ .FQDN }} {
-    redir {{ .URL }}{uri} permanent
+	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
+
+	redir {{ .URL }}{uri} permanent
 }
 {{ end }}
 {{ .LinkName }} {
-    reverse_proxy 127.0.0.1:{{ .Port }}
+	tls {{ .Layout.CaddyTLSPath .LinkName "pubcert.pem" }} {{ .Layout.CaddyTLSPath .LinkName "privkey.pem" }}
+
+	reverse_proxy 127.0.0.1:{{ .Port }}
 }
