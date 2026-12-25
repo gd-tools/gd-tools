@@ -2,7 +2,6 @@ package domain
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/layout"
@@ -42,8 +41,6 @@ func CreateDomainCommand(_ *layout.Layout) *cobra.Command {
 	LogoFile.StringAdd(cmd, org.LogoFile)
 	Favicon.StringAdd(cmd, "")
 
-	Short.StringAdd(cmd, "")
-
 	AdminName.StringAdd(cmd, resource.DefaultDomainAdmin)
 	AdminLocal.StringAdd(cmd, resource.DefaultDomainLocal)
 	AdminPswd.StringAdd(cmd, "")
@@ -79,17 +76,12 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	}
 
 	for _, exist := range org.Domains {
-		if name == exist.DomName {
+		if name == exist.DomainName {
 			return fmt.Errorf("domain %q exists already", name)
 		}
 	}
 
-	now := time.Now().Unix()
-	dom := resource.Domain{
-		CreatedAt: now,
-		UpdatedAt: now,
-		DomName:   name,
-	}
+	dom := resource.Domain{}
 
 	var createErr error
 	ui.Reset()
@@ -99,12 +91,6 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	PrivacyURL.StringCreate(cmd, &dom.PrivacyURL, org.PrivacyURL, &createErr)
 	LogoFile.StringCreate(cmd, &dom.LogoFile, org.LogoFile, &createErr)
 	Favicon.StringCreate(cmd, &dom.Favicon, "", &createErr)
-
-	shortDefault := resource.MakeShort(name)
-	if dom.DomName == org.Origin {
-		shortDefault = ""
-	}
-	Short.StringCreate(cmd, &dom.V_Short, shortDefault, &createErr)
 
 	AdminName.StringCreate(cmd, &dom.AdminName, resource.DefaultDomainAdmin, &createErr)
 	AdminLocal.StringCreate(cmd, &dom.AdminLocal, resource.DefaultDomainLocal, &createErr)
@@ -125,15 +111,10 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 		return createErr
 	}
 
-	shortName := resource.MakeShort(dom.V_Short)
-	if dom.V_Short != "" {
-		dom.Webmail.Short = shortName + "-webmail"
-	} else if dom.DomName == org.Origin {
-		dom.Webmail.Short = "webmail"
-	} else {
-		dom.Webmail.Short = shortName + "-webmail"
+	dom.AppHeader, err = srv.NewAppHeader(org.MailHost, name)
+	if err != nil {
+		return err
 	}
-	dom.Webmail.Port = srv.FindUnusedPort()
 
 	selector := dom.V_DKIM
 	if selector == "" {
@@ -150,8 +131,8 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	dom.DKIMs[0] = *dkim
 
 	admin := resource.Account{
-		CreatedAt: now,
-		UpdatedAt: now,
+		CreatedAt: dom.CreatedAt,
+		UpdatedAt: dom.CreatedAt,
 		Email:     dom.AdminEmail(),
 		IsAdmin:   true,
 		RealName:  dom.AdminName,
@@ -169,11 +150,11 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	ui.Record("%s %s", ui.PrefixAction, adminMsg)
 	accounts := []resource.Account{admin}
 
-	if dom.DomName == org.Origin {
+	if dom.DomainName == org.Origin {
 		relay := resource.Account{
-			CreatedAt: now,
-			UpdatedAt: now,
-			Email:     org.RelayLocal + "@" + dom.DomName,
+			CreatedAt: dom.CreatedAt,
+			UpdatedAt: dom.CreatedAt,
+			Email:     org.RelayLocal + "@" + dom.DomainName,
 			RealName:  org.RelayName,
 			Recovery:  org.AdminEmail(),
 			Password:  org.RelayPswd,
@@ -192,19 +173,19 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 		accounts = append(accounts, relay)
 	}
 
-	ui.Action(fmt.Sprintf("creating domain %q", dom.DomName))
-	ui.Print(ui.String())
-
 	org.Domains = append(org.Domains, dom)
 	org.SortDomains()
 
 	org.Accounts = append(org.Accounts, accounts...)
 	org.SortAccounts()
 
+	ui.Action(fmt.Sprintf("creating domain %q", dom.DomainName))
+	ui.Print(ui.String())
+
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
-	ui.Verified(fmt.Sprintf("domain %q has been created", dom.DomName))
+	ui.Verified(fmt.Sprintf("domain %q has been created", dom.DomainName))
 
 	return nil
 }

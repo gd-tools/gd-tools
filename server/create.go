@@ -61,7 +61,6 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 	if err := org.RegisterFQDN(fqdn); err != nil {
 		return err
 	}
-	org.CurrentFQDN = fqdn
 
 	// Some names are created by system modules, avoid conflicts.
 	reservedNames := []string{
@@ -126,7 +125,6 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 		srv.OpenFirewall(true)
 	} else {
 		srv.OpenFirewall(false)
-		srv.AppsPort = srv.FindUnusedPort()
 	}
 
 	msg := "generating mTLS certificates"
@@ -137,11 +135,11 @@ func createServerRun(lyt *layout.Layout, cmd *cobra.Command, args []string) erro
 	}
 	srv.Transport = *mtls
 
-	ui.Action(fmt.Sprintf("creating server %q", fqdn))
-	ui.Print(ui.String())
-
 	org.Servers = append(org.Servers, srv)
 	org.SortServers()
+
+	ui.Action(fmt.Sprintf("creating server %q", fqdn))
+	ui.Print(ui.String())
 
 	if err := org.SaveOrganization(); err != nil {
 		return err

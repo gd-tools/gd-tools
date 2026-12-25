@@ -16,6 +16,7 @@ import (
 const (
 	FirstPort = 8010
 	PortStep  = 10
+	FinalPort = 9000
 	DockerNet = 30
 )
 
@@ -72,11 +73,8 @@ type Server struct {
 	BackupHour   int `json:"backup_hour"`
 	BackupMinute int `json:"backup_minute"`
 
-	// Non-mail-server web interface port
-	AppsPort int `json:"apps_port"`
-
-	// Registered Docker infos to avoid collisions
-	AppDocks []*AppDock `json:"-"`
+	// Registered Docker ports to avoid collisions
+	UsedPorts map[int]bool `json:"-"`
 
 	// Things that are needed on a mail server (filled on load)
 	VmailUser        protocol.UserID   `json:"vmail_user"`
@@ -84,45 +82,35 @@ type Server struct {
 }
 
 // FQDN returns the fully qualified domain name of the server.
-func (srv Server) FQDN() string {
+func (srv *Server) FQDN() string {
 	return protocol.MakeFQDN(srv.HostName, srv.DomainName)
 }
 
-// FindUnusedPort returns the first free port on the application's port grid for this server.
-func (srv Server) FindUnusedPort() int {
-	port := FirstPort
-
-	for {
-		used := false
-
-		for _, dock := range srv.AppDocks {
-			if dock.Port == port {
-				used = true
-				break
-			}
-		}
-
-		if !used {
-			return port
-		}
-
-		port += PortStep
+// FindUnusedPort returns the first free port for Docker use.
+func (srv *Server) FindUnusedPort() (int, error) {
+	if srv.UsedPorts == nil {
+		panic("uninitialized UsedPorts in FindUnusedPort()")
 	}
+
+	for port := FirstPort; port < FinalPort; port += PortStep {
+		if !srv.UsedPorts[port] {
+			return port, nil
+		}
+	}
+
+	return 0, fmt.Errorf("no more available Docker ports")
 }
 
-// ValidateAppPorts rejects duplicate assigned ports on this server.
-func (srv *Server) ValidateAppPorts() error {
-	ports := make(map[int]struct{}, len(srv.AppDocks))
-
-	for _, dock := range srv.AppDocks {
-		if dock.Port == 0 {
-			continue
-		}
-		if _, exists := ports[dock.Port]; exists {
-			return fmt.Errorf("server %q has duplicate application port %d", srv.FQDN(), dock.Port)
-		}
-		ports[dock.Port] = struct{}{}
+// RegisterPort adds a Docker port to the server and prevents duplicates.
+func (srv *Server) RegisterPort(port int) error {
+	if srv.UsedPorts == nil {
+		panic("uninitialized UsedPorts in RegisterPort()")
 	}
+
+	if srv.UsedPorts[port] {
+		return fmt.Errorf("duplicate docker port %d in %s", port, srv.FQDN())
+	}
+	srv.UsedPorts[port] = true
 
 	return nil
 }
@@ -187,21 +175,24 @@ func (srv *Server) DockerGateway(port int) string {
 }
 
 // NewAppHeader assigns the hosting server and picks a free port. The resource loader registers the port.
-func (srv *Server) NewAppHeader(host, domain string) AppHeader {
-	appDock := AppDock{
-		Port: srv.FindUnusedPort(),
+func (srv *Server) NewAppHeader(host, domain string) (AppHeader, error) {
+	port, err := srv.FindUnusedPort()
+	if err != nil {
+		return AppHeader{}, err
 	}
 
 	now := time.Now().Unix()
 
-	return AppHeader{
-		AppDock:    appDock,
+	hdr := AppHeader{
 		CreatedAt:  now,
 		UpdatedAt:  now,
 		HostName:   host,
 		DomainName: domain,
+		DockerPort: port,
 		ServerFQDN: srv.FQDN(),
 	}
+
+	return hdr, nil
 }
 
 // PostSRSdDomains returns the list of email domains, comma separated.
@@ -209,7 +200,7 @@ func (srv *Server) PostSRSdDomains() string {
 	var list []string
 
 	for _, dom := range srv.Organization.Domains {
-		list = append(list, fmt.Sprintf(`"%s"`, dom.DomName))
+		list = append(list, fmt.Sprintf(`"%s"`, dom.DomainName))
 	}
 
 	return strings.Join(list, ", ")
@@ -246,12 +237,11 @@ func (org *Organization) LoadAllServers() error {
 		srv.Organization = org
 
 		fqdn := srv.FQDN()
-		if org.UsedFQDNs[fqdn] {
-			return fmt.Errorf("duplicate FQDN %q in %s", fqdn, OrganizationFile)
+		if err := org.RegisterFQDN(fqdn); err != nil {
+			return err
 		}
-		org.UsedFQDNs[fqdn] = true
 
-		srv.AppDocks = nil // start fresh, apps/domains will collect
+		srv.UsedPorts = make(map[int]bool)
 
 		if err := ValidatePort("ssh-port", &srv.SSHPort); err != nil {
 			return fmt.Errorf("server %q: %w", fqdn, err)
@@ -278,20 +268,11 @@ func (org *Organization) LoadAllServers() error {
 		}
 
 		if fqdn == org.MailFQDN() {
-			// N.B. Appdocks will be collected from domains
+			// N.B. DockerPorts will be collected from domains.
 			srv.OpenFirewall(true)
 			org.MailServer = srv
 		} else {
 			srv.OpenFirewall(false)
-
-			if srv.AppsPort == 0 {
-				srv.AppsPort = srv.FindUnusedPort()
-			}
-			appsDock := AppDock{
-				Short: "apps",
-				Port:  srv.AppsPort,
-			}
-			srv.AppDocks = append(srv.AppDocks, &appsDock)
 		}
 	}
 
@@ -312,6 +293,13 @@ func (org *Organization) FindServer(fqdn string) (*Server, int, error) {
 
 	if len(org.Servers) == 0 {
 		return nil, -1, fmt.Errorf("there is no server yet - check 'gdt create server'")
+	}
+
+	if fqdn == "" {
+		if len(org.Servers) == 1 {
+			return &org.Servers[0], 0, nil
+		}
+		return nil, -1, fmt.Errorf("please specify a server")
 	}
 
 	for index := range org.Servers {

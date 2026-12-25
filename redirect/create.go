@@ -2,6 +2,7 @@ package redirect
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
@@ -15,10 +16,10 @@ const createRedirectDescribe = `Initialize a new web redirect.
 A redirect consists of a host and domain (the 'from' part) and a target (the 'to' part).
 A 'www' redirect uses the domain apex as its canonical address.
 Use --temporary to change the response to the target.
+Use --server to select the hosting server. Default is env(GDT_SERVER).
 
 If the target does not start with 'http://' or 'https://', then 'https://' is prepended.
-The redirect may contain a complete URL path.
-Use --server to select the hosting server (defaults to the current server).`
+The redirect may contain a complete URL path.`
 
 // CreateRedirectCommand provides the create redirect command.
 func CreateRedirectCommand() *cobra.Command {
@@ -35,7 +36,7 @@ func CreateRedirectCommand() *cobra.Command {
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	Server.StringAdd(cmd, org.CurrentFQDN)
+	Server.StringAdd(cmd, os.Getenv("GDT_SERVER"))
 	_ = cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
 
 	Target.StringAdd(cmd, "")
@@ -68,7 +69,12 @@ func createRedirectRun(cmd *cobra.Command, args []string) error {
 	var createErr error
 	ui.Reset()
 
-	Server.StringCreate(cmd, &rdr.V_Server, org.CurrentFQDN, &createErr)
+	Server.StringCreate(cmd, &rdr.ServerFQDN, "", &createErr)
+	srv, _, err := org.FindServer(rdr.ServerFQDN)
+	if err != nil {
+		return err
+	}
+
 	Target.StringCreate(cmd, &rdr.Target, "", &createErr)
 	Temporary.BoolCreate(cmd, &rdr.Temp, &createErr)
 	Provider.StringCreate(cmd, &rdr.Provider, org.Provider, &createErr)
@@ -77,20 +83,17 @@ func createRedirectRun(cmd *cobra.Command, args []string) error {
 		return createErr
 	}
 
-	srv, _, err := org.FindServer(rdr.V_Server)
+	rdr.AppHeader, err = srv.NewAppHeader(host, domain)
 	if err != nil {
 		return err
 	}
-	org.CurrentFQDN = srv.FQDN()
-
-	rdr.AppHeader = srv.NewAppHeader(host, domain)
-	rdr.Port = 0 // no docker, no port
-
-	ui.Action(fmt.Sprintf("creating redirect %q", fqdn))
-	ui.Print(ui.String())
+	rdr.DockerPort = 0 // no docker, no port
 
 	org.Redirects = append(org.Redirects, rdr)
 	org.SortRedirects()
+
+	ui.Action(fmt.Sprintf("creating redirect %q", fqdn))
+	ui.Print(ui.String())
 
 	if err := org.SaveOrganization(); err != nil {
 		return err

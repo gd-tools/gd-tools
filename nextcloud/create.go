@@ -2,6 +2,7 @@ package nextcloud
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -17,7 +18,7 @@ import (
 const createNextcloudDescribe = `Save the configuration for a new Nextcloud instance.
 
 Provide the hostname and domain as separate arguments.
-Use --server to select the hosting server. The current server is the default.
+Use --server to select the hosting server. Default is env(GDT_SERVER).
 Run 'gdt deploy nextcloud <fqdn>' to deploy the saved instance.
 
 Homepage ...: https://nextcloud.com/de/
@@ -40,10 +41,9 @@ func CreateNextcloudCommand(_ *layout.Layout) *cobra.Command {
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	Server.StringAdd(cmd, org.CurrentFQDN)
+	Server.StringAdd(cmd, os.Getenv("GDT_SERVER"))
 	_ = cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
 
-	Short.StringAdd(cmd, "")
 	Admin.StringAdd(cmd, "admin")
 
 	version := baseline.DefaultVersion("nextcloud")
@@ -89,19 +89,11 @@ func createNextcloudRun(cmd *cobra.Command, args []string) error {
 	var createErr error
 	ui.Reset()
 
-	Server.StringCreate(cmd, &nxt.V_Server, org.CurrentFQDN, &createErr)
-	srv, _, err := org.FindServer(nxt.V_Server)
+	Server.StringCreate(cmd, &nxt.ServerFQDN, "", &createErr)
+	srv, _, err := org.FindServer(nxt.ServerFQDN)
 	if err != nil {
-		createErr = err
-	} else {
-		org.CurrentFQDN = srv.FQDN()
+		return err
 	}
-
-	defaultShort := resource.MakeShort(fqdn)
-	if domain == org.Origin {
-		defaultShort = host
-	}
-	Short.StringCreate(cmd, &nxt.V_Short, defaultShort, &createErr)
 
 	Admin.StringCreate(cmd, &nxt.Admin, "admin", &createErr)
 
@@ -126,16 +118,10 @@ func createNextcloudRun(cmd *cobra.Command, args []string) error {
 		return createErr
 	}
 
-	nxt.AppHeader = srv.NewAppHeader(host, domain)
-
-	if nxt.V_Short == "" {
-		if domain == org.Origin {
-			nxt.V_Short = host
-		} else {
-			nxt.V_Short = fqdn
-		}
+	nxt.AppHeader, err = srv.NewAppHeader(host, domain)
+	if err != nil {
+		return err
 	}
-	nxt.Short = resource.ValidateShort(nxt.V_Short)
 
 	org.Nextclouds = append(org.Nextclouds, nxt)
 	org.SortNextclouds()
@@ -146,7 +132,6 @@ func createNextcloudRun(cmd *cobra.Command, args []string) error {
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
-
 	ui.Verified(fmt.Sprintf("hosting server is %s", srv.FQDN()))
 	ui.Verified(fmt.Sprintf("Nextcloud %q has been created", fqdn))
 

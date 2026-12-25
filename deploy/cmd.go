@@ -2,6 +2,8 @@ package deploy
 
 import (
 	"context"
+	"fmt"
+	"os"
 
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
@@ -16,15 +18,16 @@ const (
 	FlagSkipMX      = "skip-mx"
 	FlagSkipSmtp2go = "skip-smtp2go"
 	FlagUpgrade     = "upgrade"
+	FlagServer      = "server"
 )
 
-const deployDescribe = `Deploy the current server or a selected system or application component.
+const deployDescribe = `Deploy a selected system or application component.
 
-Without a subcommand, prepare the selected server by installing or updating the deployment agent when needed.
+Without a subcommand, prepare the server by installing or updating the deployment agent when needed.
 Component subcommands run their prerequisites before applying their own configuration.
 
 Each organization has one mail server, identified by its configured mail hostname and primary domain.
-Any email related deployment command switches the current server to this one.`
+Any email related deployment command implicitly select this server.`
 
 // DeployContext is the runtime environment for deployment.
 type DeployContext struct {
@@ -41,6 +44,7 @@ type DeployContext struct {
 	SkipMX      bool
 	SkipSmtp2go bool
 	Upgrade     bool
+	ServerFQDN  string
 
 	Breakpoint string
 	Services   protocol.Builder
@@ -67,7 +71,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		},
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return deployPrepareRun(cmd.Context(), &dctx)
+			return DeployPrepare(cmd.Context(), &dctx)
 		},
 
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -80,6 +84,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 	flags.Bool(FlagSkipSmtp2go, false, "do not contact the SMTP2GO API")
 	flags.Bool(FlagSkipMX, false, "do not apply MX changes to the DNS provider")
 	flags.BoolP(FlagUpgrade, "u", false, "upgrade system packages and pull updated Docker images")
+	flags.StringVar(&dctx.ServerFQDN, FlagServer, os.Getenv("GDT_SERVER"), "Target server (defaults to GDT_SERVER)")
 
 	cmd.AddCommand(
 		DeploySystemCmd(&dctx),
@@ -121,10 +126,13 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 	dctx.SkipMX, _ = flags.GetBool(FlagSkipMX)
 	dctx.SkipSmtp2go, _ = flags.GetBool(FlagSkipSmtp2go)
 	dctx.Upgrade, _ = flags.GetBool(FlagUpgrade)
+	dctx.ServerFQDN, _ = flags.GetString(FlagServer)
 
 	switch cmd.Name() {
 	case "email", "11-unbound", "13-opendkim", "14-postsrsd", "15-postfix", "16-dovecot", "17-rspamd":
-		org.CurrentFQDN = org.MailFQDN()
+		if dctx.Server = org.MailServer; dctx.Server == nil {
+			return fmt.Errorf("there is no mail server")
+		}
 
 	case "12-discovery", "18-webmail":
 		if len(args) > 0 {
@@ -133,44 +141,53 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 				return err
 			}
 		}
-		org.CurrentFQDN = org.MailFQDN()
+		if dctx.Server = org.MailServer; dctx.Server == nil {
+			return fmt.Errorf("there is no mail server")
+		}
 
 	case "nextcloud":
 		dctx.Nextcloud, _, err = org.FindNextcloud(args[0])
 		if err != nil {
 			return err
 		}
-		org.CurrentFQDN = dctx.Nextcloud.ServerFQDN
+		if dctx.Server = dctx.Nextcloud.Server; dctx.Server == nil {
+			return fmt.Errorf("there is no mail server")
+		}
 
 	case "wordpress":
 		dctx.WordPress, _, err = org.FindWordPress(args[0])
 		if err != nil {
 			return err
 		}
-		org.CurrentFQDN = dctx.WordPress.ServerFQDN
+		if dctx.Server = dctx.WordPress.Server; dctx.Server == nil {
+			return fmt.Errorf("there is no mail server")
+		}
 
 	case "redirect":
 		dctx.Redirect, _, err = org.FindRedirect(args[0])
 		if err != nil {
 			return err
 		}
-		org.CurrentFQDN = dctx.Redirect.ServerFQDN
+		if dctx.Server = dctx.Redirect.Server; dctx.Server == nil {
+			return fmt.Errorf("there is no mail server")
+		}
 
 	case "deploy", "system", "01-basics", "02-directories", "03-dns", "04-caddy", "05-backup":
-		// keep current server
+		if dctx.ServerFQDN == "" {
+			return fmt.Errorf("this command needs a server (--server or GDT_SERVER)")
+		}
+		dctx.Server, _, err = org.FindServer(dctx.ServerFQDN)
+		if err != nil {
+			return err
+		}
 
 	default:
 		panic("subcommand not known to deployConfigure: " + cmd.Name())
 	}
 
-	srv, _, err := org.FindServer(org.CurrentFQDN)
-	if err != nil {
-		return err
+	if dctx.Server == nil {
+		panic("unable to locate server for deployment")
 	}
-	if err := org.SaveCurrentServer(""); err != nil {
-		return err
-	}
-	dctx.Server = srv
 
 	return nil
 }

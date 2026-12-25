@@ -34,12 +34,6 @@ var (
 		Usage: "filename of the logo for the domain",
 	}
 
-	Short = resource.StringFlag{
-		Name:  "short",
-		Field: "V_Short",
-		Usage: "short name for webmail docker container",
-	}
-
 	AdminName = resource.StringFlag{
 		Name:  "admin-name",
 		Field: "AdminName",

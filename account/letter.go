@@ -67,7 +67,7 @@ func renderAccountLetter(lyt *layout.Layout, acct *resource.Account) ([]byte, er
 	data := letterData{
 		Language:    ui.OrganizationLanguage(org.Language),
 		DisplayName: dom.DisplayName,
-		Domain:      dom.DomName,
+		Domain:      dom.DomainName,
 		FQDN:        dom.FQDN(),
 		Date:        time.Now().Format("02.01.2006"),
 
@@ -84,7 +84,7 @@ func renderAccountLetter(lyt *layout.Layout, acct *resource.Account) ([]byte, er
 		data.DisplayName = org.DisplayName
 	}
 	if data.DisplayName == "" {
-		data.DisplayName = dom.DomName
+		data.DisplayName = dom.DomainName
 	}
 
 	logoFile := dom.LogoFile

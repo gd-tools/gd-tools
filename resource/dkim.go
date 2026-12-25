@@ -64,13 +64,13 @@ func (dom *Domain) SetLocalDKIM() error {
 	}
 
 	if dkim, ok := dom.HasDKIM(DefaultSelector); ok {
-		ui.Verified(fmt.Sprintf("local DKIM %q exists in %s", dkim.Selector, dom.DomName))
+		ui.Verified(fmt.Sprintf("local DKIM %q exists in %s", dkim.Selector, dom.DomainName))
 		return nil
 	}
 
 	privKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
-		return fmt.Errorf("failed to generate private key for %s: %w", dom.DomName, err)
+		return fmt.Errorf("failed to generate private key for %s: %w", dom.DomainName, err)
 	}
 	privData := x509.MarshalPKCS1PrivateKey(privKey)
 	privBlk := &pem.Block{Type: "RSA PRIVATE KEY", Bytes: privData}
@@ -78,11 +78,11 @@ func (dom *Domain) SetLocalDKIM() error {
 
 	pubDER, err := x509.MarshalPKIXPublicKey(&privKey.PublicKey)
 	if err != nil {
-		return fmt.Errorf("failed to marshal public key for %s: %w", dom.DomName, err)
+		return fmt.Errorf("failed to marshal public key for %s: %w", dom.DomainName, err)
 	}
 	pubValue := "k=rsa; p=" + base64.StdEncoding.EncodeToString(pubDER)
 
-	ui.Action(fmt.Sprintf("adding local DKIM %q to %s", DefaultSelector, dom.DomName))
+	ui.Action(fmt.Sprintf("adding local DKIM %q to %s", DefaultSelector, dom.DomainName))
 	dkim := DKIM{
 		Selector: DefaultSelector,
 		PrivKey:  privValue,
@@ -99,10 +99,10 @@ func (dom *Domain) GetLocalSelector() (string, error) {
 	}
 
 	if len(dom.DKIMs) < 1 {
-		return "", fmt.Errorf("domain %q has no DKIM", dom.DomName)
+		return "", fmt.Errorf("domain %q has no DKIM", dom.DomainName)
 	}
 	if dom.DKIMs[0].Selector == "" {
-		return "", fmt.Errorf("domain %q has no local DKIM", dom.DomName)
+		return "", fmt.Errorf("domain %q has no local DKIM", dom.DomainName)
 	}
 
 	return dom.DKIMs[0].Selector, nil

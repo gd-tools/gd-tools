@@ -41,11 +41,13 @@ func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
 func deployWordPressRun(ctx context.Context, dctx *DeployContext) error {
 	if ui.Dry() {
 		ui.DryShow("deploying WordPress " + dctx.WordPress.FQDN())
-		return nil
-	}
-
-	if err := deployCaddyRun(ctx, dctx, false); err != nil {
-		return err
+	} else {
+		if err := DeployPrepare(ctx, dctx); err != nil {
+			return err
+		}
+		if !dctx.SystemOK {
+			return fmt.Errorf("the system is not ready for deployment")
+		}
 	}
 
 	if err := wordpressDNS(ctx, dctx); err != nil {
@@ -56,19 +58,19 @@ func deployWordPressRun(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
-	if err := wordpressStart(ctx, dctx); err != nil {
-		return fmt.Errorf("start WordPress containers: %w", err)
-	}
-
-	wpr := dctx.WordPress
-	if _, err := Send(ctx, dctx, &protocol.Request{WordPress: &protocol.WordPress{
-		FQDN: wpr.FQDN(), PublicHost: wpr.LinkName(), Port: wpr.Port,
-	}}); err != nil {
+	if err := wordpressCompose(ctx, dctx); err != nil {
 		return err
 	}
 
-	wordpressCaddy(dctx)
-	return restartServices(ctx, dctx)
+	if err := wordpressCaddy(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := restartServices(ctx, dctx); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
@@ -110,15 +112,6 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    lyt.DataPath(wpr.FQDN(), "compose.yaml"),
-		Content: render.Parse("wordpress/compose.yaml", wpr),
-		Mode:    0o600,
-		User:    "root",
-		Group:   "root",
-	})
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
 		Path:    lyt.DataPath(wpr.FQDN(), "ready.php"),
 		Content: render.Load("wordpress/ready.php"),
 		Mode:    0o644,
@@ -126,16 +119,23 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 		Group:   "root",
 	})
 
-	data := struct {
-		Path string
-	}{
-		Path: lyt.DataPath(wpr.FQDN()),
+	if _, err := Send(ctx, dctx, &req); err != nil {
+		return err
 	}
+
+	return nil
+}
+
+func wordpressCompose(ctx context.Context, dctx *DeployContext) error {
+	lyt := dctx.Layout
+	wpr := dctx.WordPress
+	req := protocol.Request{}
+
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.BinPath(wpr.Short),
-		Content: render.Parse("docker/short", data),
-		Mode:    0o700,
+		Task:    protocol.FileTaskCompose,
+		Path:    lyt.DataPath(wpr.FQDN(), "compose.yaml"),
+		Content: render.Parse("wordpress/compose.yaml", wpr),
+		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
 	})
@@ -147,33 +147,24 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func wordpressStart(ctx context.Context, dctx *DeployContext) error {
+func wordpressCaddy(ctx context.Context, dctx *DeployContext) error {
+	lyt := dctx.Layout
 	wpr := dctx.WordPress
-	req := protocol.Request{Compose: &protocol.Compose{
-		Path: dctx.Layout.DataPath(wpr.FQDN()),
-	}}
+	req := protocol.Request{}
+
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
+		Path:    lyt.CaddySitesPath(wpr.FQDN()) + ".caddy",
+		Content: render.Parse("wordpress/caddy", wpr),
+		Mode:    0o644,
+		User:    "root",
+		Group:   "root",
+		Service: "caddy",
+	})
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
 
 	return nil
-}
-
-func wordpressCaddy(dctx *DeployContext) {
-	/*
-		 TODO later
-			lyt := dctx.Layout
-			wpr := dctx.WordPress
-
-			req.AddFile(protocol.File{
-				Task:    protocol.FileTaskWrite,
-				Path:    lyt.CaddySitesPath(wpr.FQDN()) + ".caddy",
-				Content: render.Parse("wordpress/caddy", wpr),
-				Mode:    0o644,
-				User:    "root",
-				Group:   "root",
-				Service: "caddy",
-			})
-	*/
 }

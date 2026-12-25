@@ -157,7 +157,7 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 			}
 			req.AddFile(protocol.File{
 				Task:    protocol.FileTaskWrite,
-				Path:    lyt.MailboxesPath(dom.DomName, protocol.DomainFaviconName),
+				Path:    lyt.MailboxesPath(dom.DomainName, protocol.DomainFaviconName),
 				Content: data,
 				Mode:    0o600,
 				User:    "vmail",
@@ -183,12 +183,12 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 		}
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    lyt.MailboxesPath(dom.DomName, protocol.DomainInfoName),
+			Path:    lyt.MailboxesPath(dom.DomainName, protocol.DomainInfoName),
 			Content: domData,
 			Mode:    0o600,
 			User:    "vmail",
 			Group:   "vmail",
-			Service: selfcareServiceName(dom.DomName),
+			Service: selfcareServiceName(dom.DomainName),
 		})
 
 		if dom.LogoFile != "" {
@@ -198,7 +198,7 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 			}
 			req.AddFile(protocol.File{
 				Task:    protocol.FileTaskWrite,
-				Path:    lyt.MailboxesPath(dom.DomName, protocol.DomainLogoName),
+				Path:    lyt.MailboxesPath(dom.DomainName, protocol.DomainLogoName),
 				Content: logoData,
 				Mode:    0o600,
 				User:    "vmail",
@@ -215,7 +215,7 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 		}
 		req.Credentials = append(req.Credentials, cred)
 
-		mboxPath := lyt.MailboxesPath(dom.DomName, acct.LocalPart())
+		mboxPath := lyt.MailboxesPath(dom.DomainName, acct.LocalPart())
 
 		req.AddDirectory(protocol.Directory{
 			Path:     filepath.Join(mboxPath, "sieve"),
@@ -283,12 +283,12 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 			Rspamd string
 		}{
 			Path:   lyt.BootstrapBinary(),
-			Domain: dom.DomName,
+			Domain: dom.DomainName,
 			Vmail:  lyt.VmailPath(),
 			Rspamd: lyt.DataPath("rspamd"),
 		}
 
-		service := selfcareServiceName(dom.DomName)
+		service := selfcareServiceName(dom.DomainName)
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskService,
 			Path:    lyt.ServicePath(service),

@@ -52,9 +52,6 @@ func showServerRun(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := org.SaveCurrentServer(srv.FQDN()); err != nil {
-		return err
-	}
 
 	ui.Printf("Server name:  %s\n", srv.FQDN())
 	createdAt := "-"

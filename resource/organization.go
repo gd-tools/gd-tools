@@ -37,15 +37,6 @@ const (
 	DefaultSmtp2goHost = "mail-eu2.smtp2go.com"
 )
 
-// AppDock is the common info for Docker apps.
-type AppDock struct {
-	Short string `json:"short"`
-	Port  int    `json:"port"`
-
-	V_Short string `json:"-"`
-	FQDN    string `json:"-"`
-}
-
 // AppHeader is the common info for Docker apps.
 type AppHeader struct {
 	Layout       *layout.Layout `json:"-"`
@@ -57,11 +48,10 @@ type AppHeader struct {
 
 	HostName   string `json:"host_name"`
 	DomainName string `json:"domain_name"`
-	V_Server   string `json:"-"`
 	ServerFQDN string `json:"server_fqdn"`
 	Version    string `json:"version"`
 
-	AppDock
+	DockerPort int `json:"docker_port"`
 
 	Language string `json:"language"`
 	Region   string `json:"region"`
@@ -76,8 +66,7 @@ type AppHeader struct {
 // as one atomic confidential artifact.
 type Organization struct {
 	// Runtime header
-	Layout      *layout.Layout `json:"-"`
-	CurrentFQDN string         `json:"-"`
+	Layout *layout.Layout `json:"-"`
 
 	// The persistent content starts here.
 	CreatedAt int64 `json:"created_at"`
@@ -176,65 +165,46 @@ func GetCurrentOrganization() *Organization {
 }
 
 // Locale returns the configured language and region.
-func (org Organization) Locale() string {
+func (org *Organization) Locale() string {
 	return protocol.MakeLocale(org.Language, org.Region)
 }
 
 // RegisterFQDN adds a FQDN to the organization and prevents duplicates.
-func (org Organization) RegisterFQDN(fqdn string) error {
+func (org *Organization) RegisterFQDN(fqdn string) error {
+	if org.UsedFQDNs == nil {
+		panic("uninitialized UsedFQDNs in RegisterFQDN()")
+	}
+
 	if org.UsedFQDNs[fqdn] {
 		return fmt.Errorf("duplicate FQDN %q in %s", fqdn, OrganizationFile)
 	}
-
 	org.UsedFQDNs[fqdn] = true
+
 	return nil
 }
 
 // Each organization has an infrastructure anchor.
-func (org Organization) MailFQDN() string {
+func (org *Organization) MailFQDN() string {
 	return protocol.MakeFQDN(org.MailHost, org.Origin)
 }
 
-func (org Organization) WebmailFQDN() string {
+func (org *Organization) WebmailFQDN() string {
 	return protocol.MakeFQDN(org.WebmailHost, org.Origin)
 }
 
 // AdminEmail returns the admin email.
-func (org Organization) AdminEmail() string {
+func (org *Organization) AdminEmail() string {
 	return org.AdminLocal + "@" + org.Origin
 }
 
 // PostmasterEmail returns the fixed postmaster email (an alias for admin).
-func (org Organization) PostmasterEmail() string {
+func (org *Organization) PostmasterEmail() string {
 	return "postmaster@" + org.Origin
 }
 
 // RelayEmail returns the relay email.
-func (org Organization) RelayEmail() string {
+func (org *Organization) RelayEmail() string {
 	return org.RelayLocal + "@" + org.Origin
-}
-
-// MakeShort returns reasonable names for Docker container.
-func MakeShort(s string) string {
-	s = strings.ToLower(s)
-
-	var b strings.Builder
-	dash := false
-
-	for _, r := range s {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			b.WriteRune(r)
-			dash = false
-			continue
-		}
-
-		if b.Len() > 0 && !dash {
-			b.WriteByte('-')
-			dash = true
-		}
-	}
-
-	return strings.TrimRight(b.String(), "-")
 }
 
 // GetEmptyOrganization returns a minimal structure for help texts.
@@ -242,8 +212,7 @@ func GetEmptyOrganization() *Organization {
 	return &Organization{
 		Layout: layout.Prod(),
 
-		Origin:      protocol.DefaultOrigin,
-		CurrentFQDN: protocol.MakeFQDN(DefaultMailHost, protocol.DefaultOrigin),
+		Origin: protocol.DefaultOrigin,
 
 		Language: protocol.DefaultLanguage,
 		Region:   protocol.DefaultRegion,
@@ -331,7 +300,6 @@ func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
 	if err := org.LoadAllServers(); err != nil {
 		return nil, err
 	}
-	org.LoadCurrentServer()
 
 	if err := org.LoadAllDomains(); err != nil {
 		return nil, err
@@ -354,14 +322,6 @@ func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
 
 	if err := org.LoadAllRedirects(); err != nil {
 		return nil, err
-	}
-
-	// All application and webmail ports must be registered before checking for collisions.
-	for index := range org.Servers {
-		srv := &org.Servers[index]
-		if err := srv.ValidateAppPorts(); err != nil {
-			return nil, err
-		}
 	}
 
 	// Save the sanitized organization - this is idempotent.
@@ -432,10 +392,6 @@ func (org *Organization) SaveOrganization() error {
 	}
 
 	if _, err := SaveJSON(org.Layout.FS, OrganizationFile, org); err != nil {
-		return err
-	}
-
-	if err := org.SaveCurrentServer(""); err != nil {
 		return err
 	}
 

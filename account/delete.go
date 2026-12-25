@@ -13,7 +13,7 @@ const deleteAccountDescribe = `Remove an email account from the organization
 
 Provide the full email address of the account.
 An unknown address is treated as already absent.
-Deploy email to remove the Postfix mappings and Dovecot login.
+Need to deploy email to remove the Postfix mappings and Dovecot login.
 The mailbox directory and its contents are preserved.
 The primary domain's admin and relay accounts cannot be deleted.`
 
@@ -48,7 +48,7 @@ func deleteAccountRun(email string) error {
 		return nil
 	}
 
-	if dom := acct.Domain; dom.DomName == org.Origin {
+	if dom := acct.Domain; dom.DomainName == org.Origin {
 		if email == dom.AdminEmail() {
 			return fmt.Errorf("cannot delete primary domain administrator %q", email)
 		}
@@ -58,7 +58,6 @@ func deleteAccountRun(email string) error {
 	}
 
 	org.Accounts = slices.Delete(org.Accounts, pos, pos+1)
-
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}

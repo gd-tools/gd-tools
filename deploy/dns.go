@@ -66,7 +66,7 @@ func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
 
 	for _, dom := range org.Domains {
 		if dom.Smtp2go && !dctx.SkipSmtp2go {
-			records, err := dns.PrepareSmtp2go(ctx, dom.Provider, dom.DomName)
+			records, err := dns.PrepareSmtp2go(ctx, dom.Provider, dom.DomainName)
 			if err != nil {
 				return err
 			}

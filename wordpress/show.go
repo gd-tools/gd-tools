@@ -45,10 +45,6 @@ func showWordPressRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := org.SaveCurrentServer(wpr.ServerFQDN); err != nil {
-		return err
-	}
-
 	ui.Printf("FQDN:          %s\n", wpr.FQDN())
 	ui.Printf("Server:        %s\n", wpr.ServerFQDN)
 	ui.Printf("Version:       %s\n", wpr.Version)

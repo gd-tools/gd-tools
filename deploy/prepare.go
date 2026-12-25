@@ -27,8 +27,8 @@ var newSFTPClient = func(client *ssh.Client) (*sftp.Client, error) {
 	return sftp.NewClient(client)
 }
 
-// deployPrepareRun uses the agent when its version matches and otherwise bootstraps it over SSH.
-func deployPrepareRun(ctx context.Context, dctx *DeployContext) error {
+// DeployPrepare uses the agent when its version matches and otherwise bootstraps it over SSH.
+func DeployPrepare(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	org := dctx.Organization
 	srv := dctx.Server

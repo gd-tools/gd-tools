@@ -7,14 +7,10 @@ import (
 
 var (
 	Server = resource.StringFlag{
-		Name: "server", Field: "ServerFQDN", Usage: "FQDN of the hosting server",
-		Valid: resource.ValidateNotEmpty,
-	}
-
-	Short = resource.StringFlag{
-		Name:  "short",
-		Field: "V_Short",
-		Usage: "short name for docker container",
+		Name:  "server",
+		Field: "ServerFQDN",
+		Usage: "hosting server (defaults to GDT_SERVER)",
+		Valid: resource.ValidateServer,
 	}
 
 	Provider = resource.StringFlag{

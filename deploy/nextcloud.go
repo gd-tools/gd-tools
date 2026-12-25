@@ -3,6 +3,7 @@ package deploy
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/gd-tools/gd-tools/dns"
@@ -39,12 +40,15 @@ func DeployNextcloudCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployNextcloudRun(ctx context.Context, dctx *DeployContext) error {
-	if err := deployCaddyRun(ctx, dctx, false); err != nil {
-		return err
-	}
 	if ui.Dry() {
 		ui.DryShow("deploying Nextcloud " + dctx.Nextcloud.FQDN())
-		return nil
+	} else {
+		if err := DeployPrepare(ctx, dctx); err != nil {
+			return err
+		}
+		if !dctx.SystemOK {
+			return fmt.Errorf("the system is not ready for deployment")
+		}
 	}
 
 	if err := nextcloudDNS(ctx, dctx); err != nil {
@@ -81,12 +85,21 @@ func nextcloudDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	nxt := dctx.Nextcloud
 
+	if ui.Dry() {
+		ui.DryShow("deploying DNS")
+		return nil
+	}
+
 	if dctx.SkipDNS {
 		ui.Action("skipping DNS for Nextcloud deployment")
 		return nil
 	}
 
 	if err := dns.SetCNAME(ctx, nxt.Provider, nxt.DomainName, nxt.HostName, srv.FQDN()); err != nil {
+		return err
+	}
+
+	if err := DeployCertificate(ctx, dctx, "caddy", nxt.Provider, nxt.FQDN()); err != nil {
 		return err
 	}
 
@@ -130,20 +143,6 @@ func nextcloudFiles(ctx context.Context, dctx *DeployContext) error {
 		Path:    lyt.DataPath(nxt.FQDN(), "compose.yaml"),
 		Content: render.Parse("nextcloud/compose.yaml", compose),
 		Mode:    0o600,
-		User:    "root",
-		Group:   "root",
-	})
-
-	data := struct {
-		Path string
-	}{
-		Path: lyt.DataPath(nxt.FQDN()),
-	}
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.BinPath(nxt.Short),
-		Content: render.Parse("docker/short", data),
-		Mode:    0o700,
 		User:    "root",
 		Group:   "root",
 	})

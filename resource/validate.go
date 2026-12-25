@@ -34,82 +34,13 @@ func ValidatePort(name string, port *int) error {
 	return nil
 }
 
-// ValidateArgsFQDN validates the host and domain from (Cobra) args.
-func ValidateArgsFQDN(args []string) (string, string, error) {
-	if len(args) != 2 {
-		panic("bad number of args in ValidateArgsFQDN()")
-	}
-
-	host := args[0]
-	if err := ValidateHostName(&host); err != nil {
-		return "", "", err
-	}
-
-	domain := args[1]
-	if err := ValidateDomainName(&domain); err != nil {
-		return "", "", err
-	}
-
-	return host, domain, nil
-}
-
-// NormalizeDNSName returns a canonical DNS name for comparisons and storage.
-func NormalizeDNSName(name string) string {
+// normalizeDNSName returns a canonical DNS name for comparisons and storage.
+func normalizeDNSName(name string) string {
 	name = strings.TrimSpace(name)
 	name = strings.ToLower(name)
 	name = strings.TrimRight(name, ".")
 
 	return name
-}
-
-// ValidateHostName validates and normalizes the host portion of a DNS name.
-//
-// The host portion may contain multiple labels, for example "cloud.apps".
-// Unlike a domain name, it does not have to contain a dot.
-func ValidateHostName(valuePtr *string) error {
-	if valuePtr == nil {
-		panic("missing valuePtr in ValidateHostName()")
-	}
-
-	name := NormalizeDNSName(*valuePtr)
-
-	if err := validateDNSName(name, "host", false); err != nil {
-		return err
-	}
-
-	*valuePtr = name
-
-	return nil
-}
-
-// ValidateDomainName validates and normalizes a DNS domain name.
-//
-// A domain name must contain at least one dot.
-func ValidateDomainName(valuePtr *string) error {
-	if valuePtr == nil {
-		panic("missing valuePtr in ValidateDomainName()")
-	}
-
-	name := NormalizeDNSName(*valuePtr)
-
-	if err := validateDNSName(name, "domain", true); err != nil {
-		return err
-	}
-
-	*valuePtr = name
-
-	return nil
-}
-
-// ValidateSenderDomain excludes IP literals and public suffixes from reputation lists.
-func ValidateSenderDomain(name *string) error {
-	if err := ValidateDomainName(name); err != nil {
-		return err
-	}
-	if _, err := publicsuffix.EffectiveTLDPlusOne(*name); err != nil || net.ParseIP(*name) != nil {
-		return fmt.Errorf("invalid sender domain %q", *name)
-	}
-	return nil
 }
 
 // validateDNSName validates a normalized DNS name.
@@ -155,6 +86,89 @@ func validateDNSName(name, kind string, requireDot bool) error {
 		}
 	}
 
+	return nil
+}
+
+// ValidateHostName validates and normalizes the host portion of a DNS name.
+//
+// The host portion may contain multiple labels, for example "cloud.apps".
+// Unlike a domain name, it does not have to contain a dot.
+func ValidateHostName(valuePtr *string) error {
+	if valuePtr == nil {
+		panic("missing valuePtr in ValidateHostName()")
+	}
+
+	name := normalizeDNSName(*valuePtr)
+
+	if err := validateDNSName(name, "host", false); err != nil {
+		return err
+	}
+
+	*valuePtr = name
+
+	return nil
+}
+
+// ValidateDomainName validates and normalizes a DNS domain name.
+//
+// A domain name must contain at least one dot.
+func ValidateDomainName(valuePtr *string) error {
+	if valuePtr == nil {
+		panic("missing valuePtr in ValidateDomainName()")
+	}
+
+	name := normalizeDNSName(*valuePtr)
+
+	if err := validateDNSName(name, "domain", true); err != nil {
+		return err
+	}
+
+	*valuePtr = name
+
+	return nil
+}
+
+// ValidateArgsFQDN validates the host and domain from (Cobra) args.
+func ValidateArgsFQDN(args []string) (string, string, error) {
+	if len(args) != 2 {
+		panic("bad number of args in ValidateArgsFQDN()")
+	}
+
+	host := args[0]
+	if err := ValidateHostName(&host); err != nil {
+		return "", "", err
+	}
+
+	domain := args[1]
+	if err := ValidateDomainName(&domain); err != nil {
+		return "", "", err
+	}
+
+	return host, domain, nil
+}
+
+// ValidateServer validates an existing server in the organization.
+func ValidateServer(_ string, valuePtr *string) error {
+	if valuePtr == nil {
+		panic("missing valuePtr in ValidateServer()")
+	}
+
+	org, _ := GetOrganization(false)
+	if _, _, err := org.FindServer(*valuePtr); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// ValidateSenderDomain excludes IP literals and public suffixes from reputation lists.
+func ValidateSenderDomain(name *string) error {
+	if err := ValidateDomainName(name); err != nil {
+		return err
+	}
+	if _, err := publicsuffix.EffectiveTLDPlusOne(*name); err != nil || net.ParseIP(*name) != nil {
+		return fmt.Errorf("invalid sender domain %q", *name)
+	}
 	return nil
 }
 

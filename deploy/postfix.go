@@ -99,25 +99,25 @@ func postfixDNS(ctx context.Context, dctx *DeployContext) error {
 	for _, dom := range org.Domains {
 		// N.B. the records for the Origin domain were set by 03-dns.
 		if dom.FQDN() != org.MailFQDN() {
-			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, org.MailHost, srv.FQDN()); err != nil {
+			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, org.MailHost, srv.FQDN()); err != nil {
 				return err
 			}
 		}
 
 		if dom.Legacy {
-			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, "smtp", srv.FQDN()); err != nil {
+			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, "smtp", srv.FQDN()); err != nil {
 				return err
 			}
 		}
 
 		if dom.Alias != "" {
-			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, dom.Alias, srv.FQDN()); err != nil {
+			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, dom.Alias, srv.FQDN()); err != nil {
 				return err
 			}
 		}
 
 		if !dctx.SkipMX {
-			if err := dns.SetMX(ctx, dom.Provider, dom.DomName, dom.GetMXs()); err != nil {
+			if err := dns.SetMX(ctx, dom.Provider, dom.DomainName, dom.GetMXs()); err != nil {
 				return err
 			}
 		}
@@ -222,14 +222,14 @@ func postfixDomains(ctx context.Context, dctx *DeployContext) error {
 		dom := &org.Domains[index]
 
 		req.AddDirectory(protocol.Directory{
-			Path:     lyt.MailboxesPath(dom.DomName),
+			Path:     lyt.MailboxesPath(dom.DomainName),
 			DirMode:  0o700,
 			FileMode: 0o600,
 			User:     "vmail",
 			Group:    "vmail",
 		})
 
-		domBld.Addf("%s OK", dom.DomName)
+		domBld.Addf("%s OK", dom.DomainName)
 
 		for _, fqdn := range dom.MailFQDNs() {
 			privKey := lyt.EtcPath("postfix", "tls", fqdn, "privkey.pem")
@@ -402,7 +402,7 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 			}
 
 			bld.Addf("/@%s$/ [%s]:%d",
-				regexp.QuoteMeta(dom.DomName),
+				regexp.QuoteMeta(dom.DomainName),
 				org.Smtp2goHost, Smtp2goPort)
 		}
 	}

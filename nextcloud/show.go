@@ -51,10 +51,6 @@ func showNextcloudRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := org.SaveCurrentServer(nxt.ServerFQDN); err != nil {
-		return err
-	}
-
 	ui.Printf("FQDN:          %s\n", nxt.FQDN())
 	ui.Printf("Server:        %s\n", nxt.ServerFQDN)
 	// TODO ui.Printf("Initial admin password: %s\n", ui.Hide(nxt.AdminPassword))

@@ -66,9 +66,6 @@ func runUpdate(cmd *cobra.Command, fqdn string) error {
 	}
 
 	if !changed {
-		if err := org.SaveCurrentServer(srv.FQDN()); err != nil {
-			return err
-		}
 		ui.Verified(fmt.Sprintf("server %q is not changed", srv.FQDN()))
 		return nil
 	}
@@ -76,8 +73,9 @@ func runUpdate(cmd *cobra.Command, fqdn string) error {
 	ui.Action(fmt.Sprintf("updating server %q", srv.FQDN()))
 	ui.Print(ui.String())
 
-	srv.UpdatedAt = time.Now().Unix()
 	srv.OpenFirewall(srv.FQDN() == org.MailFQDN())
+
+	srv.UpdatedAt = time.Now().Unix()
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}

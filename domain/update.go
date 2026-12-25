@@ -80,21 +80,18 @@ func updateDomainRun(cmd *cobra.Command, name string) error {
 	}
 
 	if !changed {
-		if err := org.SaveCurrentServer(org.MailFQDN()); err != nil {
-			return err
-		}
-		ui.Verified(fmt.Sprintf("domain %q is not changed", dom.DomName))
+		ui.Verified(fmt.Sprintf("domain %q is not changed", dom.DomainName))
 		return nil
 	}
 
-	ui.Action(fmt.Sprintf("updating domain %q", dom.DomName))
+	ui.Action(fmt.Sprintf("updating domain %q", dom.DomainName))
 	ui.Print(ui.String())
 
 	dom.UpdatedAt = time.Now().Unix()
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
-	ui.Verified(fmt.Sprintf("domain %q has been updated", dom.DomName))
+	ui.Verified(fmt.Sprintf("domain %q has been updated", dom.DomainName))
 
 	return nil
 }

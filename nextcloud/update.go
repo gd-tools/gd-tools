@@ -65,9 +65,6 @@ func updateNextcloudRun(cmd *cobra.Command, fqdn string) error {
 	}
 
 	if !changed {
-		if err := org.SaveCurrentServer(nxt.ServerFQDN); err != nil {
-			return err
-		}
 		ui.Verified(fmt.Sprintf("Nextcloud %q is not changed", nxt.FQDN()))
 		return nil
 	}
@@ -83,6 +80,8 @@ func updateNextcloudRun(cmd *cobra.Command, fqdn string) error {
 
 	return nil
 }
+
+// TODO move resources to nextcloud dirs
 
 func UpdateUserCommand() *cobra.Command {
 	var displayName string

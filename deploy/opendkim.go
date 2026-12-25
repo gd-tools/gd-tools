@@ -67,29 +67,29 @@ func openDKIMDNS(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	for _, dom := range org.Domains {
-		if err := dns.SetDMARC(ctx, dom.Provider, dom.DomName, dom.DMARC); err != nil {
+		if err := dns.SetDMARC(ctx, dom.Provider, dom.DomainName, dom.DMARC); err != nil {
 			return err
 		}
 
 		for _, dkim := range dom.DKIMs {
 			if dkim.CNAME != "" {
 				cname := dkim.Selector + "._domainkey"
-				if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, cname, dkim.CNAME); err != nil {
+				if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, cname, dkim.CNAME); err != nil {
 					return err
 				}
 			} else {
-				if err := dns.SetDKIM(ctx, dom.Provider, dom.DomName, dkim.Selector, dkim.PubValue); err != nil {
+				if err := dns.SetDKIM(ctx, dom.Provider, dom.DomainName, dkim.Selector, dkim.PubValue); err != nil {
 					return err
 				}
 			}
 		}
 
 		if !dctx.SkipMX {
-			if err := dns.SetSPF(ctx, dom.Provider, dom.DomName, "@", dom.GetSPF()); err != nil {
+			if err := dns.SetSPF(ctx, dom.Provider, dom.DomainName, "@", dom.GetSPF()); err != nil {
 				return err
 			}
-			if dom.DomName == srv.DomainName {
-				if err := dns.SetSPF(ctx, dom.Provider, dom.DomName, dom.MailHost(), dom.GetSPF()); err != nil {
+			if dom.DomainName == srv.DomainName {
+				if err := dns.SetSPF(ctx, dom.Provider, dom.DomainName, dom.MailHost(), dom.GetSPF()); err != nil {
 					return err
 				}
 			}
@@ -128,13 +128,13 @@ func openDKIMFiles(ctx context.Context, dctx *DeployContext) error {
 		}
 
 		req.AddDirectory(protocol.Directory{
-			Path:    lyt.DataPath("opendkim", "keys", dom.DomName),
+			Path:    lyt.DataPath("opendkim", "keys", dom.DomainName),
 			DirMode: 0o750,
 			User:    "root",
 			Group:   "opendkim",
 		})
 
-		privKeyPath := lyt.DataPath("opendkim", "keys", dom.DomName, selector+".private")
+		privKeyPath := lyt.DataPath("opendkim", "keys", dom.DomainName, selector+".private")
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
 			Path:    privKeyPath,
@@ -146,13 +146,13 @@ func openDKIMFiles(ctx context.Context, dctx *DeployContext) error {
 		})
 
 		keyLine := fmt.Sprintf("%s._domainkey.%s %s:%s:%s",
-			selector, dom.DomName,
-			dom.DomName, selector, privKeyPath,
+			selector, dom.DomainName,
+			dom.DomainName, selector, privKeyPath,
 		)
 		keyBld.Add(keyLine)
 
 		signingLine := fmt.Sprintf("*@%s %s._domainkey.%s",
-			dom.DomName, selector, dom.DomName,
+			dom.DomainName, selector, dom.DomainName,
 		)
 		signingBld.Add(signingLine)
 	}

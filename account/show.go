@@ -39,12 +39,6 @@ func showAccountRun(email string) error {
 		return err
 	}
 
-	if org.MailServer != nil {
-		if err := org.SaveCurrentServer(org.MailFQDN()); err != nil {
-			return err
-		}
-	}
-
 	ui.Printf("Email:         %s\n", acct.Email)
 	ui.Printf("Local part:    %s\n", acct.LocalPart())
 	ui.Printf("Domain part:   %s\n", acct.DomainName())

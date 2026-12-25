@@ -32,7 +32,7 @@ func DeployBasicsCmd(dctx *DeployContext) *cobra.Command {
 func deployBasicsRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 	org := dctx.Organization
 
-	if err := deployPrepareRun(ctx, dctx); err != nil {
+	if err := DeployPrepare(ctx, dctx); err != nil {
 		return err
 	}
 

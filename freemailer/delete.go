@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deleteFreemailerDescribe = `TODO
+const deleteFreemailerDescribe = `Remove a freemailer from the organization
 
 TODO write something ...`
 
@@ -18,7 +18,7 @@ func DeleteFreemailerCommand() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "freemailer <domain>",
-		Short: "Remove a freemailer restriction",
+		Short: "Remove a freemailer",
 		Long:  deleteFreemailerDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {

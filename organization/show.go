@@ -95,11 +95,7 @@ func ShowOrganizationRun() error {
 		ui.Printf("\n")
 		ui.Printf("Servers:\n")
 		for _, srv := range org.Servers {
-			if srv.FQDN() == org.CurrentFQDN {
-				ui.Printf("  %s (current)\n", srv.FQDN())
-			} else {
-				ui.Printf("  %s\n", srv.FQDN())
-			}
+			ui.Printf("  %s\n", srv.FQDN())
 		}
 	}
 
@@ -107,7 +103,7 @@ func ShowOrganizationRun() error {
 		ui.Printf("\n")
 		ui.Printf("Domains:\n")
 		for _, dom := range org.Domains {
-			ui.Printf("  %s\n", dom.DomName)
+			ui.Printf("  %s\n", dom.DomainName)
 		}
 	}
 

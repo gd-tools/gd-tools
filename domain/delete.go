@@ -13,7 +13,7 @@ const deleteDomainDescribe = `Remove an email domain from the organization
 
 An unknown domain is treated as already absent.
 The primary domain and domains with email accounts are protected.
-Clean up any deployed resources separately.`
+Need to clean up any deployed resources separately.`
 
 func DeleteDomainCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)

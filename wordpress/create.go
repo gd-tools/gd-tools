@@ -2,6 +2,7 @@ package wordpress
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/gd-tools/gd-tools/baseline"
 	"github.com/gd-tools/gd-tools/dns"
@@ -15,7 +16,7 @@ const createWordPressDescribe = `Initialize a new WordPress instance.
 
 Provide the hostname and domain as separate arguments.
 If the hostname is 'www', the domain apex is the canonical address.
-Use --server to select the hosting server. The current server is the default.
+Use --server to select the hosting server. Default is env(GDT_SERVER).
 Run 'gdt deploy wordpress <fqdn>' to deploy the saved instance.
 
 Homepage ...: https://wordpress.org/
@@ -36,10 +37,8 @@ func CreateWordPressCommand() *cobra.Command {
 		ValidArgsFunction: cobra.NoFileCompletions,
 	}
 
-	Server.StringAdd(cmd, org.CurrentFQDN)
+	Server.StringAdd(cmd, os.Getenv("GDT_SERVER"))
 	_ = cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
-
-	Short.StringAdd(cmd, "")
 
 	version := baseline.DefaultVersion("wordpress")
 	Version.StringAdd(cmd, version)
@@ -78,19 +77,11 @@ func createWordPressRun(cmd *cobra.Command, args []string) error {
 	var createErr error
 	ui.Reset()
 
-	Server.StringCreate(cmd, &wpr.V_Server, org.CurrentFQDN, &createErr)
-	srv, _, err := org.FindServer(wpr.V_Server)
+	Server.StringCreate(cmd, &wpr.ServerFQDN, "", &createErr)
+	srv, _, err := org.FindServer(wpr.ServerFQDN)
 	if err != nil {
-		createErr = err
-	} else {
-		org.CurrentFQDN = srv.FQDN()
+		return err
 	}
-
-	defaultShort := resource.MakeShort(fqdn)
-	if domain == org.Origin {
-		defaultShort = host
-	}
-	Short.StringCreate(cmd, &wpr.V_Short, defaultShort, &createErr)
 
 	version := baseline.DefaultVersion("wordpress")
 	Version.StringCreate(cmd, &wpr.Version, version, &createErr)
@@ -110,16 +101,10 @@ func createWordPressRun(cmd *cobra.Command, args []string) error {
 		return createErr
 	}
 
-	wpr.AppHeader = srv.NewAppHeader(host, domain)
-
-	if wpr.V_Short == "" {
-		if domain == org.Origin {
-			wpr.V_Short = host
-		} else {
-			wpr.V_Short = fqdn
-		}
+	wpr.AppHeader, err = srv.NewAppHeader(host, domain)
+	if err != nil {
+		return err
 	}
-	wpr.Short = resource.ValidateShort(wpr.V_Short)
 
 	org.WordPresses = append(org.WordPresses, wpr)
 	org.SortWordPresses()

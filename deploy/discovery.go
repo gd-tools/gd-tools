@@ -94,13 +94,13 @@ func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	for _, host := range dom.DiscoveryHosts() {
-		if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, host, srv.FQDN()); err != nil {
+		if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, host, srv.FQDN()); err != nil {
 			return err
 		}
 	}
 
 	if !dctx.SkipMX {
-		if err := dns.SetSTS(ctx, dom.Provider, dom.DomName); err != nil {
+		if err := dns.SetSTS(ctx, dom.Provider, dom.DomainName); err != nil {
 			return err
 		}
 	}

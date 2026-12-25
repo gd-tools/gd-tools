@@ -6,9 +6,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const loginDescribe = `Open an interactive SSH session as root on the current server.
+const loginDescribe = `Open an interactive SSH session as root on the given server.
 
-Select the server with 'gdt show server <fqdn>'.
 The connection uses the organization's deployment key and the selected server's SSH port.`
 
 var (
@@ -17,29 +16,29 @@ var (
 )
 
 func LoginCommand() *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	cmd := &cobra.Command{
-		Use:   "login",
-		Short: "Login to the current server as root",
+		Use:   "login <fqdn>",
+		Short: "Login to the given server as root",
 		Long:  loginDescribe,
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return loginRun()
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			return loginRun(args[0])
 		},
-		ValidArgsFunction: cobra.NoFileCompletions,
+		ValidArgsFunction: org.CompleteServers,
 	}
 
 	return cmd
 }
 
-// TODO allow gdt login <server>
-
-func loginRun() error {
+func loginRun(fqdn string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
 	}
 
-	srv, _, err := org.FindServer(org.CurrentFQDN)
+	srv, _, err := org.FindServer(fqdn)
 	if err != nil {
 		return err
 	}

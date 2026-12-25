@@ -31,13 +31,13 @@ type Nextcloud struct {
 }
 
 // FQDN returns the fully qualified domain name of the Nextcloud instance.
-func (nxt Nextcloud) FQDN() string {
+func (nxt *Nextcloud) FQDN() string {
 	return protocol.MakeFQDN(nxt.HostName, nxt.DomainName)
 }
 
 // SlashSubDir returns SubDir normalized with a leading slash.
 // It returns an empty string if no subdir is configured.
-func (nxt Nextcloud) SlashSubDir() string {
+func (nxt *Nextcloud) SlashSubDir() string {
 	sub := strings.Trim(nxt.SubDir, " /")
 	if sub == "" {
 		return ""
@@ -74,20 +74,26 @@ func (org *Organization) LoadAllNextclouds() error {
 	org.SortNextclouds()
 	for index := range org.Nextclouds {
 		nxt := &org.Nextclouds[index]
+		nxt.Layout = org.Layout
+		nxt.Organization = org
 
 		if _, _, err := baseline.FindRelease("nextcloud", nxt.Version); err != nil {
 			return err
 		}
-
-		nxt.Layout = org.Layout
-		nxt.Organization = org
 
 		srv, _, err := org.FindServer(nxt.ServerFQDN)
 		if err != nil {
 			return err
 		}
 		nxt.Server = srv
-		srv.AppDocks = append(srv.AppDocks, &nxt.AppDock)
+
+		if err := org.RegisterFQDN(nxt.FQDN()); err != nil {
+			return err
+		}
+
+		if err := srv.RegisterPort(nxt.DockerPort); err != nil {
+			return err
+		}
 	}
 
 	return nil

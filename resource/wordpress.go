@@ -19,19 +19,19 @@ type WordPress struct {
 	Salt     string `json:"salt"`
 }
 
-func (wpr WordPress) Locale() string {
+func (wpr *WordPress) Locale() string {
 	return protocol.MakeLocale(wpr.Language, wpr.Region)
 }
 
-func (wpr WordPress) FQDN() string {
+func (wpr *WordPress) FQDN() string {
 	return protocol.MakeFQDN(wpr.HostName, wpr.DomainName)
 }
 
-func (wpr WordPress) IsWWW() bool {
+func (wpr *WordPress) IsWWW() bool {
 	return wpr.HostName == "www"
 }
 
-func (wpr WordPress) URL() string {
+func (wpr *WordPress) URL() string {
 	if wpr.IsWWW() {
 		return "https://" + wpr.DomainName
 	} else {
@@ -39,7 +39,7 @@ func (wpr WordPress) URL() string {
 	}
 }
 
-func (wpr WordPress) LinkName() string {
+func (wpr *WordPress) LinkName() string {
 	if wpr.IsWWW() {
 		return wpr.DomainName
 	} else {
@@ -47,7 +47,7 @@ func (wpr WordPress) LinkName() string {
 	}
 }
 
-func (wpr WordPress) ComposePath(paths ...string) string {
+func (wpr *WordPress) ComposePath(paths ...string) string {
 	lyt := layout.Prod()
 
 	elems := append([]string{wpr.FQDN()}, paths...)
@@ -69,6 +69,8 @@ func (org *Organization) LoadAllWordPresses() error {
 	org.SortWordPresses()
 	for index := range org.WordPresses {
 		wpr := &org.WordPresses[index]
+		wpr.Layout = org.Layout
+		wpr.Organization = org
 
 		if _, _, err := baseline.FindRelease("wordpress", wpr.Version); err != nil {
 			return err
@@ -79,10 +81,14 @@ func (org *Organization) LoadAllWordPresses() error {
 			return fmt.Errorf("WordPress %q: %w", wpr.FQDN(), err)
 		}
 		wpr.Server = srv
-		wpr.Layout = org.Layout
-		wpr.Organization = org
 
-		srv.AppDocks = append(srv.AppDocks, &wpr.AppDock)
+		if err := org.RegisterFQDN(wpr.FQDN()); err != nil {
+			return err
+		}
+
+		if err := srv.RegisterPort(wpr.DockerPort); err != nil {
+			return err
+		}
 	}
 
 	return nil

@@ -22,34 +22,24 @@ const (
 
 // Domain is the persistent configuration of an email domain.
 type Domain struct {
-	// Runtime header.
-	Layout       *layout.Layout `json:"-"`
-	Organization *Organization  `json:"-"`
-	Server       *Server        `json:"-"`
+	// Common part: see resource/organization.go
+	AppHeader
 
-	// The persistent content starts right here.
-	CreatedAt int64 `json:"created_at"`
-	UpdatedAt int64 `json:"updated_at"`
-
-	DomName string  `json:"dom_name"`
-	V_Short string  `json:"-"`
-	Webmail AppDock `json:"webmail"`
-
+	// Domain admin
 	AdminName  string `json:"admin_name"`
 	AdminLocal string `json:"admin_local"`
 	AdminPswd  string `json:"admin_pswd"`
 
-	// User interface variables.
+	// User interface variables
 	DisplayName string `json:"display_name"`
 	ImprintURL  string `json:"imprint_url"`
 	PrivacyURL  string `json:"privacy_url"`
 	LogoFile    string `json:"logo_file"`
 	Favicon     string `json:"favicon"`
 
-	// DNS configuration.
-	Provider string `json:"provider"`
-	Legacy   bool   `json:"legacy"`
-	Alias    string `json:"alias"`
+	// DNS configuration
+	Legacy bool   `json:"legacy"`
+	Alias  string `json:"alias"`
 
 	DMARC    string `json:"dmarc"`
 	CAA      string `json:"caa"`
@@ -58,20 +48,24 @@ type Domain struct {
 	MX       string `json:"mx"`
 	Includes string `json:"includes"`
 
-	// SMTP2GO domain configuration.
+	// SMTP2GO domain configuration
 	Smtp2go bool `json:"smtp2go"`
 }
 
 func (dom Domain) AdminEmail() string {
-	return dom.AdminLocal + "@" + dom.DomName
+	return dom.AdminLocal + "@" + dom.DomainName
 }
 
 func (dom Domain) PostmasterEmail() string {
-	return "postmaster@" + dom.DomName
+	return "postmaster@" + dom.DomainName
+}
+
+func (dom Domain) WebmailPort() int {
+	return dom.DockerPort
 }
 
 func (dom Domain) SelfcarePort() int {
-	return dom.Webmail.Port + 1
+	return dom.DockerPort + 1
 }
 
 // MailHost returns the configured relative name for mail and selfcare.
@@ -81,7 +75,7 @@ func (dom Domain) MailHost() string {
 
 // FQDN returns the public mail and selfcare name for the domain.
 func (dom Domain) FQDN() string {
-	return protocol.MakeFQDN(dom.MailHost(), dom.DomName)
+	return protocol.MakeFQDN(dom.MailHost(), dom.DomainName)
 }
 
 // WebmailHost returns the configured relative name for webmail.
@@ -91,7 +85,7 @@ func (dom Domain) WebmailHost() string {
 
 // WebmailFQDN returns the public webmail name for the domain.
 func (dom Domain) WebmailFQDN() string {
-	return protocol.MakeFQDN(dom.WebmailHost(), dom.DomName)
+	return protocol.MakeFQDN(dom.WebmailHost(), dom.DomainName)
 }
 
 // MailHosts returns the relative names served by the mail server and its certificates.
@@ -106,7 +100,7 @@ func (dom Domain) MailHosts() []string {
 		}
 	}
 
-	if alias := NormalizeDNSName(dom.Alias); alias != "" && !slices.Contains(hosts, alias) {
+	if alias := dom.Alias; !slices.Contains(hosts, alias) {
 		hosts = append(hosts, alias)
 	}
 
@@ -130,7 +124,7 @@ func (dom Domain) DiscoveryFQDNs() []string {
 
 // DiscoverySite returns the filename for the discovery site.
 func (dom Domain) DiscoverySite() string {
-	return protocol.MakeFQDN(dom.DiscoveryHosts()[0], dom.DomName)
+	return protocol.MakeFQDN(dom.DiscoveryHosts()[0], dom.DomainName)
 }
 
 // Internal function to turn a list of hosts into FQDNs.
@@ -138,7 +132,7 @@ func (dom Domain) fqdns(hosts []string) []string {
 	var names []string
 
 	for _, host := range hosts {
-		names = append(names, protocol.MakeFQDN(host, dom.DomName))
+		names = append(names, protocol.MakeFQDN(host, dom.DomainName))
 	}
 
 	return names
@@ -223,10 +217,12 @@ func (org *Organization) LoadAllDomains() error {
 		dom.Layout = org.Layout
 		dom.Organization = org
 
-		// TODO collect UsedFQDNs
-
-		org.MailServer.AppDocks = append(org.MailServer.AppDocks, &dom.Webmail)
-
+		if dom.HostName == "" {
+			dom.HostName = org.MailHost
+		}
+		if dom.ServerFQDN == "" {
+			dom.ServerFQDN = org.MailServer.FQDN()
+		}
 		if dom.DKIMs == nil {
 			dom.DKIMs = []DKIM{}
 		}
@@ -236,15 +232,23 @@ func (org *Organization) LoadAllDomains() error {
 		if dom.AdminLocal == "" {
 			dom.AdminLocal = DefaultDomainLocal
 		}
+
+		if dom.DockerPort == 0 {
+			port, err := dom.Server.FindUnusedPort()
+			if err != nil {
+				return err
+			}
+			dom.DockerPort = port
+		}
 	}
 
 	return nil
 }
 
-// SortDomains orders servers by domain name.
+// SortDomains orders domains by domain name.
 func (org *Organization) SortDomains() {
 	sort.Slice(org.Domains, func(i, j int) bool {
-		return org.Domains[i].DomName < org.Domains[j].DomName
+		return org.Domains[i].DomainName < org.Domains[j].DomainName
 	})
 }
 
@@ -256,7 +260,7 @@ func (org *Organization) FindDomain(name string) (*Domain, int, error) {
 	for i := range org.Domains {
 		dom := &org.Domains[i]
 
-		if dom.DomName == name {
+		if dom.DomainName == name {
 			return dom, i, nil
 		}
 	}
@@ -290,12 +294,12 @@ func (org *Organization) CompleteDomains(cmd *cobra.Command, args []string, toCo
 
 	for _, dom := range org.Domains {
 		// The origin domain cannot be deleted.
-		if cmd.Name() == "delete" && dom.DomName == org.Origin {
+		if cmd.Name() == "delete" && dom.DomainName == org.Origin {
 			continue
 		}
 
-		if strings.HasPrefix(dom.DomName, toComplete) {
-			names = append(names, dom.DomName)
+		if strings.HasPrefix(dom.DomainName, toComplete) {
+			names = append(names, dom.DomainName)
 		}
 	}
 

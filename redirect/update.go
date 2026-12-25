@@ -62,9 +62,6 @@ func updateRedirectRun(cmd *cobra.Command, fqdn string) error {
 	}
 
 	if !changed {
-		if err := org.SaveCurrentServer(rdr.ServerFQDN); err != nil {
-			return err
-		}
 		ui.Verified(fmt.Sprintf("redirect %q is not changed", fqdn))
 		return nil
 	}
@@ -73,8 +70,6 @@ func updateRedirectRun(cmd *cobra.Command, fqdn string) error {
 	ui.Print(ui.String())
 
 	rdr.UpdatedAt = time.Now().Unix()
-	org.CurrentFQDN = rdr.ServerFQDN
-
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}

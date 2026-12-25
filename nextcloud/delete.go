@@ -46,14 +46,14 @@ func deleteNextcloudRun(fqdn string) error {
 		return nil
 	}
 
-	org.CurrentFQDN = nxt.ServerFQDN
+	server := nxt.ServerFQDN
 	org.Nextclouds = slices.Delete(org.Nextclouds, pos, pos+1)
 
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 
-	msg := fmt.Sprintf("Nextcloud %q has been deleted from %s", fqdn, org.CurrentFQDN)
+	msg := fmt.Sprintf("Nextcloud %q has been deleted from %s", fqdn, server)
 	ui.Verified(msg)
 
 	return nil

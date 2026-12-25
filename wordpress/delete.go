@@ -46,14 +46,14 @@ func deleteWordPressRun(fqdn string) error {
 		return nil
 	}
 
-	org.CurrentFQDN = wpr.ServerFQDN
+	server := wpr.ServerFQDN
 	org.WordPresses = slices.Delete(org.WordPresses, pos, pos+1)
 
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 
-	msg := fmt.Sprintf("WordPress %q has been deleted from %s", fqdn, org.CurrentFQDN)
+	msg := fmt.Sprintf("WordPress %q has been deleted from %s", fqdn, server)
 	ui.Verified(msg)
 
 	return nil

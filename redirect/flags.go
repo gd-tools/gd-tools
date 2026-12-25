@@ -13,8 +13,8 @@ var (
 	Server = resource.StringFlag{
 		Name:  "server",
 		Field: "ServerFQDN",
-		Usage: "FQDN of the hosting server",
-		Valid: resource.ValidateNotEmpty,
+		Usage: "hosting server (defaults to GDT_SERVER)",
+		Valid: resource.ValidateServer,
 	}
 
 	Target = resource.StringFlag{
@@ -41,15 +41,18 @@ func validateTarget(field string, value *string) error {
 	if err := resource.ValidateNotEmpty(field, value); err != nil {
 		return err
 	}
+
 	target := strings.TrimSpace(*value)
 	scheme, _, explicit := strings.Cut(target, "://")
 	if !explicit || strings.ContainsAny(scheme, "/?#") {
 		target = "https://" + target
 	}
+
 	parsed, err := url.Parse(target)
 	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") {
 		return fmt.Errorf("%s must be an HTTP or HTTPS URL with a hostname", field)
 	}
 	*value = target
+
 	return nil
 }

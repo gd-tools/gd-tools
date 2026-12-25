@@ -44,7 +44,7 @@ func showDomainRun(args []string) error {
 		}
 		names := make([]string, 0, len(org.Domains))
 		for _, dom := range org.Domains {
-			names = append(names, dom.DomName)
+			names = append(names, dom.DomainName)
 		}
 		slices.Sort(names)
 		for index, name := range names {
@@ -70,13 +70,7 @@ func showDomainRun(args []string) error {
 		return err
 	}
 
-	if org.MailServer != nil {
-		if err := org.SaveCurrentServer(org.MailFQDN()); err != nil {
-			return err
-		}
-	}
-
-	ui.Printf("Domain:       %s\n", dom.DomName)
+	ui.Printf("Domain:       %s\n", dom.DomainName)
 	ui.Printf("Mail server:  %s\n", org.MailFQDN())
 	ui.Printf("DNS provider: %s\n", ui.Dash(dom.Provider))
 	ui.Printf("MX:           %s\n", ui.Dash(dom.MX))
@@ -91,7 +85,7 @@ func showDomainRun(args []string) error {
 	}
 
 	for _, acct := range org.Accounts {
-		if acct.DomainName() == dom.DomName {
+		if acct.DomainName() == dom.DomainName {
 			ui.Printf("Account:      %s\n", acct.Email)
 		}
 	}

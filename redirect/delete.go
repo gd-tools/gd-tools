@@ -44,14 +44,14 @@ func deleteRedirectRun(fqdn string) error {
 		return nil
 	}
 
-	org.CurrentFQDN = rdr.ServerFQDN
+	server := rdr.ServerFQDN
 	org.Redirects = slices.Delete(org.Redirects, pos, pos+1)
 
 	if err := org.SaveOrganization(); err != nil {
 		return err
 	}
 
-	msg := fmt.Sprintf("redirect %q has been deleted from %s", fqdn, org.CurrentFQDN)
+	msg := fmt.Sprintf("redirect %q has been deleted from %s", fqdn, server)
 	ui.Verified(msg)
 
 	return nil

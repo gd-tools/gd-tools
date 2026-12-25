@@ -103,7 +103,7 @@ func webmailDomainDNS(ctx context.Context, dctx *DeployContext) error {
 		return nil
 	}
 
-	if err := dns.SetCNAME(ctx, dom.Provider, dom.DomName, org.WebmailHost, srv.FQDN()); err != nil {
+	if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, org.WebmailHost, srv.FQDN()); err != nil {
 		return err
 	}
 
@@ -141,15 +141,6 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 			Group:   "root",
 		})
 	}
-
-	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.BinPath(dom.Webmail.Short),
-		Content: render.Parse("docker/short", dom),
-		Mode:    0o700,
-		User:    "root",
-		Group:   "root",
-	})
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err

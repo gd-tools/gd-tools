@@ -87,9 +87,6 @@ func updateAccountRun(cmd *cobra.Command, email string) error {
 	}
 
 	if !changed {
-		if err := org.SaveCurrentServer(org.MailFQDN()); err != nil {
-			return err
-		}
 		ui.Verified(fmt.Sprintf("account %q is not changed", acct.Email))
 		return nil
 	}
