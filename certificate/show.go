@@ -7,7 +7,6 @@ import (
 	"crypto/tls"
 	"fmt"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -47,69 +46,21 @@ func showCertificateRun(args []string) error {
 	}
 
 	if len(args) == 0 {
-		return listCertificates(org)
-	}
-
-	return showCertificate(org, args[0])
-}
-
-func listCertificates(org *resource.Organization) error {
-	names, err := org.CertificateNames()
-	if err != nil {
-		return err
-	}
-
-	type certRow struct {
-		Domain   string
-		NotAfter time.Time
-		SAN      string
-	}
-
-	var rows []certRow
-	width := len("DOMAIN")
-
-	for _, fqdn := range names {
-		cert, err := org.ReadCertificate(fqdn)
+		certs, err := org.CollectCertificates()
 		if err != nil {
 			return err
 		}
 
-		rows = append(rows, certRow{
-			Domain:   fqdn,
-			NotAfter: cert.NotAfter,
-			SAN:      strings.Join(cert.DNSNames, ", "),
-		})
+		if len(certs) > 0 {
+			for _, cert := range certs {
+				ui.Printf("  %s\n", cert)
+			}
+		}
 
-		width = max(width, len(fqdn))
-	}
-
-	if len(rows) == 0 {
 		return nil
 	}
 
-	// Sort by expiry (soonest last), then by domain.
-	sort.Slice(rows, func(i, j int) bool {
-		if rows[i].NotAfter.Equal(rows[j].NotAfter) {
-			return rows[i].Domain < rows[j].Domain
-		}
-		return rows[i].NotAfter.After(rows[j].NotAfter)
-	})
-
-	now := time.Now()
-
-	ui.Printf("%-*s  %4s  %s\n", width, "DOMAIN", "DAYS", "SAN")
-
-	for _, row := range rows {
-		days := int(row.NotAfter.Sub(now).Hours() / 24)
-
-		ui.Printf("%-*s  %4d  %s\n",
-			width, row.Domain, days, row.SAN)
-	}
-
-	return nil
-}
-
-func showCertificate(org *resource.Organization, fqdn string) error {
+	fqdn := args[0]
 	cert, err := org.ReadCertificate(fqdn)
 	if err != nil {
 		return err

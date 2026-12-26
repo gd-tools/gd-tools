@@ -44,7 +44,6 @@ var (
 		Hide:  true,
 		Valid: resource.ValidateNotEmpty,
 	}
-
 	Instance = resource.StringFlag{
 		Name:  "instance",
 		Field: "Instance",
@@ -52,7 +51,6 @@ var (
 		Hide:  true,
 		Valid: resource.ValidateNotEmpty,
 	}
-
 	Salt = resource.StringFlag{
 		Name:  "salt",
 		Field: "Salt",
@@ -60,7 +58,6 @@ var (
 		Hide:  true,
 		Valid: resource.ValidateNotEmpty,
 	}
-
 	Secret = resource.StringFlag{
 		Name:  "secret",
 		Field: "Secret",

@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/gd-tools/gd-tools/acme"
+	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/go-acme/lego/v4/certcrypto"
 	"github.com/spf13/cobra"
 )
@@ -54,6 +57,63 @@ func (org *Organization) ReadCertificate(fqdn string) (*x509.Certificate, error)
 	}
 
 	return x509.ParseCertificate(block.Bytes)
+}
+
+// CollectCertificates scans the local certificates.
+func (org *Organization) CollectCertificates() ([]string, error) {
+	if org == nil {
+		panic("missing Organization in CollectCertificates()")
+	}
+
+	names, err := org.CertificateNames()
+	if err != nil {
+		return nil, err
+	}
+
+	type certRow struct {
+		Domain   string
+		NotAfter time.Time
+		SAN      string
+	}
+
+	var rows []certRow
+	width := len("DOMAIN")
+
+	for _, fqdn := range names {
+		cert, err := org.ReadCertificate(fqdn)
+		if err != nil {
+			return nil, err
+		}
+
+		rows = append(rows, certRow{
+			Domain:   fqdn,
+			NotAfter: cert.NotAfter,
+			SAN:      strings.Join(cert.DNSNames, ", "),
+		})
+
+		width = max(width, len(fqdn))
+	}
+
+	if len(rows) == 0 {
+		return nil, nil
+	}
+
+	// Sort by expiry (soonest last), then by domain.
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].NotAfter.Equal(rows[j].NotAfter) {
+			return rows[i].Domain < rows[j].Domain
+		}
+		return rows[i].NotAfter.After(rows[j].NotAfter)
+	})
+
+	var bld protocol.Builder
+	now := time.Now()
+	for _, row := range rows {
+		days := int(row.NotAfter.Sub(now).Hours() / 24)
+		bld.Addf("%-*s (%2d days) %s", width, row.Domain, days, row.SAN)
+	}
+
+	return bld.Lines(), nil
 }
 
 // EnsureCertificate obtains or renews a certificate if necessary.

@@ -41,11 +41,6 @@ func showCommand() *cobra.Command {
 		freemailer.ShowFreemailerCommand(),
 
 		nextcloud.ShowNextcloudCommand(),
-		nextcloud.ShowUserCommand(),
-		nextcloud.ShowGroupCommand(),
-		nextcloud.ShowAppCommand(),
-		nextcloud.ShowFolderCommand(),
-		nextcloud.ShowGrantCommand(),
 
 		wordpress.ShowWordPressCommand(),
 

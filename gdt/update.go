@@ -13,9 +13,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const describeUpdate = `The update command is used to update resources.
+const describeUpdate = `Update resources in the local configuration
 
-A resource in this context can be anything from organization to server to domain to account.`
+A resource can be an organization, server, domain, account, or application.
+Changes are made to the local configuration only.
+Use the deploy command to apply these changes to the target servers.`
 
 func updateCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -39,11 +41,6 @@ func updateCommand() *cobra.Command {
 		account.UpdateAccountCommand(),
 
 		nextcloud.UpdateNextcloudCommand(),
-		nextcloud.UpdateUserCommand(),
-		nextcloud.UpdateGroupCommand(),
-		nextcloud.UpdateAppCommand(),
-		nextcloud.UpdateFolderCommand(),
-		nextcloud.UpdateGrantCommand(),
 
 		wordpress.UpdateWordPressCommand(),
 

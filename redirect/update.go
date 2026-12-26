@@ -10,10 +10,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const updateRedirectDescribe = `Update a web redirect.
+const updateRedirectDescribe = `Update the local configuration of a web redirect
 
 Provide the redirect FQDN and the flags to change its target, status or DNS provider.
-If the target has no HTTP or HTTPS scheme, HTTPS is used.`
+If the target has no HTTP or HTTPS scheme, HTTPS is used.
+Changes are saved to the local organization configuration only.
+Use the deploy command to apply these changes to the target server.`
 
 func UpdateRedirectCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)

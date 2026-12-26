@@ -6,9 +6,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const loginDescribe = `Open an interactive SSH session as root on the given server.
+const loginDescribe = `Open an interactive SSH session as root on the given server
 
-The connection uses the organization's deployment key and the selected server's SSH port.`
+Provide the server FQDN as an argument or set GDT_SERVER.
+If only one server exists, it is selected automatically.
+The connection uses the organization's deployment key and the server's SSH port.`
 
 var (
 	dialSSH   = transport.DialSSH

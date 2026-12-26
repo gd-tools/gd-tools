@@ -10,10 +10,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const updateWordPressDescribe = `Update the configuration of a WordPress instance
+const updateWordPressDescribe = `Update the local configuration of a WordPress instance
 
-Provide the instance FQDN and the flags to update.
-The command saves the changes in the organization configuration.`
+Provide the instance FQDN and the flags for the settings to change.
+Changes are saved to the local organization configuration only.
+Use the deploy command to apply these changes to the target server.`
 
 func UpdateWordPressCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)

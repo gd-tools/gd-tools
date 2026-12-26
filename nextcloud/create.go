@@ -102,7 +102,6 @@ func createNextcloudRun(cmd *cobra.Command, args []string) error {
 
 	Language.StringCreate(cmd, &nxt.Language, org.Language, &createErr)
 	Region.StringCreate(cmd, &nxt.Region, org.Region, &createErr)
-
 	Provider.StringCreate(cmd, &nxt.Provider, org.Provider, &createErr)
 
 	if createErr != nil {

@@ -9,7 +9,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const updateOrganizationDescribe = `Update an existing organization.
+const updateOrganizationDescribe = `Update the local configuration of an organization
+
+Provide the flags for the settings to change.
+Changes are saved to the local organization configuration only.
+Use the deploy command to apply these changes to the target servers.
 
 Examples:
   gdt update organization --name "Widgets Ltd."

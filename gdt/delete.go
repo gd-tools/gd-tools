@@ -39,11 +39,6 @@ func deleteCommand() *cobra.Command {
 		freemailer.DeleteFreemailerCommand(),
 
 		nextcloud.DeleteNextcloudCommand(),
-		nextcloud.DeleteUserCommand(),
-		nextcloud.DeleteGroupCommand(),
-		nextcloud.DeleteAppCommand(),
-		nextcloud.DeleteFolderCommand(),
-		nextcloud.DeleteGrantCommand(),
 
 		wordpress.DeleteWordPressCommand(),
 

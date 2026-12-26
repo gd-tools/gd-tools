@@ -36,7 +36,7 @@ func ShowOrganizationRun() error {
 		return err
 	}
 
-	certs, err := org.CertificateNames()
+	certs, err := org.CollectCertificates()
 	if err != nil {
 		return err
 	}
@@ -142,8 +142,8 @@ func ShowOrganizationRun() error {
 	if len(certs) > 0 {
 		ui.Printf("\n")
 		ui.Printf("Certificates:\n")
-		for _, name := range certs {
-			ui.Printf("  %s\n", name)
+		for _, cert := range certs {
+			ui.Printf("  %s\n", cert)
 		}
 	}
 

@@ -9,9 +9,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const updateServerDescribe = `Update the saved configuration of a server
+const updateServerDescribe = `Update the local configuration of a server
 
-Provide the server FQDN and the flags to change.`
+Provide the server FQDN as an argument or set GDT_SERVER.
+If only one server exists, it is selected automatically.
+Changes are saved to the local organization configuration only.
+Use the deploy command to apply these changes to the target server.`
 
 func UpdateServerCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
@@ -22,7 +25,7 @@ func UpdateServerCommand() *cobra.Command {
 		Long:  updateServerDescribe,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runUpdate(cmd, args[0])
+			return runUpdate(cmd, args)
 		},
 		ValidArgsFunction: org.CompleteServers,
 	}
@@ -33,13 +36,13 @@ func UpdateServerCommand() *cobra.Command {
 	return cmd
 }
 
-func runUpdate(cmd *cobra.Command, fqdn string) error {
+func runUpdate(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
 	}
 
-	srv, _, err := org.FindServer(fqdn)
+	srv, err := org.SelectServer(cmd, args)
 	if err != nil {
 		return err
 	}
