@@ -6,5 +6,5 @@
 {{ .WebmailFQDN }} {
 	tls {{ .Layout.CaddyTLSPath .WebmailFQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .WebmailFQDN "privkey.pem" }}
 
-	reverse_proxy 127.0.0.1:{{ .Webmail.Port }}
+	reverse_proxy 127.0.0.1:{{ .WebmailPort }}
 }

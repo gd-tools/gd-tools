@@ -1,6 +1,6 @@
 # Created by gd-tools - do not edit.
 
-name: {{ .Short }}
+name: {{ .FQDN }}
 
 services:
   db:
@@ -39,7 +39,7 @@ services:
     pull_policy: missing
     restart: unless-stopped
     ports:
-      - "127.0.0.1:{{ .Port }}:80"
+      - "127.0.0.1:{{ .DockerPort }}:80"
     depends_on:
       db:
         condition: service_healthy
@@ -87,5 +87,5 @@ networks:
   default:
     ipam:
       config:
-        - subnet: {{ .Server.DockerSubnet .Port }}
-          gateway: {{ .Server.DockerGateway .Port }}
+        - subnet: {{ .Server.DockerSubnet .DockerPort }}
+          gateway: {{ .Server.DockerGateway .DockerPort }}

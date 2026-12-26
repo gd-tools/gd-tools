@@ -72,9 +72,9 @@ var (
 		Field: "Includes",
 		Usage: "additional SPF includes, comma separated",
 	}
-	DKIM = resource.StringFlag{
+	Selector = resource.StringFlag{
 		Name:  "dkim-selector",
-		Field: "V_DKIM",
+		Field: "Selector",
 		Usage: "local DKIM selector",
 	}
 

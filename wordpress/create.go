@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const createWordPressDescribe = `Initialize a new WordPress instance.
+const createWordPressDescribe = `Initialize a new WordPress instance
 
 Provide the hostname and domain as separate arguments.
 If the hostname is 'www', the domain apex is the canonical address.
@@ -74,14 +74,13 @@ func createWordPressRun(cmd *cobra.Command, args []string) error {
 
 	wpr := resource.WordPress{}
 
-	var createErr error
-	ui.Reset()
-
-	Server.StringCreate(cmd, &wpr.ServerFQDN, "", &createErr)
-	srv, _, err := org.FindServer(wpr.ServerFQDN)
+	srv, err := org.SelectServer(cmd, nil)
 	if err != nil {
 		return err
 	}
+
+	var createErr error
+	ui.Reset()
 
 	version := baseline.DefaultVersion("wordpress")
 	Version.StringCreate(cmd, &wpr.Version, version, &createErr)

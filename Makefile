@@ -18,8 +18,8 @@ LICENSES = MIT,BSD-2-Clause,BSD-3-Clause,Apache-2.0
 all: binaries
 
 binaries:
-	$(MAKE) embedded-agent VERSION="$(VERSION)" DATE="$(DATE)"
 	$(MAKE) format
+	$(MAKE) embedded-agent VERSION="$(VERSION)" DATE="$(DATE)"
 	CGO_ENABLED=0 $(GO) build -trimpath \
 		-ldflags "$(LDFLAGS)" -o bin/gdt ./gdt
 	ctags -R --languages=Go .

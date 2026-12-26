@@ -196,7 +196,7 @@ func nextcloudSettings(dctx *DeployContext) (protocol.NextcloudSettings, error) 
 		InstanceID: nxt.Instance, Salt: nxt.Salt, Secret: nxt.Secret,
 		Admin: nxt.Admin, AdminPassword: nxt.AdminPassword,
 
-		TrustedProxy: nxt.Server.DockerGateway(nxt.Port), URL: "https://" + nxt.FQDN() + nxt.SlashSubDir(),
+		TrustedProxy: nxt.Server.DockerGateway(nxt.DockerPort), URL: "https://" + nxt.FQDN() + nxt.SlashSubDir(),
 		SubDir: nxt.SlashSubDir(), Region: dctx.Organization.Region, Language: dctx.Organization.Language,
 		MailHost: dctx.Organization.MailFQDN(), MailUser: dctx.Organization.RelayEmail(),
 		MailPassword: dctx.Organization.RelayPswd, MailLocal: dctx.Organization.RelayLocal, MailDomain: dctx.Organization.Origin,

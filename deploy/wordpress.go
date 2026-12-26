@@ -17,7 +17,7 @@ const deployWordPressDescribe = `Deploy a WordPress instance on its hosting serv
 Provide the instance FQDN.
 The command starts the stack and activates Caddy.
 Complete the first-time setup in the browser at the public WordPress URL.
-Use --pull to refresh the configured image tags before starting the stack.
+Use --update to refresh the configured image tags before starting the stack.
 Use WordPress itself for updates to the core files and database schema.`
 
 func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
@@ -28,7 +28,7 @@ func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a WordPress instance",
 		Long:  deployWordPressDescribe,
 		Args:  cobra.ExactArgs(1),
-		// N.B. the optional instance has been selected in deployConfigure()
+		// N.B. the instance has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWordPressRun(cmd.Context(), dctx)
 		},

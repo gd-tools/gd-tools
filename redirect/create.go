@@ -77,6 +77,7 @@ func createRedirectRun(cmd *cobra.Command, args []string) error {
 
 	Target.StringCreate(cmd, &rdr.Target, "", &createErr)
 	Temporary.BoolCreate(cmd, &rdr.Temp, &createErr)
+
 	Provider.StringCreate(cmd, &rdr.Provider, org.Provider, &createErr)
 
 	if createErr != nil {

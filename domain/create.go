@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/gd-tools/gd-tools/dns"
-	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
@@ -21,7 +20,7 @@ default) with the aliases postmaster@<domain> and abuse@<domain>.
 The primary domain also provides a shared relay@<origin> account for sending
 emails from all applications.`
 
-func CreateDomainCommand(_ *layout.Layout) *cobra.Command {
+func CreateDomainCommand() *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
@@ -49,7 +48,7 @@ func CreateDomainCommand(_ *layout.Layout) *cobra.Command {
 	CAA.StringAdd(cmd, org.CAA)
 	MX.StringAdd(cmd, "10:"+org.MailFQDN())
 	SPF.StringAdd(cmd, "")
-	DKIM.StringAdd(cmd, resource.DefaultSelector)
+	Selector.StringAdd(cmd, resource.DefaultSelector)
 	Smtp2go.BoolAdd(cmd, false)
 	Legacy.BoolAdd(cmd, false)
 	Alias.StringAdd(cmd, "")
@@ -74,6 +73,8 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	if err := resource.ValidateDomainName(&name); err != nil {
 		return err
 	}
+
+	// TODO RegisterDomain() ???
 
 	for _, exist := range org.Domains {
 		if name == exist.DomainName {
@@ -100,7 +101,7 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 	CAA.StringCreate(cmd, &dom.CAA, org.CAA, &createErr)
 	MX.StringCreate(cmd, &dom.MX, "10:"+org.MailFQDN(), &createErr)
 	SPF.StringCreate(cmd, &dom.Includes, "", &createErr)
-	DKIM.StringCreate(cmd, &dom.V_DKIM, resource.DefaultSelector, &createErr)
+	Selector.StringCreate(cmd, &dom.Selector, resource.DefaultSelector, &createErr)
 	Smtp2go.BoolCreate(cmd, &dom.Smtp2go, &createErr)
 	Legacy.BoolCreate(cmd, &dom.Legacy, &createErr)
 	Alias.StringCreate(cmd, &dom.Alias, "", &createErr)
@@ -116,19 +117,11 @@ func createDomainRun(cmd *cobra.Command, name string) error {
 		return err
 	}
 
-	selector := dom.V_DKIM
-	if selector == "" {
-		selector = resource.DefaultSelector
-	}
-	dom.DKIMs = []resource.DKIM{
-		{Selector: selector},
-	}
-
-	dkim, err := resource.GenerateDKIM(selector)
+	dkim, err := resource.GenerateDKIM(dom.Selector)
 	if err != nil {
 		return fmt.Errorf("create DKIM for domain %q: %w", name, err)
 	}
-	dom.DKIMs[0] = *dkim
+	dom.DKIMs = append(dom.DKIMs, *dkim)
 
 	admin := resource.Account{
 		CreatedAt: dom.CreatedAt,

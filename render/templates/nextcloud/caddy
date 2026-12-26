@@ -22,10 +22,10 @@
 	redir {{ .SlashSubDir }} {{ .SlashSubDir }}/ 308
 
 	handle_path {{ .SlashSubDir }}/* {
-	reverse_proxy 127.0.0.1:{{ .Port }}
+	reverse_proxy 127.0.0.1:{{ .DockerPort }}
 	}
 {{- else }}
 
-	reverse_proxy 127.0.0.1:{{ .Port }}
+	reverse_proxy 127.0.0.1:{{ .DockerPort }}
 {{- end }}
 }

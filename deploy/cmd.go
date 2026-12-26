@@ -44,7 +44,6 @@ type DeployContext struct {
 	SkipMX      bool
 	SkipSmtp2go bool
 	Upgrade     bool
-	ServerFQDN  string
 
 	Breakpoint string
 	Services   protocol.Builder
@@ -53,6 +52,8 @@ type DeployContext struct {
 }
 
 func DeployCommand(lyt *layout.Layout) *cobra.Command {
+	org, _ := resource.GetOrganization(false)
+
 	dctx := DeployContext{
 		Layout: lyt,
 	}
@@ -84,7 +85,9 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 	flags.Bool(FlagSkipSmtp2go, false, "do not contact the SMTP2GO API")
 	flags.Bool(FlagSkipMX, false, "do not apply MX changes to the DNS provider")
 	flags.BoolP(FlagUpgrade, "u", false, "upgrade system packages and pull updated Docker images")
-	flags.StringVar(&dctx.ServerFQDN, FlagServer, os.Getenv("GDT_SERVER"), "Target server (defaults to GDT_SERVER)")
+
+	flags.String(FlagServer, os.Getenv("GDT_SERVER"), "target server (defaults to GDT_SERVER)")
+	_ = cmd.RegisterFlagCompletionFunc(FlagServer, org.CompleteServers)
 
 	cmd.AddCommand(
 		DeploySystemCmd(&dctx),
@@ -126,7 +129,6 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 	dctx.SkipMX, _ = flags.GetBool(FlagSkipMX)
 	dctx.SkipSmtp2go, _ = flags.GetBool(FlagSkipSmtp2go)
 	dctx.Upgrade, _ = flags.GetBool(FlagUpgrade)
-	dctx.ServerFQDN, _ = flags.GetString(FlagServer)
 
 	switch cmd.Name() {
 	case "email", "11-unbound", "13-opendkim", "14-postsrsd", "15-postfix", "16-dovecot", "17-rspamd":
@@ -173,10 +175,7 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 		}
 
 	case "deploy", "system", "01-basics", "02-directories", "03-dns", "04-caddy", "05-backup":
-		if dctx.ServerFQDN == "" {
-			return fmt.Errorf("this command needs a server (--server or GDT_SERVER)")
-		}
-		dctx.Server, _, err = org.FindServer(dctx.ServerFQDN)
+		dctx.Server, err = org.SelectServer(cmd, nil)
 		if err != nil {
 			return err
 		}

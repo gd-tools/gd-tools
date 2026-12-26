@@ -23,8 +23,8 @@ func LoginCommand() *cobra.Command {
 		Short: "Login to the given server as root",
 		Long:  loginDescribe,
 		Args:  cobra.MaximumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			return loginRun(args[0])
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return loginRun(cmd, args)
 		},
 		ValidArgsFunction: org.CompleteServers,
 	}
@@ -32,13 +32,13 @@ func LoginCommand() *cobra.Command {
 	return cmd
 }
 
-func loginRun(fqdn string) error {
+func loginRun(cmd *cobra.Command, args []string) error {
 	org, err := resource.GetOrganization(true)
 	if err != nil {
 		return err
 	}
 
-	srv, _, err := org.FindServer(fqdn)
+	srv, err := org.SelectServer(cmd, args)
 	if err != nil {
 		return err
 	}

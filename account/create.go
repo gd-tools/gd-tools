@@ -49,6 +49,8 @@ func createAccountRun(lyt *layout.Layout, cmd *cobra.Command, args []string) err
 		return err
 	}
 
+	// TODO RegisterAccount() ???
+
 	acct := resource.Account{Email: email}
 	dom, _, err := org.FindDomain(acct.DomainName())
 	if err != nil {

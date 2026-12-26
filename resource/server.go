@@ -2,6 +2,7 @@ package resource
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -176,6 +177,13 @@ func (srv *Server) DockerGateway(port int) string {
 
 // NewAppHeader assigns the hosting server and picks a free port. The resource loader registers the port.
 func (srv *Server) NewAppHeader(host, domain string) (AppHeader, error) {
+	if srv == nil {
+		panic("missing Server in NewAppHeader()")
+	}
+	if srv.Organization == nil {
+		panic("missing Organization in NewAppHeader()")
+	}
+
 	port, err := srv.FindUnusedPort()
 	if err != nil {
 		return AppHeader{}, err
@@ -190,6 +198,9 @@ func (srv *Server) NewAppHeader(host, domain string) (AppHeader, error) {
 		DomainName: domain,
 		DockerPort: port,
 		ServerFQDN: srv.FQDN(),
+		Language:   srv.Organization.Language,
+		Region:     srv.Organization.Region,
+		Provider:   srv.Provider,
 	}
 
 	return hdr, nil
@@ -299,7 +310,7 @@ func (org *Organization) FindServer(fqdn string) (*Server, int, error) {
 		if len(org.Servers) == 1 {
 			return &org.Servers[0], 0, nil
 		}
-		return nil, -1, fmt.Errorf("please specify a server")
+		return nil, -1, fmt.Errorf("please select a server with --server or GDT_SERVER")
 	}
 
 	for index := range org.Servers {
@@ -311,6 +322,35 @@ func (org *Organization) FindServer(fqdn string) (*Server, int, error) {
 	}
 
 	return nil, -1, fmt.Errorf("could not find server %q", fqdn)
+}
+
+func (org *Organization) SelectServer(cmd *cobra.Command, args []string) (*Server, error) {
+	if org == nil {
+		panic("missing Organization in SelectServer()")
+	}
+
+	fqdn := ""
+
+	if len(args) == 1 {
+		fqdn = args[0]
+	}
+
+	if fqdn == "" && cmd != nil {
+		if name, err := cmd.Flags().GetString("server"); err == nil {
+			fqdn = name
+		}
+	}
+
+	if fqdn == "" {
+		fqdn = os.Getenv("GDT_SERVER")
+	}
+
+	srv, _, err := org.FindServer(fqdn)
+	if err != nil {
+		return nil, err
+	}
+
+	return srv, nil
 }
 
 func (org *Organization) CompleteServers(_ *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {

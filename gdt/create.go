@@ -35,16 +35,11 @@ func createCommand(lyt *layout.Layout) *cobra.Command {
 		organization.CreateOrganizationCommand(lyt),
 		server.CreateServerCommand(lyt),
 
-		domain.CreateDomainCommand(lyt),
+		domain.CreateDomainCommand(),
 		account.CreateAccountCommand(lyt),
 		freemailer.CreateFreemailerCommand(),
 
-		nextcloud.CreateNextcloudCommand(lyt),
-		nextcloud.CreateUserCommand(),
-		nextcloud.CreateGroupCommand(),
-		nextcloud.CreateAppCommand(),
-		nextcloud.CreateFolderCommand(),
-		nextcloud.CreateGrantCommand(),
+		nextcloud.CreateNextcloudCommand(),
 
 		wordpress.CreateWordPressCommand(),
 

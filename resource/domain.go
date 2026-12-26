@@ -20,10 +20,18 @@ const (
 	DefaultDMARC = "v=DMARC1; p=quarantine; pct=100; adkim=s; aspf=s"
 )
 
+type Webmail struct {
+	Port int `json:"port"`
+}
+
 // Domain is the persistent configuration of an email domain.
 type Domain struct {
 	// Common part: see resource/organization.go
 	AppHeader
+
+	// TODO remove after update
+	DomName string  `json:"dom_name"`
+	Webmail Webmail `json:"webmail"`
 
 	// Domain admin
 	AdminName  string `json:"admin_name"`
@@ -41,10 +49,11 @@ type Domain struct {
 	Legacy bool   `json:"legacy"`
 	Alias  string `json:"alias"`
 
+	Selector string `json:"-"`
+	DKIMs    []DKIM `json:"dkims"`
+
 	DMARC    string `json:"dmarc"`
 	CAA      string `json:"caa"`
-	V_DKIM   string `json:"-"`
-	DKIMs    []DKIM `json:"dkims"`
 	MX       string `json:"mx"`
 	Includes string `json:"includes"`
 
@@ -217,12 +226,27 @@ func (org *Organization) LoadAllDomains() error {
 		dom.Layout = org.Layout
 		dom.Organization = org
 
+		// TODO remove after update
+		if dom.DomName != "" {
+			dom.DomainName = dom.DomName
+		}
+		if dom.Webmail.Port != 0 {
+			dom.DockerPort = dom.Webmail.Port
+		}
+		if dom.Language == "" {
+			dom.Language = org.Language
+		}
+		if dom.Region == "" {
+			dom.Region = org.Region
+		}
+
 		if dom.HostName == "" {
 			dom.HostName = org.MailHost
 		}
 		if dom.ServerFQDN == "" {
 			dom.ServerFQDN = org.MailServer.FQDN()
 		}
+
 		if dom.DKIMs == nil {
 			dom.DKIMs = []DKIM{}
 		}

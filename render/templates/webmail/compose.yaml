@@ -4,7 +4,7 @@
 # https://hub.docker.com/r/roundcube/roundcubemail/
 # https://github.com/roundcube/roundcubemail-docker
 
-name: {{ .Webmail.Short }}
+name: {{ .FQDN }}
 
 services:
   roundcube:
@@ -12,7 +12,7 @@ services:
     restart: unless-stopped
 
     ports:
-      - "127.0.0.1:{{ .Webmail.Port }}:80"
+      - "127.0.0.1:{{ .WebmailPort }}:80"
 
     environment:
       ROUNDCUBEMAIL_DB_TYPE: sqlite
