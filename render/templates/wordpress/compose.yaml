@@ -1,5 +1,32 @@
 # Created by gd-tools - do not edit.
 
+x-wordpress-environment: &wordpress-environment
+  WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
+  WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+  WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+  WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+  WORDPRESS_AUTH_KEY: ${WORDPRESS_AUTH_KEY}
+  WORDPRESS_SECURE_AUTH_KEY: ${WORDPRESS_SECURE_AUTH_KEY}
+  WORDPRESS_LOGGED_IN_KEY: ${WORDPRESS_LOGGED_IN_KEY}
+  WORDPRESS_NONCE_KEY: ${WORDPRESS_NONCE_KEY}
+  WORDPRESS_AUTH_SALT: ${WORDPRESS_AUTH_SALT}
+  WORDPRESS_SECURE_AUTH_SALT: ${WORDPRESS_SECURE_AUTH_SALT}
+  WORDPRESS_LOGGED_IN_SALT: ${WORDPRESS_LOGGED_IN_SALT}
+  WORDPRESS_NONCE_SALT: ${WORDPRESS_NONCE_SALT}
+  WORDPRESS_PUBLIC_FQDN: ${WORDPRESS_PUBLIC_FQDN}
+  SMTP_HOST: ${SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT}
+  SMTP_NAME: ${SMTP_NAME}
+  SMTP_USER: ${SMTP_USER}
+  SMTP_PASSWORD: ${SMTP_PASSWORD}
+  WORDPRESS_CONFIG_EXTRA: |
+    if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+        $$_SERVER['HTTPS'] = 'on';
+    }
+    define('WP_HOME', 'https://' . getenv('WORDPRESS_PUBLIC_FQDN'));
+    define('WP_SITEURL', 'https://' . getenv('WORDPRESS_PUBLIC_FQDN'));
+    define('WPMU_PLUGIN_DIR', '/etc/gd-tools/mu-plugins');
+
 services:
   db:
     image: mariadb:11.4
@@ -17,7 +44,7 @@ services:
       MARIADB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
       MARIADB_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
-      - ${WORDPRESS_DATA_PATH}/db:/var/lib/mysql
+      - ./db:/var/lib/mysql
 
   app:
     image: wordpress:${WORDPRESS_VERSION}-php8.4-apache
@@ -28,33 +55,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
-      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
-      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
-      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
-      WORDPRESS_AUTH_KEY: ${WORDPRESS_AUTH_KEY}
-      WORDPRESS_SECURE_AUTH_KEY: ${WORDPRESS_SECURE_AUTH_KEY}
-      WORDPRESS_LOGGED_IN_KEY: ${WORDPRESS_LOGGED_IN_KEY}
-      WORDPRESS_NONCE_KEY: ${WORDPRESS_NONCE_KEY}
-      WORDPRESS_AUTH_SALT: ${WORDPRESS_AUTH_SALT}
-      WORDPRESS_SECURE_AUTH_SALT: ${WORDPRESS_SECURE_AUTH_SALT}
-      WORDPRESS_LOGGED_IN_SALT: ${WORDPRESS_LOGGED_IN_SALT}
-      WORDPRESS_NONCE_SALT: ${WORDPRESS_NONCE_SALT}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_NAME: ${SMTP_NAME}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
-      WORDPRESS_CONFIG_EXTRA: |
-        if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
-            $$_SERVER['HTTPS'] = 'on';
-        }
-        define('WPMU_PLUGIN_DIR', '/etc/gd-tools/mu-plugins');
+    environment: *wordpress-environment
     volumes:
-      - ${WORDPRESS_DATA_PATH}/html:/var/www/html
-      - ${WORDPRESS_DATA_PATH}/ready.php:/etc/gd-tools/ready.php:ro
-      - ${WORDPRESS_DATA_PATH}/mu-plugins:/etc/gd-tools/mu-plugins:ro
+      - ./html:/var/www/html
+      - ./ready.php:/etc/gd-tools/ready.php:ro
+      - ./mu-plugins:/etc/gd-tools/mu-plugins:ro
     healthcheck:
       test: ["CMD", "php", "/etc/gd-tools/ready.php"]
       interval: 10s
@@ -71,27 +76,8 @@ services:
       db:
         condition: service_healthy
     user: "33:33"
-    environment:
-      WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
-      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
-      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
-      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
-      WORDPRESS_AUTH_KEY: ${WORDPRESS_AUTH_KEY}
-      WORDPRESS_SECURE_AUTH_KEY: ${WORDPRESS_SECURE_AUTH_KEY}
-      WORDPRESS_LOGGED_IN_KEY: ${WORDPRESS_LOGGED_IN_KEY}
-      WORDPRESS_NONCE_KEY: ${WORDPRESS_NONCE_KEY}
-      WORDPRESS_AUTH_SALT: ${WORDPRESS_AUTH_SALT}
-      WORDPRESS_SECURE_AUTH_SALT: ${WORDPRESS_SECURE_AUTH_SALT}
-      WORDPRESS_LOGGED_IN_SALT: ${WORDPRESS_LOGGED_IN_SALT}
-      WORDPRESS_NONCE_SALT: ${WORDPRESS_NONCE_SALT}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_NAME: ${SMTP_NAME}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
-      WORDPRESS_CONFIG_EXTRA: |
-        define('WPMU_PLUGIN_DIR', '/etc/gd-tools/mu-plugins');
+    environment: *wordpress-environment
     volumes:
-      - ${WORDPRESS_DATA_PATH}/html:/var/www/html
-      - ${WORDPRESS_DATA_PATH}/mu-plugins:/etc/gd-tools/mu-plugins:ro
+      - ./html:/var/www/html
+      - ./mu-plugins:/etc/gd-tools/mu-plugins:ro
 

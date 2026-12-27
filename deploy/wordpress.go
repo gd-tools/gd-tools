@@ -127,6 +127,29 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 		DirMode: 0o755,
 	})
 
+	req.AddDirectory(protocol.Directory{
+		Path:    lyt.DataPath(wpr.FQDN(), "mu-plugins"),
+		User:    "root",
+		Group:   "root",
+		DirMode: 0o755,
+	})
+
+	req.AddFile(protocol.File{
+		Path:    lyt.DataPath(wpr.FQDN(), "ready.php"),
+		Content: render.Parse("wordpress/ready.php", wpr),
+		Mode:    0o644,
+		User:    "root",
+		Group:   "root",
+	})
+
+	req.AddFile(protocol.File{
+		Path:    lyt.DataPath(wpr.FQDN(), "mu-plugins", "smtp.php"),
+		Content: render.Parse("wordpress/smtp.php", wpr),
+		Mode:    0o644,
+		User:    "root",
+		Group:   "root",
+	})
+
 	req.AddFile(protocol.File{
 		Path:    lyt.DataPath(wpr.FQDN(), ".env"),
 		Content: render.Parse("wordpress/env", wpr),
