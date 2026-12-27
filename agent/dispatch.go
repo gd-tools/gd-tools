@@ -73,6 +73,8 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.Info(status)
 	}
 
+	// ----------- Freemailers -----------
+
 	if req.Freemailers != nil {
 		if err := deployReputation(lyt, req.Freemailers); err != nil {
 			return fmt.Errorf("deploy mail reputation: %w", err)
@@ -164,17 +166,6 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 	if req.Nextcloud != nil {
 		status, err := NextcloudHandler(lyt, req.Nextcloud)
-		if err != nil {
-			return err
-		}
-
-		resp.Info(status)
-	}
-
-	// ----------- WordPress instance -----------
-
-	if req.WordPress != nil {
-		status, err := WordPressHandler(lyt, req.WordPress)
 		if err != nil {
 			return err
 		}

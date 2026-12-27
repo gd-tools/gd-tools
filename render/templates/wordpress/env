@@ -1,0 +1,28 @@
+# Created by gd-tools - do not edit.
+
+COMPOSE_PROJECT_NAME={{ .FQDN }}
+
+WORDPRESS_VERSION={{ .Version }}
+WORDPRESS_PORT={{ .DockerPort }}
+WORDPRESS_PUBLIC_HOST={{ .FQDN }}
+
+WORDPRESS_DB_HOST=db
+WORDPRESS_DB_NAME=wordpress
+WORDPRESS_DB_USER=wordpress
+WORDPRESS_DB_PASSWORD='{{ .Password }}'
+
+WORDPRESS_AUTH_KEY='{{ .Salt }}_1'
+WORDPRESS_SECURE_AUTH_KEY='{{ .Salt }}_2'
+WORDPRESS_LOGGED_IN_KEY='{{ .Salt }}_3'
+WORDPRESS_NONCE_KEY='{{ .Salt }}_4'
+WORDPRESS_AUTH_SALT='{{ .Salt }}_5'
+WORDPRESS_SECURE_AUTH_SALT='{{ .Salt }}_6'
+WORDPRESS_LOGGED_IN_SALT='{{ .Salt }}_7'
+WORDPRESS_NONCE_SALT='{{ .Salt }}_8'
+
+SMTP_HOST='{{ .MailFQDN }}'
+SMTP_PORT=587
+SMTP_NAME='{{ .RelayName }}'
+SMTP_USER='{{ .RelayEmail }}'
+SMTP_PASSWORD='{{ .RelayPswd }}'
+

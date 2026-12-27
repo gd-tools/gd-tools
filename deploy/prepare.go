@@ -19,6 +19,12 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+const (
+	ReadyForSystem = "agent is ready for system deployment"
+	ReadyForEmail  = "agent is ready for email deployment"
+	ReadyForApps   = "agent is ready for application deployment"
+)
+
 //go:embed artifacts/gd-tools-linux-amd64
 var embeddedAgent []byte
 
@@ -46,13 +52,13 @@ func DeployPrepare(ctx context.Context, dctx *DeployContext) error {
 
 	// Best case: agent is already running with the expected version.
 	if err := SendHello(ctx, dctx); err == nil {
-		msg := "agent is running and its version matches"
 		if dctx.EmailOK {
-			msg += " (EmailOK)"
+			ui.Verified(ReadyForApps)
 		} else if dctx.SystemOK {
-			msg += " (SystemOK)"
+			ui.Verified(ReadyForEmail)
+		} else {
+			ui.Verified(ReadyForSystem)
 		}
-		ui.Verified(msg)
 		return nil
 	}
 
@@ -106,13 +112,13 @@ func waitForAgent(ctx context.Context, dctx *DeployContext, attempts int, delay 
 
 	for i := 1; i <= attempts; i++ {
 		if err := SendHello(ctx, dctx); err == nil {
-			msg := "agent is now available to take orders"
 			if dctx.EmailOK {
-				msg += " (EmailOK)"
+				ui.Verified(ReadyForApps)
 			} else if dctx.SystemOK {
-				msg += " (SystemOK)"
+				ui.Verified(ReadyForEmail)
+			} else {
+				ui.Verified(ReadyForSystem)
 			}
-			ui.Verified(msg)
 			return nil
 		} else {
 			lastErr = err

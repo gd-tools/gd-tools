@@ -40,7 +40,8 @@ func CreateNextcloudCommand() *cobra.Command {
 	Server.StringAdd(cmd, os.Getenv("GDT_SERVER"))
 	_ = cmd.RegisterFlagCompletionFunc("server", org.CompleteServers)
 
-	Admin.StringAdd(cmd, "admin")
+	AdminName.StringAdd(cmd, "admin")
+	AdminPswd.StringAdd(cmd, "")
 
 	version := baseline.DefaultVersion("nextcloud")
 	Version.StringAdd(cmd, version)
@@ -48,6 +49,7 @@ func CreateNextcloudCommand() *cobra.Command {
 
 	SubDir.StringAdd(cmd, "")
 	Password.StringAdd(cmd, "")
+
 	Instance.StringAdd(cmd, "")
 	Salt.StringAdd(cmd, "")
 	Secret.StringAdd(cmd, "")
@@ -93,9 +95,12 @@ func createNextcloudRun(cmd *cobra.Command, args []string) error {
 		createErr = err
 	}
 
-	Admin.StringCreate(cmd, &nxt.Admin, "admin", &createErr)
+	AdminName.StringCreate(cmd, &nxt.AdminName, "admin", &createErr)
+	AdminPswd.StringCreate(cmd, &nxt.AdminPswd, protocol.CreatePassphrase(3), &createErr)
+
 	SubDir.StringCreate(cmd, &nxt.SubDir, "", &createErr)
 	Password.StringCreate(cmd, &nxt.Password, protocol.CreatePassword(20), &createErr)
+
 	Instance.StringCreate(cmd, &nxt.Instance, resource.CreateInstanceID(), &createErr)
 	Salt.StringCreate(cmd, &nxt.Salt, protocol.CreatePassword(32), &createErr)
 	Secret.StringCreate(cmd, &nxt.Secret, protocol.CreatePassword(64), &createErr)

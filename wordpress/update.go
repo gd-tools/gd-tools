@@ -56,6 +56,7 @@ func updateWordPressRun(cmd *cobra.Command, fqdn string) error {
 
 	Language.StringUpdate(cmd, &wpr.Language, &changed, &updateErr)
 	Region.StringUpdate(cmd, &wpr.Region, &changed, &updateErr)
+
 	Provider.StringUpdate(cmd, &wpr.Provider, &changed, &updateErr)
 
 	if updateErr != nil {

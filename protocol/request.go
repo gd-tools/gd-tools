@@ -73,9 +73,6 @@ type Request struct {
 
 	// App: Nextcloud
 	Nextcloud *Nextcloud `json:"nextcloud"`
-
-	// App: WordPress
-	WordPress *WordPress `json:"word_press"`
 }
 
 // MakeFQDN combines a host and domain name into a fully qualified domain name.

@@ -1,5 +1,5 @@
 #
-# Caddy configuration
+# Caddy configuration for WordPress
 #
 # Created by gd-tools - do not edit.
 #
@@ -7,11 +7,11 @@
 {{ .FQDN }} {
 	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
 
-	redir {{ .URL }}{uri} permanent
+	redir https://{{ .PublicFQDN }}{uri} permanent
 }
 {{ end }}
-{{ .LinkName }} {
-	tls {{ .Layout.CaddyTLSPath .LinkName "pubcert.pem" }} {{ .Layout.CaddyTLSPath .LinkName "privkey.pem" }}
+{{ .PublicFQDN }} {
+	tls {{ .Layout.CaddyTLSPath .PublicFQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .PublicFQDN "privkey.pem" }}
 
 	reverse_proxy 127.0.0.1:{{ .DockerPort }}
 }

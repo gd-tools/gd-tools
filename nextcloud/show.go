@@ -53,11 +53,12 @@ func showNextcloudRun(cmd *cobra.Command, args []string) error {
 	if nxt.SubDir != "" {
 		ui.Printf("Subdirectory:  %s\n", nxt.SubDir)
 	}
-	ui.Printf("Admin:         %s\n", nxt.Admin)
-	ui.Printf("Password:      %s\n", ui.Hide(nxt.Password))
-	ui.Printf("Instance ID:   %s\n", ui.Hide(nxt.Instance))
-	ui.Printf("Password salt: %s\n", ui.Hide(nxt.Salt))
-	ui.Printf("Secret:        %s\n", ui.Hide(nxt.Secret))
+	ui.Printf("Admin username: %s\n", nxt.AdminName)
+	ui.Printf("Admin password: %s\n", ui.Hide(nxt.AdminPswd))
+	ui.Printf("DB Password:    %s\n", ui.Hide(nxt.Password))
+	ui.Printf("Instance ID:    %s\n", ui.Hide(nxt.Instance))
+	ui.Printf("Password salt:  %s\n", ui.Hide(nxt.Salt))
+	ui.Printf("Secret:         %s\n", ui.Hide(nxt.Secret))
 
 	return nil
 }

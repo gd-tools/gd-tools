@@ -2,9 +2,7 @@ package deploy
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
@@ -55,20 +53,9 @@ func deployNextcloudRun(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
-	/* TODO cfg, err := nextcloudSettings(dctx)
-	if err != nil {
+	if err := nextcloudCompose(ctx, dctx); err != nil {
 		return err
 	}
-	if err := nextcloudFiles(ctx, dctx); err != nil {
-		return err
-	}
-	if err := nextcloudStart(ctx, dctx); err != nil {
-		return fmt.Errorf("start Nextcloud containers: %w", err)
-	}
-	if err := nextcloudResources(ctx, dctx, cfg); err != nil {
-		return err
-	}
-	*/
 
 	if err := nextcloudCaddy(ctx, dctx); err != nil {
 		return err
@@ -86,7 +73,7 @@ func nextcloudDNS(ctx context.Context, dctx *DeployContext) error {
 	nxt := dctx.Nextcloud
 
 	if ui.Dry() {
-		ui.DryShow("deploying DNS")
+		ui.DryShow("deploying DNS for Nextcloud")
 		return nil
 	}
 
@@ -106,10 +93,15 @@ func nextcloudDNS(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func nextcloudFiles(ctx context.Context, dctx *DeployContext) error {
+func nextcloudCompose(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	nxt := dctx.Nextcloud
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Compose for Nextcloud")
+		return nil
+	}
 
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.DataPath(nxt.FQDN()),
@@ -118,47 +110,14 @@ func nextcloudFiles(ctx context.Context, dctx *DeployContext) error {
 		DirMode: 0o755,
 	})
 
-	for _, name := range []string{"install.php", "occ.php", "ready.php", "www-data"} {
-		req.AddFile(protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    lyt.DataPath(nxt.FQDN(), name),
-			Content: render.Parse("nextcloud/"+name, nxt),
-			Mode:    0o644,
-			User:    "root",
-			Group:   "root",
-		})
-	}
-
-	quoteCompose := func(password string) string {
-		encoded, _ := json.Marshal(password)
-		return strings.ReplaceAll(string(encoded), "$", "$$")
-	}
-	compose := struct {
-		*resource.Nextcloud
-		ComposeDBPassword string
-	}{nxt, quoteCompose(nxt.Password)}
-
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
+		Task:    protocol.FileTaskCompose,
 		Path:    lyt.DataPath(nxt.FQDN(), "compose.yaml"),
-		Content: render.Parse("nextcloud/compose.yaml", compose),
+		Content: render.Parse("nextcloud/compose.yaml", nxt),
 		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
 	})
-
-	if _, err := Send(ctx, dctx, &req); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func nextcloudStart(ctx context.Context, dctx *DeployContext) error {
-	nxt := dctx.Nextcloud
-	req := protocol.Request{Compose: &protocol.Compose{
-		Path: dctx.Layout.DataPath(nxt.FQDN()),
-	}}
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
@@ -172,6 +131,11 @@ func nextcloudCaddy(ctx context.Context, dctx *DeployContext) error {
 	nxt := dctx.Nextcloud
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Caddy for Nextcloud")
+		return nil
+	}
+
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.CaddySitesPath(nxt.FQDN()) + ".caddy",
@@ -181,43 +145,6 @@ func nextcloudCaddy(ctx context.Context, dctx *DeployContext) error {
 		Group:   "root",
 		Service: "caddy",
 	})
-
-	if _, err := Send(ctx, dctx, &req); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-/* TODO
-func nextcloudSettings(dctx *DeployContext) (protocol.NextcloudSettings, error) {
-	nxt := dctx.Nextcloud
-	return protocol.NextcloudSettings{
-		InstanceID: nxt.Instance, Salt: nxt.Salt, Secret: nxt.Secret,
-		Admin: nxt.Admin, AdminPassword: nxt.AdminPassword,
-
-		TrustedProxy: nxt.Server.DockerGateway(nxt.DockerPort), URL: "https://" + nxt.FQDN() + nxt.SlashSubDir(),
-		SubDir: nxt.SlashSubDir(), Region: dctx.Organization.Region, Language: dctx.Organization.Language,
-		MailHost: dctx.Organization.MailFQDN(), MailUser: dctx.Organization.RelayEmail(),
-		MailPassword: dctx.Organization.RelayPswd, MailLocal: dctx.Organization.RelayLocal, MailDomain: dctx.Organization.Origin,
-	}, nil
-}
-*/
-
-func nextcloudResources(ctx context.Context, dctx *DeployContext, cfg protocol.NextcloudSettings) error {
-	nxt := dctx.Nextcloud
-	req := protocol.Request{}
-
-	req.Nextcloud = &protocol.Nextcloud{
-		FQDN:     nxt.FQDN(),
-		Settings: &cfg,
-
-		Apps:    nxt.Apps,
-		Folders: nxt.Folders,
-		Users:   nxt.Users,
-		Groups:  nxt.Groups,
-		Grants:  nxt.Grants,
-	}
 
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err

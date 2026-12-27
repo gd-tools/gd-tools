@@ -31,15 +31,7 @@ func (wpr *WordPress) IsWWW() bool {
 	return wpr.HostName == "www"
 }
 
-func (wpr *WordPress) URL() string {
-	if wpr.IsWWW() {
-		return "https://" + wpr.DomainName
-	} else {
-		return "https://" + protocol.MakeFQDN(wpr.HostName, wpr.DomainName)
-	}
-}
-
-func (wpr *WordPress) LinkName() string {
+func (wpr *WordPress) PublicFQDN() string {
 	if wpr.IsWWW() {
 		return wpr.DomainName
 	} else {

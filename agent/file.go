@@ -226,7 +226,10 @@ func handleFileCompose(lyt *layout.Layout, file protocol.File) (string, bool, er
 	}
 
 	args := []string{
-		"compose", "-f", file.Path, "up",
+		"compose",
+		"--env-file", filepath.Join(filepath.Dir(file.Path), ".env"),
+		"-f", file.Path,
+		"up",
 		"--pull", policy,
 		"--wait",
 		"--wait-timeout", "180",

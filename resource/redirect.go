@@ -25,8 +25,8 @@ func (rdr Redirect) IsWWW() bool {
 	return rdr.HostName == "www"
 }
 
-// LinkName returns the host that serves the redirect to the target.
-func (rdr Redirect) LinkName() string {
+// PublicFQDN returns the host that serves the redirect to the target.
+func (rdr Redirect) PublicFQDN() string {
 	if rdr.IsWWW() {
 		return rdr.DomainName
 	}

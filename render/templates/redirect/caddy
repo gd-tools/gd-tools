@@ -7,11 +7,11 @@
 {{ .FQDN }} {
 	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
 
-	redir https://{{ .LinkName }}{uri} permanent
+	redir https://{{ .PublicFQDN }}{uri} permanent
 }
 {{ end }}
-{{ .LinkName }} {
-	tls {{ .Layout.CaddyTLSPath .LinkName "pubcert.pem" }} {{ .Layout.CaddyTLSPath .LinkName "privkey.pem" }}
+{{ .PublicFQDN }} {
+	tls {{ .Layout.CaddyTLSPath .PublicFQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .PublicFQDN "privkey.pem" }}
 
 	redir {{ printf "%q" .Target }} {{ if .Temp }}temporary{{ else }}permanent{{ end }}
 }

@@ -13,10 +13,17 @@ var (
 		Valid: resource.ValidateServer,
 	}
 
-	Admin = resource.StringFlag{
-		Name:  "admin",
-		Field: "Admin",
+	AdminName = resource.StringFlag{
+		Name:  "admin-username",
+		Field: "AdminName",
 		Usage: "Administrator login",
+	}
+	AdminPswd = resource.StringFlag{
+		Name:  "admin-password",
+		Field: "AdminPswd",
+		Usage: "Administrator password",
+		Hide:  true,
+		Valid: resource.ValidateNotEmpty,
 	}
 
 	Provider = resource.StringFlag{

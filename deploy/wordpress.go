@@ -77,6 +77,11 @@ func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	wpr := dctx.WordPress
 
+	if ui.Dry() {
+		ui.DryShow("deploying DNS for WordPress")
+		return nil
+	}
+
 	if dctx.SkipDNS {
 		ui.Action("skipping DNS for WordPress deployment")
 		return nil
@@ -86,13 +91,20 @@ func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
+	domains := []string{wpr.FQDN()}
 	if wpr.IsWWW() {
+		domains = append(domains, wpr.DomainName)
+
 		if err := dns.SetA(ctx, wpr.Provider, wpr.DomainName, "@", srv.IPv4Addr); err != nil {
 			return err
 		}
 		if err := dns.SetAAAA(ctx, wpr.Provider, wpr.DomainName, "@", srv.IPv6Addr); err != nil {
 			return err
 		}
+	}
+
+	if err := DeployCertificate(ctx, dctx, "caddy", wpr.Provider, domains...); err != nil {
+		return err
 	}
 
 	return nil
@@ -103,6 +115,11 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 	wpr := dctx.WordPress
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying files for WordPress")
+		return nil
+	}
+
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.DataPath(wpr.FQDN()),
 		User:    "root",
@@ -111,10 +128,9 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 	})
 
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskWrite,
-		Path:    lyt.DataPath(wpr.FQDN(), "ready.php"),
-		Content: render.Load("wordpress/ready.php"),
-		Mode:    0o644,
+		Path:    lyt.DataPath(wpr.FQDN(), ".env"),
+		Content: render.Parse("wordpress/env", wpr),
+		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
 	})
@@ -130,6 +146,11 @@ func wordpressCompose(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	wpr := dctx.WordPress
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Compose for WordPress")
+		return nil
+	}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskCompose,
@@ -151,6 +172,11 @@ func wordpressCaddy(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	wpr := dctx.WordPress
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Caddy for WordPress")
+		return nil
+	}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,

@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/gd-tools/gd-tools/dns"
 	"github.com/gd-tools/gd-tools/protocol"
@@ -35,13 +36,15 @@ func DeployRedirectCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployRedirectRun(ctx context.Context, dctx *DeployContext) error {
-	if err := deployCaddyRun(ctx, dctx, false); err != nil {
-		return err
-	}
-
 	if ui.Dry() {
 		ui.DryShow("deploying redirect " + dctx.Redirect.FQDN())
-		return nil
+	} else {
+		if err := DeployPrepare(ctx, dctx); err != nil {
+			return err
+		}
+		if !dctx.SystemOK {
+			return fmt.Errorf("the system is not ready for deployment")
+		}
 	}
 
 	if err := redirectDNS(ctx, dctx); err != nil {
@@ -62,6 +65,11 @@ func deployRedirectRun(ctx context.Context, dctx *DeployContext) error {
 func redirectDNS(ctx context.Context, dctx *DeployContext) error {
 	rdr := dctx.Redirect
 	srv := dctx.Server
+
+	if ui.Dry() {
+		ui.DryShow("deploying DNS for redirect")
+		return nil
+	}
 
 	if dctx.SkipDNS {
 		ui.Action("skipping DNS for redirect deployment")
@@ -95,6 +103,11 @@ func redirectCaddy(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	rdr := dctx.Redirect
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Caddy for redirect")
+		return nil
+	}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,

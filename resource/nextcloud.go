@@ -16,18 +16,15 @@ type Nextcloud struct {
 	AppHeader
 
 	// Dedicated resources
-	Admin    string `json:"admin"`
 	SubDir   string `json:"sub_dir,omitempty"`
 	Password string `json:"password"`
+
+	AdminName string `json:"admin_name"`
+	AdminPswd string `json:"admin_pswd"`
+
 	Instance string `json:"instance"`
 	Salt     string `json:"salt"`
 	Secret   string `json:"secret"`
-
-	Apps    []string                  `json:"apps"`
-	Folders []string                  `json:"folders"`
-	Users   []protocol.NextcloudUser  `json:"users"`
-	Groups  []protocol.NextcloudGroup `json:"groups"`
-	Grants  []protocol.NextcloudGrant `json:"grants"`
 }
 
 // FQDN returns the fully qualified domain name of the Nextcloud instance.
