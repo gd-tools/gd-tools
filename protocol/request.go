@@ -40,6 +40,11 @@ type Request struct {
 	// System provides complete "atomic" system setup
 	System *System `json:"system"`
 
+	// Basics: operating system repos and packages
+	Repos    []Repo   `json:"repos"`
+	Packages []string `json:"packages"`
+	Upgrade  bool     `json:"upgrade"`
+
 	// Basics: user management (passwd user), only one per request
 	SystemUser *SystemUser `json:"system_user"`
 

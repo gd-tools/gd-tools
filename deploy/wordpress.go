@@ -28,7 +28,7 @@ func DeployWordPressCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy a WordPress instance",
 		Long:  deployWordPressDescribe,
 		Args:  cobra.ExactArgs(1),
-		// N.B. the instance has been selected in deployConfigure()
+		// the instance has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWordPressRun(cmd.Context(), dctx)
 		},
@@ -45,7 +45,7 @@ func deployWordPressRun(ctx context.Context, dctx *DeployContext) error {
 		if err := DeployPrepare(ctx, dctx); err != nil {
 			return err
 		}
-		if !dctx.SystemOK {
+		if !dctx.EmailOK {
 			return fmt.Errorf("the system is not ready for deployment")
 		}
 	}
@@ -78,12 +78,11 @@ func wordpressDNS(ctx context.Context, dctx *DeployContext) error {
 	wpr := dctx.WordPress
 
 	if ui.Dry() {
-		ui.DryShow("deploying DNS for WordPress")
+		ui.DryShow("deploying WordPress DNS for" + wpr.FQDN())
 		return nil
 	}
-
 	if dctx.SkipDNS {
-		ui.Action("skipping DNS for WordPress deployment")
+		ui.Action("skipping WordPress DNS for " + wpr.FQDN())
 		return nil
 	}
 

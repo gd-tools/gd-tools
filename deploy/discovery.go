@@ -88,8 +88,12 @@ func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	dom := dctx.Domain
 
+	if ui.Dry() {
+		ui.DryShow("deploying discovery DNS for " + dom.DomainName)
+		return nil
+	}
 	if dctx.SkipDNS {
-		ui.Skip("skipping DNS for discovery deployment")
+		ui.Skip("skipping discovery DNS for " + dom.DomainName)
 		return nil
 	}
 

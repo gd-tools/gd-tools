@@ -98,8 +98,12 @@ func webmailDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	dom := dctx.Domain
 
+	if ui.Dry() {
+		ui.DryShow("deploying Webmail DNS for " + dom.DomainName)
+		return nil
+	}
 	if dctx.SkipDNS {
-		ui.Action("skipping DNS for webmail deployment")
+		ui.Skip("skipping Webmail DNS for " + dom.DomainName)
 		return nil
 	}
 

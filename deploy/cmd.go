@@ -108,8 +108,13 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		DeployWebmailCmd(&dctx),
 
 		DeployNextcloudCmd(&dctx),
+
 		DeployWordPressCmd(&dctx),
+
 		DeployRedirectCmd(&dctx),
+
+		// Special case: maintenance, not installation
+		DeployServerCmd(&dctx),
 	)
 
 	return cmd
@@ -179,6 +184,9 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 		if err != nil {
 			return err
 		}
+
+	case "server":
+		return nil // update all servers if no argument is given
 
 	default:
 		panic("subcommand not known to deployConfigure: " + cmd.Name())

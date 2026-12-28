@@ -40,62 +40,6 @@ func SystemHandler(lyt *layout.Layout, req *protocol.Request, resp *protocol.Res
 		resp.Info(status)
 	}
 
-	if status, err := SetupSelections(lyt); err != nil {
-		return err
-	} else {
-		resp.Info(status)
-	}
-
-	// ----------- Repos -----------
-
-	for _, repo := range req.System.Repos {
-		if status, err := InstallRepo(lyt, repo); err != nil {
-			return err
-		} else {
-			resp.Info(status)
-		}
-	}
-
-	// ----------- Apt update -----------
-
-	status, count, err := AptUpdate(lyt)
-	if err != nil {
-		return err
-	} else {
-		resp.Info(status)
-	}
-
-	if count > 0 && !req.System.Upgrade {
-		prefix := fmt.Sprintf("%d packages need upgrade", count)
-		if count == 1 {
-			prefix = "one package needs upgrade"
-		}
-		resp.Breakpoint = fmt.Sprintf("%s - run command again with --upgrade", prefix)
-		return nil
-	}
-
-	// ----------- Apt upgrade -----------
-
-	if status, err := AptUpgrade(lyt, count); err != nil {
-		return err
-	} else {
-		resp.Info(status)
-	}
-
-	path := lyt.RunPath("reboot-required")
-	if _, err := lyt.FS.Stat(path); err == nil {
-		resp.Breakpoint = "reboot required after package upgrade - reboot server and repeat"
-		return nil
-	}
-
-	// ----------- Packages -----------
-
-	if status, err = AptInstall(lyt, req.System.Packages); err != nil {
-		return err
-	} else {
-		resp.Info(status)
-	}
-
 	// ----------- Ubuntu Pro -----------
 
 	status, changed, err := SetUbuntuPro(lyt, req.System.UbuntuPro)

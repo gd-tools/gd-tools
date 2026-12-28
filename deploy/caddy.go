@@ -60,8 +60,12 @@ func caddyCertificate(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 
+	if ui.Dry() {
+		ui.DryShow("deploying Caddy certificate")
+		return nil
+	}
 	if dctx.SkipDNS {
-		ui.Skip("skipping certificate for Caddy deployment")
+		ui.Skip("skipping Caddy certificate")
 		return nil
 	}
 

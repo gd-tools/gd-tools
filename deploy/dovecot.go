@@ -69,8 +69,12 @@ func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) err
 func dovecotDNS(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 
+	if ui.Dry() {
+		ui.DryShow("deploying Dovecot DNS")
+		return nil
+	}
 	if dctx.SkipDNS {
-		ui.Skip("skipping DNS for Dovecot deployment")
+		ui.Skip("skipping Dovecot DNS")
 		return nil
 	}
 

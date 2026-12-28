@@ -24,9 +24,6 @@ type System struct {
 	Hostname     string       `json:"hostname"`
 	Timezone     string       `json:"timezone"`
 	SwapSize     string       `json:"swap_size"`
-	Repos        []Repo       `json:"repos"`
-	Packages     []string     `json:"packages"`
-	Upgrade      bool         `json:"upgrade"`
 	UbuntuPro    string       `json:"ubuntu_pro"`
 	Mounts       []Mount      `json:"mounts"`
 	FireRules    []string     `json:"fire_rules"`

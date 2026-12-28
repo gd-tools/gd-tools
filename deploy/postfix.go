@@ -91,8 +91,12 @@ func postfixDNS(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix DNS")
+		return nil
+	}
 	if dctx.SkipDNS {
-		ui.Skip("skipping DNS for Postfix deployment")
+		ui.Skip("skipping Postfix DNS")
 		return nil
 	}
 

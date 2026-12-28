@@ -42,11 +42,19 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		return nil
 	}
 
-	// ----------- System - mandatory -----------
+	// ----------- Basic System -----------
 
 	if req.System != nil {
 		if err := SystemHandler(lyt, req, resp); err != nil {
 			return fmt.Errorf("system handler failed: %w", err)
+		}
+	}
+
+	// ----------- Ubuntu packages -----------
+
+	if len(req.Packages) > 0 {
+		if err := PackagesHandler(lyt, req, resp); err != nil {
+			return fmt.Errorf("packages handler failed: %w", err)
 		}
 	}
 
@@ -75,7 +83,7 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 	// ----------- Freemailers -----------
 
-	if req.Freemailers != nil {
+	if len(req.Freemailers) > 0 {
 		if err := deployReputation(lyt, req.Freemailers); err != nil {
 			return fmt.Errorf("deploy mail reputation: %w", err)
 		}
