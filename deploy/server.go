@@ -43,7 +43,7 @@ func deployServerRun(ctx context.Context, dctx *DeployContext, args []string) er
 	var servers []*resource.Server
 	var errs []error
 
-	if len(args) == 1 {
+	if len(args) > 0 {
 		srv, _, err := org.FindServer(args[0])
 		if err != nil {
 			return err

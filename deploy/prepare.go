@@ -52,13 +52,7 @@ func DeployPrepare(ctx context.Context, dctx *DeployContext) error {
 
 	// Best case: agent is already running with the expected version.
 	if err := SendHello(ctx, dctx); err == nil {
-		if dctx.EmailOK {
-			ui.Verified(ReadyForApps)
-		} else if dctx.SystemOK {
-			ui.Verified(ReadyForEmail)
-		} else {
-			ui.Verified(ReadyForSystem)
-		}
+		displayReadiness(dctx)
 		return nil
 	}
 
@@ -112,13 +106,7 @@ func waitForAgent(ctx context.Context, dctx *DeployContext, attempts int, delay 
 
 	for i := 1; i <= attempts; i++ {
 		if err := SendHello(ctx, dctx); err == nil {
-			if dctx.EmailOK {
-				ui.Verified(ReadyForApps)
-			} else if dctx.SystemOK {
-				ui.Verified(ReadyForEmail)
-			} else {
-				ui.Verified(ReadyForSystem)
-			}
+			displayReadiness(dctx)
 			return nil
 		} else {
 			lastErr = err
@@ -130,6 +118,28 @@ func waitForAgent(ctx context.Context, dctx *DeployContext, attempts int, delay 
 	}
 
 	return fmt.Errorf("agent did not become ready: %w", lastErr)
+}
+
+func displayReadiness(dctx *DeployContext) {
+	org := dctx.Organization
+	srv := dctx.Server
+
+	if srv.FQDN() == org.MailFQDN() {
+		if dctx.EmailOK {
+			ui.Verified(ReadyForApps)
+		} else if dctx.SystemOK {
+			ui.Verified(ReadyForEmail)
+		} else {
+			ui.Verified(ReadyForApps)
+		}
+	} else {
+		if dctx.SystemOK {
+			ui.Verified(ReadyForApps)
+			dctx.EmailOK = true
+		} else {
+			ui.Verified(ReadyForSystem)
+		}
+	}
 }
 
 func uploadFiles(lyt *layout.Layout, srv *resource.Server, client *ssh.Client, remoteBinary, remoteArchive string) error {

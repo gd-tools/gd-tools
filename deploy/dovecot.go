@@ -192,7 +192,7 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 			Mode:    0o600,
 			User:    "vmail",
 			Group:   "vmail",
-			Service: selfcareServiceName(dom.DomainName),
+			Service: "gd-mail-" + dom.DomainName,
 		})
 
 		if dom.LogoFile != "" {
@@ -292,15 +292,15 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 			Rspamd: lyt.DataPath("rspamd"),
 		}
 
-		service := selfcareServiceName(dom.DomainName)
+		name := "gd-mail-" + dom.DomainName + ".service"
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskService,
-			Path:    lyt.ServicePath(service),
+			Path:    lyt.ServicePath(name),
 			Content: render.Parse("system/gd-mail.service", vars),
 			Mode:    0o644,
 			User:    "root",
 			Group:   "root",
-			Service: service,
+			Service: "gd-mail-" + dom.DomainName,
 		})
 
 		req.AddFile(protocol.File{
@@ -319,8 +319,4 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	return nil
-}
-
-func selfcareServiceName(domain string) string {
-	return "gd-mail-" + domain + ".service"
 }

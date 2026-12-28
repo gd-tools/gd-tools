@@ -2,9 +2,6 @@ package agent
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
@@ -99,34 +96,9 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 
 		resp.Info(status)
 
-		if !changed || file.Service == "" {
-			continue
-		}
-		if !filepath.IsAbs(file.Service) {
+		if changed && file.Service != "" {
 			resp.Services.Ensure(file.Service)
-			continue
 		}
-
-		path := file.Service
-
-		if err := lyt.FS.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return fmt.Errorf("mkdir %s: %w", filepath.Dir(path), err)
-		}
-
-		f, err := lyt.FS.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
-		if err != nil {
-			return fmt.Errorf("touch %s: %w", path, err)
-		}
-		if err := f.Close(); err != nil {
-			return err
-		}
-
-		now := time.Now()
-		if err := lyt.FS.Chtimes(path, now, now); err != nil {
-			return fmt.Errorf("chtimes %s: %w", path, err)
-		}
-
-		resp.Infof("[do] restart for %s has been requested", filepath.Base(path))
 	}
 
 	// ----------- Downloads -----------
