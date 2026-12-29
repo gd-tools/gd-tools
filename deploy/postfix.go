@@ -19,13 +19,13 @@ const (
 	Smtp2goPort = 587
 )
 
-const deployPostfixDescribe = `Deploy Postfix on the organization's mail server
+const deployPostfixDescribe = `Deploy the Postfix SMTP server
 
 The command configures email domains, mailboxes, aliases and relay settings.`
 
 func DeployPostfixCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "15-postfix",
+		Use:   "16-postfix",
 		Short: "Deploy the Postfix SMTP server",
 		Long:  deployPostfixDescribe,
 		Args:  cobra.NoArgs,
@@ -41,11 +41,6 @@ func DeployPostfixCmd(dctx *DeployContext) *cobra.Command {
 func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 	if err := deployPostSRSdRun(ctx, dctx, false); err != nil {
 		return err
-	}
-
-	if ui.Dry() {
-		ui.DryShow("deploying Postfix")
-		return nil
 	}
 
 	if err := postfixDNS(ctx, dctx); err != nil {
@@ -91,12 +86,12 @@ func postfixDNS(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 
-	if ui.Dry() {
-		ui.DryShow("deploying Postfix DNS")
-		return nil
-	}
 	if dctx.SkipDNS {
 		ui.Skip("skipping Postfix DNS")
+		return nil
+	}
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix DNS")
 		return nil
 	}
 
@@ -140,6 +135,11 @@ func postfixVmailUser(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix vmail user")
+		return nil
+	}
+
 	req.SystemUser = &protocol.SystemUser{
 		Name:    "vmail",
 		Comment: "Virtual Mail User",
@@ -171,6 +171,11 @@ func postfixConfig(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	srv := dctx.Server
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix main.cf and master.cf")
+		return nil
+	}
 
 	if srv.VmailUser.UID == "" || srv.VmailUser.GID == "" {
 		return fmt.Errorf("vmail user UID or GID is missing")
@@ -209,6 +214,11 @@ func postfixDomains(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	org := dctx.Organization
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix domain files")
+		return nil
+	}
 
 	req.AddDirectory(protocol.Directory{
 		Path:      lyt.MailboxesPath(),
@@ -277,6 +287,11 @@ func postfixMailboxes(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix mailboxes")
+		return nil
+	}
+
 	var bld protocol.Builder
 
 	for index := range org.Accounts {
@@ -338,6 +353,11 @@ func postfixAliases(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix aliases")
+		return nil
+	}
+
 	var bld protocol.Builder
 
 	for _, acct := range org.Accounts {
@@ -372,18 +392,19 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Postfix SMTP2GO relay")
+		return nil
+	}
+
 	var bld protocol.Builder
 
 	// SMTP2GO is available only with complete configuration.
-	useSmtp2go := org.Smtp2goHost != "" &&
-		org.Smtp2goUser != "" &&
-		org.Smtp2goPswd != ""
+	useSmtp2go := org.Smtp2goHost != "" && org.Smtp2goUser != "" && org.Smtp2goPswd != ""
 
 	// SMTP authentication.
 	if useSmtp2go {
-		bld.Addf("[%s]:%d %s:%s",
-			org.Smtp2goHost, Smtp2goPort,
-			org.Smtp2goUser, org.Smtp2goPswd)
+		bld.Addf("[%s]:%d %s:%s", org.Smtp2goHost, Smtp2goPort, org.Smtp2goUser, org.Smtp2goPswd)
 	}
 
 	req.AddFile(protocol.File{
@@ -405,9 +426,7 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 				continue
 			}
 
-			bld.Addf("/@%s$/ [%s]:%d",
-				regexp.QuoteMeta(dom.DomainName),
-				org.Smtp2goHost, Smtp2goPort)
+			bld.Addf("/@%s$/ [%s]:%d", regexp.QuoteMeta(dom.DomainName), org.Smtp2goHost, Smtp2goPort)
 		}
 	}
 
@@ -425,8 +444,7 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 	bld.Reset()
 
 	if useSmtp2go {
-		bld.Addf("[%s]:%d encrypt",
-			org.Smtp2goHost, Smtp2goPort)
+		bld.Addf("[%s]:%d encrypt", org.Smtp2goHost, Smtp2goPort)
 	}
 
 	req.AddFile(protocol.File{

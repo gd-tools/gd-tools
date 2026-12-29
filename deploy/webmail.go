@@ -19,7 +19,7 @@ func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
-		Use:   "18-webmail [domain]",
+		Use:   "19-webmail [domain]",
 		Short: "Deploy Roundcube webmail",
 		Long:  deployWebmailDescribe,
 		Args:  cobra.MaximumNArgs(1),

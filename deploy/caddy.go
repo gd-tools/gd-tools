@@ -67,7 +67,7 @@ func caddyCertificate(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	if srv.FQDN() == org.MailFQDN() {
-		return nil // Certificate will be managed by 15-postfix
+		return nil // Certificate will be managed by 16-postfix
 	}
 
 	if err := DeployCertificate(ctx, dctx, "caddy", srv.Provider, srv.FQDN()); err != nil {

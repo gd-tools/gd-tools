@@ -18,7 +18,7 @@ The command configures IMAP, local mail delivery and mail self-service.`
 
 func DeployDovecotCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "16-dovecot",
+		Use:   "17-dovecot",
 		Short: "Deploy the Dovecot IMAP server",
 		Long:  deployDovecotDescribe,
 		Args:  cobra.NoArgs,

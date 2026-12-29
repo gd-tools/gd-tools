@@ -15,7 +15,7 @@ The command configures spam filtering and reputation settings.`
 
 func DeployRspamdCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "17-rspamd",
+		Use:   "18-rspamd",
 		Short: "Deploy spam filtering",
 		Long:  deployRspamdDescribe,
 		Args:  cobra.NoArgs,
