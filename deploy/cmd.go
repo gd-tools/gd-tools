@@ -228,6 +228,7 @@ func updateFirewall(ctx context.Context, dctx *DeployContext) error {
 	req := protocol.Request{}
 
 	if ui.Dry() {
+		ui.DryShow("applying firewall rules")
 		return nil
 	}
 

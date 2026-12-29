@@ -9,9 +9,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployBackupDescribe = `Deploy the Borg backup infrastructure on the current server
+const deployBackupDescribe = `Deploy the Borg backup infrastructure
 
-The command prepares the system through Caddy, installs the backup scripts and schedules backups.`
+Use --server to select the server. Default is env(GDT_SERVER).
+The command prepares the system, installs the backup scripts and schedules backups.`
 
 func DeployBackupCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
@@ -19,6 +20,7 @@ func DeployBackupCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy the Borg backup infrastructure",
 		Long:  deployBackupDescribe,
 		Args:  cobra.NoArgs,
+		// the server has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployBackupRun(cmd.Context(), dctx, true)
 		},
@@ -38,7 +40,7 @@ func deployBackupRun(ctx context.Context, dctx *DeployContext, finish bool) erro
 	}
 
 	if ui.Dry() {
-		ui.DryShow("deploying backup")
+		ui.DryShow("deploying Borg backup infrastructure")
 		return nil
 	}
 

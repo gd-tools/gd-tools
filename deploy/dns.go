@@ -10,14 +10,16 @@ import (
 
 const deployDNSDescribe = `Synchronize DNS records with the configured provider
 
+Use --server to select the server. Default is env(GDT_SERVER).
 The command ensures valid CAA records and creates the A/AAAA records for the current server.`
 
 func DeployDNSCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "03-dns",
-		Short: "Deploy CAA and A/AAAA records for the server",
+		Short: "`Synchronize DNS records with the configured provider",
 		Long:  deployDNSDescribe,
 		Args:  cobra.NoArgs,
+		// the server has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployDNSRun(cmd.Context(), dctx, true)
 		},
@@ -34,13 +36,12 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 		return err
 	}
 
-	if ui.Dry() {
-		ui.DryShow("deploying DNS")
+	if dctx.SkipDNS {
+		ui.Skip("skipping DNS for Caddy deployment")
 		return nil
 	}
-
-	if dctx.SkipDNS {
-		ui.Action("skipping DNS for server Caddy deployment")
+	if ui.Dry() {
+		ui.DryShow("synchronizing CAA and A/AAAA DNS records")
 		return nil
 	}
 
@@ -59,40 +60,15 @@ func deployDNSRun(ctx context.Context, dctx *DeployContext, _ bool) error {
 	return nil
 }
 
-func dnsMailServer(ctx context.Context, dctx *DeployContext) error {
-	org := dctx.Organization
-
-	var smtp2goRecords []dns.Smtp2goCNAMEs
-
-	for _, dom := range org.Domains {
-		if dom.Smtp2go && !dctx.SkipSmtp2go {
-			records, err := dns.PrepareSmtp2go(ctx, dom.Provider, dom.DomainName)
-			if err != nil {
-				return err
-			}
-			smtp2goRecords = append(smtp2goRecords, records)
-		}
-	}
-
-	/* TODO
-	   if len(smtp2goRecords) != 0 {
-	           if err := org.ValidateSmtp2goDNSClaims(smtp2goRecords); err != nil {
-	                   return err
-	           }
-	   }
-	   for _, records := range smtp2goRecords {
-	           if err := records.Apply(ctx); err != nil {
-	                   return err
-	           }
-	   }
-	*/
-
-	return nil
-}
-
+// VerifyServerPTR ensures identity and authority to proceed with deployment.
 func VerifyServerPTR(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	fqdn := srv.FQDN()
+
+	if ui.Dry() {
+		ui.DryShow("assume PTR records are valid")
+		return nil
+	}
 
 	// Verify server identity before changing forward DNS.
 	if err := dns.VerifyPTR(srv.IPv4Addr, fqdn); err != nil {

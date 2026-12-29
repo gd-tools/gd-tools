@@ -9,9 +9,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployCaddyDescribe = `Deploy Caddy on the current server
+const deployCaddyDescribe = `Deploy the Caddy reverse proxy server
 
-Use the Caddy package installed during basic system setup.
+Use --server to select the server. Default is env(GDT_SERVER).
+Configure the Caddy package installed during basic system setup.
 Generate the applicable reverse-proxy and site configuration.`
 
 func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
@@ -20,6 +21,7 @@ func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy the Caddy reverse proxy server",
 		Long:  deployCaddyDescribe,
 		Args:  cobra.NoArgs,
+		// the server has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployCaddyRun(cmd.Context(), dctx, true)
 		},
@@ -32,11 +34,6 @@ func DeployCaddyCmd(dctx *DeployContext) *cobra.Command {
 func deployCaddyRun(ctx context.Context, dctx *DeployContext, finish bool) error {
 	if err := deployDNSRun(ctx, dctx, false); err != nil {
 		return err
-	}
-
-	if ui.Dry() {
-		ui.DryShow("deploying Caddy")
-		return nil
 	}
 
 	if err := caddyCertificate(ctx, dctx); err != nil {
@@ -60,12 +57,12 @@ func caddyCertificate(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 
-	if ui.Dry() {
-		ui.DryShow("deploying Caddy certificate")
+	if dctx.SkipDNS {
+		ui.Skip("skipping server Caddy certificate")
 		return nil
 	}
-	if dctx.SkipDNS {
-		ui.Skip("skipping Caddy certificate")
+	if ui.Dry() {
+		ui.DryShow("deploying server Caddy certificate")
 		return nil
 	}
 
@@ -85,6 +82,11 @@ func caddyFiles(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying server Caddy files")
+		return nil
+	}
 
 	req.AddDirectory(protocol.Directory{
 		Path:    lyt.CaddySitesPath(),

@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployBasicsDescribe = `Apply basic operating system settings on a given server
+const deployBasicsDescribe = `Apply basic operating system settings
 
 Use --server to select the server. Default is env(GDT_SERVER).
 The command prepares the deployment agent before it runs.`
@@ -18,7 +18,7 @@ The command prepares the deployment agent before it runs.`
 func DeployBasicsCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "01-basics",
-		Short: "Deploy basic system settings",
+		Short: "`Apply basic operating system settings",
 		Long:  deployBasicsDescribe,
 		Args:  cobra.NoArgs,
 		// the server has been selected in deployConfigure()
@@ -38,12 +38,8 @@ func deployBasicsRun(ctx context.Context, dctx *DeployContext, finish bool) erro
 		return fmt.Errorf("primary domain %q does not exist - create it before deploying any server", org.Origin)
 	}
 
-	if ui.Dry() {
-		ui.DryShow("deploying basic system settings")
-	} else {
-		if err := DeployPrepare(ctx, dctx); err != nil {
-			return err
-		}
+	if err := DeployPrepare(ctx, dctx); err != nil {
+		return err
 	}
 
 	if err := basicsSetup(ctx, dctx); err != nil {
@@ -117,22 +113,19 @@ func basicsSetup(ctx context.Context, dctx *DeployContext) error {
 func basicsSystem(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
+	req := protocol.Request{}
 
 	if ui.Dry() {
 		ui.DryShow("deploying operating system environment")
 		return nil
 	}
 
-	system := protocol.System{
+	req.System = &protocol.System{
 		Hostname:  srv.FQDN(),
 		Timezone:  org.Timezone,
 		SwapSize:  srv.SwapSize,
 		UbuntuPro: org.UbuntuPro,
 		Mounts:    srv.Mounts,
-	}
-
-	req := protocol.Request{
-		System: &system,
 	}
 
 	if _, err := Send(ctx, dctx, &req); err != nil {

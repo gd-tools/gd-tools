@@ -9,17 +9,18 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployDirectoriesDescribe = `Create the common system directories on the current server
+const deployDirectoriesDescribe = `Create the directories used for gd-tools
 
-The command applies the basic system setup first.
+Use --server to select the server. Default is env(GDT_SERVER).
 The directories are used by applications, services and backups.`
 
 func DeployDirectoriesCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "02-directories",
-		Short: "Deploy common system directories",
+		Short: "`Create the directories used for gd-tools",
 		Long:  deployDirectoriesDescribe,
 		Args:  cobra.NoArgs,
+		// the server has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployDirectoriesRun(cmd.Context(), dctx, true)
 		},
@@ -38,7 +39,7 @@ func deployDirectoriesRun(ctx context.Context, dctx *DeployContext, finish bool)
 	}
 
 	if ui.Dry() {
-		ui.DryShow("deploying directories")
+		ui.DryShow("deploying basic gd-tools directories")
 		return nil
 	}
 

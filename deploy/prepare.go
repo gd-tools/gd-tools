@@ -41,13 +41,15 @@ func DeployPrepare(ctx context.Context, dctx *DeployContext) error {
 
 	ui.Verified(fmt.Sprintf("deploying to server %s (%s)", srv.FQDN(), srv.IPv4Addr))
 
-	if ui.Dry() {
-		ui.DryShow("uploading remote gd-tools agent")
-		return nil
-	}
-
 	if err := VerifyServerPTR(ctx, dctx); err != nil {
 		return err
+	}
+
+	if ui.Dry() {
+		ui.DryShow("uploading remote gd-tools agent")
+		dctx.SystemOK = true // pretend to be application ready
+		dctx.EmailOK = true
+		return nil
 	}
 
 	// Best case: agent is already running with the expected version.
