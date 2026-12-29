@@ -39,11 +39,6 @@ func deployDiscoveryRun(ctx context.Context, dctx *DeployContext, finish bool) e
 		return err
 	}
 
-	if ui.Dry() {
-		ui.DryShow("deploying mail discovery")
-		return nil
-	}
-
 	if dctx.Domain != nil {
 		dom := dctx.Domain
 		if err := discoveryDomain(ctx, dctx, dom); err != nil {
@@ -88,12 +83,12 @@ func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	dom := dctx.Domain
 
-	if ui.Dry() {
-		ui.DryShow("deploying discovery DNS for " + dom.DomainName)
-		return nil
-	}
 	if dctx.SkipDNS {
 		ui.Skip("skipping discovery DNS for " + dom.DomainName)
+		return nil
+	}
+	if ui.Dry() {
+		ui.DryShow("deploying discovery DNS for " + dom.DomainName)
 		return nil
 	}
 
@@ -120,6 +115,11 @@ func discoveryDomainFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying discovery files for " + dom.DomainName)
+		return nil
+	}
 
 	req.AddDirectory(protocol.Directory{
 		Path:    dom.DiscoveryPath(),

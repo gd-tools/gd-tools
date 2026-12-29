@@ -2,7 +2,6 @@ package deploy
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/render"
@@ -10,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployUnboundDescribe = `Deploy Unbound on the organization's mail server
+const deployUnboundDescribe = `Deploy the Unbound DNS resolver
 
 The command configures the DNS resolver required for spam control.`
 
@@ -35,17 +34,11 @@ func deployUnboundRun(ctx context.Context, dctx *DeployContext, finish bool) err
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying unbound")
+		ui.DryShow("deploying the Unbound DNS resolver")
 		return nil
 	}
 
-	if err := SendHello(ctx, dctx); err == nil && dctx.SystemOK {
-		state := " (SystemOK)"
-		if dctx.EmailOK {
-			state = " (EmailOK)"
-		}
-		ui.Verified(fmt.Sprintf("deploying to server %s (%s)", srv.FQDN(), srv.IPv4Addr) + state)
-	} else {
+	if err := DeployPrepare(ctx, dctx); err != nil || !dctx.SystemOK {
 		if err := deploySystemRun(ctx, dctx, false); err != nil {
 			return err
 		}

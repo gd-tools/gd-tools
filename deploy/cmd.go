@@ -102,7 +102,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		DeployDiscoveryCmd(&dctx),
 		DeployOpenDKIMCmd(&dctx),
 		DeployPostSRSdCmd(&dctx),
-		// TODO DeploySmtp2goCmd(&dctx),
+		DeploySmtp2goCmd(&dctx),
 		DeployPostfixCmd(&dctx),
 		DeployDovecotCmd(&dctx),
 		DeployRspamdCmd(&dctx),
@@ -137,12 +137,12 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 	dctx.Upgrade, _ = flags.GetBool(FlagUpgrade)
 
 	switch cmd.Name() {
-	case "email", "11-unbound", "13-opendkim", "14-postsrsd", "16-postfix", "16-dovecot", "17-rspamd":
+	case "email", "11-unbound", "13-opendkim", "14-postsrsd", "16-postfix", "17-dovecot", "18-rspamd":
 		if dctx.Server = org.MailServer; dctx.Server == nil {
 			return fmt.Errorf("there is no mail server")
 		}
 
-	case "12-discovery", "15-smtp2go", "18-webmail":
+	case "12-discovery", "15-smtp2go", "19-webmail":
 		if len(args) > 0 {
 			dctx.Domain, _, err = org.FindDomain(args[0])
 			if err != nil {

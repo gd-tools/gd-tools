@@ -39,7 +39,7 @@ func DeployPostfixCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if err := deployPostSRSdRun(ctx, dctx, false); err != nil {
+	if err := deploySmtp2goRun(ctx, dctx, false); err != nil {
 		return err
 	}
 
@@ -67,11 +67,9 @@ func deployPostfixRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return err
 	}
 
-	/* TODO step-by-step
 	if err := postfixRelay(ctx, dctx); err != nil {
 		return err
 	}
-	*/
 
 	if finish {
 		if err := restartServices(ctx, dctx); err != nil {
@@ -399,11 +397,19 @@ func postfixRelay(ctx context.Context, dctx *DeployContext) error {
 
 	var bld protocol.Builder
 
-	// SMTP2GO is available only with complete configuration.
-	useSmtp2go := org.Smtp2goHost != "" && org.Smtp2goUser != "" && org.Smtp2goPswd != ""
+	// Enable SMTP2GO if at least one sender domain requires it.
+	useSmtp2go := false
+	for _, dom := range org.Domains {
+		if dom.Smtp2go {
+			useSmtp2go = true
+			break
+		}
+	}
 
-	// SMTP authentication.
 	if useSmtp2go {
+		if org.Smtp2goHost == "" || org.Smtp2goUser == "" || org.Smtp2goPswd == "" {
+			return fmt.Errorf("incomplete SMTP2GO relay configuration")
+		}
 		bld.Addf("[%s]:%d %s:%s", org.Smtp2goHost, Smtp2goPort, org.Smtp2goUser, org.Smtp2goPswd)
 	}
 

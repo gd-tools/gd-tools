@@ -340,10 +340,6 @@ func TryLoadOrganization(lyt *layout.Layout) (*Organization, error) {
 		dns.SetIonosToken(org.IonosKey)
 	}
 
-	if org.Smtp2goAPIKey != "" {
-		dns.SetSmtp2goAPIKey(org.Smtp2goAPIKey)
-	}
-
 	if ui.Verbose() {
 		ui.Verified(fmt.Sprintf("loaded organization %q", org.DisplayName))
 	}
