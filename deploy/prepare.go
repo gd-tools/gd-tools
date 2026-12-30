@@ -9,12 +9,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/transport"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/gd-tools/gd-tools/version"
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 )
@@ -152,7 +152,7 @@ func uploadFiles(lyt *layout.Layout, srv *resource.Server, client *ssh.Client, r
 	defer fs.Close()
 
 	if remoteBinary != "" {
-		ui.Action(fmt.Sprintf("uploading bootstrap installer (%s)", foundation.GetVersion()))
+		ui.Action(fmt.Sprintf("uploading bootstrap installer (%s)", version.GetVersion()))
 		if err := transport.WriteRemoteFile(fs, remoteBinary, embeddedAgent, 0o755); err != nil {
 			return fmt.Errorf("failed to upload %s: %w", remoteBinary, err)
 		}

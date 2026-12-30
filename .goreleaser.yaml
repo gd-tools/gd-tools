@@ -13,8 +13,8 @@ builds:
     env: [CGO_ENABLED=0]
     flags: [-trimpath]
     ldflags:
-      - -X github.com/gd-tools/gd-tools/foundation.Version={{ .Version }}
-      - -X github.com/gd-tools/gd-tools/foundation.Date={{ .Date }}
+      - -X github.com/gd-tools/gd-tools/version.Version={{ .Version }}
+      - -X github.com/gd-tools/gd-tools/version.Date={{ .Date }}
 
 archives:
   - formats: [tar.gz]

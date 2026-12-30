@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/transport"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/gd-tools/gd-tools/version"
 )
 
 // SendHello verifies that the remote agent is reachable and matches the local build version.
@@ -32,10 +32,10 @@ func SendHello(ctx context.Context, dctx *DeployContext) error {
 		return err
 	}
 
-	if resp.Version != foundation.GetVersion() {
+	if resp.Version != version.GetVersion() {
 		return fmt.Errorf("invalid version from 'hello': %q", resp.Version)
 	}
-	if resp.Date != foundation.GetDate() {
+	if resp.Date != version.GetDate() {
 		return fmt.Errorf("invalid date from 'hello': %q", resp.Date)
 	}
 

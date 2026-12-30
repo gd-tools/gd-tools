@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/gd-tools/gd-tools/version"
 	"github.com/gd-tools/gd-tools/webrender"
 	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
@@ -164,7 +164,7 @@ func serveAppsPage(w http.ResponseWriter, r *http.Request, appsInfo protocol.App
 		DisplayName: appsInfo.DisplayName,
 		ImprintURL:  appsInfo.ImprintURL,
 		PrivacyURL:  appsInfo.PrivacyURL,
-		Version:     foundation.GetVersion(),
+		Version:     version.GetVersion(),
 	}
 
 	html := webrender.ParseHTML("base", page, "apps/base.html")

@@ -3,7 +3,7 @@ package layout
 import (
 	"path/filepath"
 
-	"github.com/gd-tools/gd-tools/foundation"
+	"github.com/gd-tools/gd-tools/version"
 )
 
 // joinPath generates a path from a base and optional elements.
@@ -94,12 +94,12 @@ func (lyt Layout) MailboxesPath(paths ...string) string {
 
 // BootstrapBinary returns the path to the bootstrap binary.
 func (lyt Layout) BootstrapBinary() string {
-	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetDate())
+	return lyt.LibPath("gd-tools", "gd-tools-"+version.GetDate())
 }
 
 // BootstrapArchive returns the path to the bootstrap archive.
 func (lyt Layout) BootstrapArchive() string {
-	return lyt.LibPath("gd-tools", "gd-tools-"+foundation.GetDate()+".tar")
+	return lyt.LibPath("gd-tools", "gd-tools-"+version.GetDate()+".tar")
 }
 
 // ServicePath returns the path to a systemd service file.

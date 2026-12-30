@@ -3,9 +3,9 @@ package agent
 import (
 	"fmt"
 
-	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
+	"github.com/gd-tools/gd-tools/version"
 )
 
 // Dispatch executes all matching handlers.
@@ -23,8 +23,8 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 	// ----------- Hello - this must be first -----------
 
 	if req.Hello != "" {
-		resp.Version = foundation.GetVersion()
-		resp.Date = foundation.GetDate()
+		resp.Version = version.GetVersion()
+		resp.Date = version.GetDate()
 
 		resp.SystemOK = false
 		if info, err := lyt.FS.Stat(lyt.CaddySitesPath()); err == nil && info.IsDir() {

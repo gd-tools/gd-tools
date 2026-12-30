@@ -5,12 +5,12 @@ import (
 	"os"
 
 	"github.com/gd-tools/gd-tools/deploy"
-	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/login"
 	"github.com/gd-tools/gd-tools/password"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/gd-tools/gd-tools/version"
 	"github.com/spf13/cobra"
 )
 
@@ -23,7 +23,7 @@ App commands identify the instance by FQDN.`
 func NewRootCommand(lyt *layout.Layout) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:     "gdt",
-		Version: fmt.Sprintf("%s (%s)", foundation.GetVersion(), foundation.GetDate()),
+		Version: fmt.Sprintf("%s (%s)", version.GetVersion(), version.GetDate()),
 		Short:   "gdt helps managing Ubuntu servers",
 		Long:    rootDescribe,
 

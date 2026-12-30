@@ -1,8 +1,4 @@
-package foundation
-
-const (
-	RunPath = "/run/gd-tools"
-)
+package version
 
 var (
 	Version = "dev"

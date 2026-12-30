@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gd-tools/gd-tools/foundation"
 	"github.com/gd-tools/gd-tools/layout"
 	"github.com/gd-tools/gd-tools/protocol"
 	"github.com/gd-tools/gd-tools/ui"
+	"github.com/gd-tools/gd-tools/version"
 	"github.com/gd-tools/gd-tools/webrender"
 	"github.com/spf13/afero"
 )
@@ -211,7 +211,7 @@ func (sm *SessionManager) ServePage(w http.ResponseWriter, r *http.Request, page
 	data.Language.SetHeaders(w)
 	log.Printf("Serving page %q", page)
 
-	data.Version = foundation.GetVersion()
+	data.Version = version.GetVersion()
 	data.Session = SessionFromRequest(r)
 	data.IsAdmin = sm.isAdmin(data.Session)
 	data.Domain = sm.Domain

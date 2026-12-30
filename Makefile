@@ -4,8 +4,8 @@ GO      ?= go
 VERSION ?= $(shell git describe --tags --always --dirty)
 DATE    := $(shell date +%Y-%m-%d_%H-%M-%S)
 
-LDFLAGS = -X github.com/gd-tools/gd-tools/foundation.Version=$(VERSION) \
-          -X github.com/gd-tools/gd-tools/foundation.Date=$(DATE)
+LDFLAGS = -X github.com/gd-tools/gd-tools/version.Version=$(VERSION) \
+          -X github.com/gd-tools/gd-tools/version.Date=$(DATE)
 
 AGENT    = deploy/artifacts/gd-tools-linux-amd64
 PROJECT  = github.com/gd-tools/gd-tools
