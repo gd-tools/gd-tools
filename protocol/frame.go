@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	MaxRequestSize = 1 << 20 // 1 MB
+	MaxRequestSize = 64 << 20 // 64 MB
 	HeaderLen      = 8
 )
 

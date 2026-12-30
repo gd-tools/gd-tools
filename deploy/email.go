@@ -6,7 +6,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployEmailDescribe = `Deploy email infrastructure on the organization's mail server
+const deployEmailDescribe = `Deploy system and email infrastructure
 
 The command deploys the complete system and mail infrastructure stack.`
 
@@ -26,7 +26,7 @@ func DeployEmailCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployEmailRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if err := deployWebmailRun(ctx, dctx, false); err != nil {
+	if err := deployMailcareRun(ctx, dctx, false); err != nil {
 		return err
 	}
 

@@ -47,7 +47,8 @@ func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		dctx.Domain = dom
 	} else {
 		for index := range org.Domains {
-			if err := webmailDomain(ctx, dctx, &org.Domains[index]); err != nil {
+			dom := &org.Domains[index]
+			if err := webmailDomain(ctx, dctx, dom); err != nil {
 				return err
 			}
 		}

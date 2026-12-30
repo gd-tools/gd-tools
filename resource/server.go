@@ -79,6 +79,7 @@ type Server struct {
 
 	// Things that are needed on a mail server (filled on load)
 	VmailUser        protocol.UserID   `json:"vmail_user"`
+	MailcareUser     protocol.UserID   `json:"mailcare_user"`
 	PostSRSdDownload protocol.Download `json:"-"`
 }
 

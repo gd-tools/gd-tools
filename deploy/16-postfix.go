@@ -15,10 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const (
-	Smtp2goPort = 587
-)
-
 const deployPostfixDescribe = `Deploy the Postfix SMTP server
 
 The command configures email domains, mailboxes, aliases and relay settings.`

@@ -12,6 +12,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
+const (
+	Smtp2goPort = 587
+)
+
 const deploySmtp2goDescribe = `Deploy SMTP2GO sender domains
 
 The command registers and verifies SMTP2GO sender domains
