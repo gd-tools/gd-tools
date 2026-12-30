@@ -6,12 +6,14 @@ import (
 	"github.com/spf13/afero"
 )
 
-// Layout describes the filesystem and command layout of the target system.
+// Layout defines the filesystem paths and operating system
+// interfaces of the target system.
 type Layout struct {
 	FS afero.Fs
 
 	Runner   Runner
 	Returner Returner
+	Listener Listener
 
 	Root string
 	Var  string
@@ -28,6 +30,7 @@ func Prod() *Layout {
 		FS:       afero.NewOsFs(),
 		Runner:   OSRunner{},
 		Returner: OSReturner{},
+		Listener: OSListener{},
 
 		Root: "/root",
 		Var:  "/var",
@@ -45,6 +48,7 @@ func Test(base string) *Layout {
 		FS:       afero.NewMemMapFs(),
 		Runner:   NoopRunner{},
 		Returner: NoopReturner{},
+		Listener: NoopListener{},
 
 		Root: filepath.Join(base, "root"),
 		Var:  filepath.Join(base, "var"),

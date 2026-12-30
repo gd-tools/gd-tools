@@ -2,7 +2,6 @@ package layout
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -10,53 +9,12 @@ import (
 	"time"
 )
 
-type Runner interface {
-	Run(name string, args ...string) error
-	RunEnv(env []string, name string, args ...string) error
-	RunDir(dir string, name string, args ...string) error
-	RunEnvDir(env []string, dir string, name string, args ...string) error
-}
-
 type Returner interface {
 	Output(name string, args ...string) ([]string, error)
 	OutputEnv(env []string, name string, args ...string) ([]string, error)
 	OutputDir(dir string, name string, args ...string) ([]string, error)
 	OutputRawDirContext(ctx context.Context, dir string, input io.Reader, name string, args ...string) (string, error)
 	OutputRawDir(dir string, name string, args ...string) (string, error)
-}
-
-type OSRunner struct{}
-
-func (OSRunner) Run(name string, args ...string) error {
-	return OSRunner{}.RunEnv(nil, name, args...)
-}
-
-func (OSRunner) RunEnv(env []string, name string, args ...string) error {
-	return OSRunner{}.run("", env, name, args...)
-}
-
-func (OSRunner) RunDir(dir string, name string, args ...string) error {
-	return OSRunner{}.run(dir, nil, name, args...)
-}
-
-func (OSRunner) RunEnvDir(env []string, dir string, name string, args ...string) error {
-	return OSRunner{}.run(dir, env, name, args...)
-}
-
-func (OSRunner) run(dir string, env []string, name string, args ...string) error {
-	cmd := exec.Command(name, args...)
-	cmd.Dir = dir
-	cmd.Env = append(append(os.Environ(), env...), "LC_ALL=C")
-
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		if msg := strings.TrimSpace(string(out)); msg != "" {
-			return fmt.Errorf("%w: %s", err, msg)
-		}
-		return err
-	}
-
-	return nil
 }
 
 type OSReturner struct{}
@@ -97,32 +55,12 @@ func (OSReturner) outputRaw(dir string, env []string, name string, args ...strin
 func (OSReturner) outputRawContext(ctx context.Context, dir string, env []string, input io.Reader, name string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Stdin = input
-	if _, ok := ctx.Deadline(); ok {
-		cmd.WaitDelay = time.Second
-	}
+	cmd.WaitDelay = time.Second
 	cmd.Dir = dir
 	cmd.Env = append(append(os.Environ(), env...), "LC_ALL=C")
 
 	out, err := cmd.CombinedOutput()
 	return string(out), err
-}
-
-type NoopRunner struct{}
-
-func (NoopRunner) Run(name string, args ...string) error {
-	return nil
-}
-
-func (NoopRunner) RunEnv(env []string, name string, args ...string) error {
-	return nil
-}
-
-func (NoopRunner) RunDir(dir string, name string, args ...string) error {
-	return nil
-}
-
-func (NoopRunner) RunEnvDir(env []string, dir string, name string, args ...string) error {
-	return nil
 }
 
 type NoopReturner struct{}
@@ -145,22 +83,6 @@ func (NoopReturner) OutputRawDirContext(_ context.Context, dir string, _ io.Read
 
 func (NoopReturner) OutputRawDir(dir string, name string, args ...string) (string, error) {
 	return "", nil
-}
-
-func (lyt Layout) RunCommand(name string, args ...string) error {
-	return lyt.Runner.Run(name, args...)
-}
-
-func (lyt Layout) RunCommandEnv(env []string, name string, args ...string) error {
-	return lyt.Runner.RunEnv(env, name, args...)
-}
-
-func (lyt Layout) RunCommandDir(dir string, name string, args ...string) error {
-	return lyt.Runner.RunDir(dir, name, args...)
-}
-
-func (lyt Layout) RunCommandEnvDir(env []string, dir string, name string, args ...string) error {
-	return lyt.Runner.RunEnvDir(env, dir, name, args...)
 }
 
 func (lyt Layout) OutputCommand(name string, args ...string) ([]string, error) {
