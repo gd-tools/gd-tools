@@ -134,6 +134,7 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 	})
 
 	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
 		Path:    lyt.DataPath(wpr.FQDN(), "ready.php"),
 		Content: render.Parse("wordpress/ready.php", wpr),
 		Mode:    0o644,
@@ -142,6 +143,7 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 	})
 
 	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
 		Path:    lyt.DataPath(wpr.FQDN(), "mu-plugins", "smtp.php"),
 		Content: render.Parse("wordpress/smtp.php", wpr),
 		Mode:    0o644,
@@ -150,8 +152,9 @@ func wordpressFiles(ctx context.Context, dctx *DeployContext) error {
 	})
 
 	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
 		Path:    lyt.DataPath(wpr.FQDN(), ".env"),
-		Content: render.Parse("wordpress/env", wpr),
+		Content: render.Parse("wordpress/dot.env", wpr),
 		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
@@ -170,7 +173,7 @@ func wordpressCompose(ctx context.Context, dctx *DeployContext) error {
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying Compose for WordPress")
+		ui.DryShow("deploying Docker for WordPress")
 		return nil
 	}
 

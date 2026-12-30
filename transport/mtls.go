@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	DefaultTLSPort = 5320
+	DefaultTLSPort = 5330
 )
 
 // LoadAgentTLSConfig loads the agent key pair and requires client certificates issued by the bootstrap CA.

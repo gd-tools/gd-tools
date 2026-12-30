@@ -14,14 +14,8 @@ services:
     ports:
       - "127.0.0.1:{{ .WebmailPort }}:80"
 
-    environment:
-      ROUNDCUBEMAIL_DB_TYPE: sqlite
-      ROUNDCUBEMAIL_DEFAULT_HOST: "ssl://{{ .Organization.MailFQDN }}"
-      ROUNDCUBEMAIL_DEFAULT_PORT: "993"
-      ROUNDCUBEMAIL_SMTP_SERVER: "tls://{{ .Organization.MailFQDN }}"
-      ROUNDCUBEMAIL_SMTP_PORT: "587"
-      ROUNDCUBEMAIL_PLUGINS: managesieve,archive,zipdownload
-      ROUNDCUBEMAIL_SKIN: elastic
+    env_file:
+      - .env
 
     volumes:
       - {{ .ComposePath "data" }}:/var/roundcube/db

@@ -2,6 +2,7 @@ package layout
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -46,7 +47,16 @@ func (OSRunner) run(dir string, env []string, name string, args ...string) error
 	cmd := exec.Command(name, args...)
 	cmd.Dir = dir
 	cmd.Env = append(append(os.Environ(), env...), "LC_ALL=C")
-	return cmd.Run()
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		if msg := strings.TrimSpace(string(out)); msg != "" {
+			return fmt.Errorf("%w: %s", err, msg)
+		}
+		return err
+	}
+
+	return nil
 }
 
 type OSReturner struct{}

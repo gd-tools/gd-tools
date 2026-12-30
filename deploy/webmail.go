@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployWebmailDescribe = `Deploy Roundcube webmail on the organization's mail server
+const deployWebmailDescribe = `Deploy Roundcube webmail
 
 The command configures webmail for a given or all email domains.`
 
@@ -23,7 +23,6 @@ func DeployWebmailCmd(dctx *DeployContext) *cobra.Command {
 		Short: "Deploy Roundcube webmail",
 		Long:  deployWebmailDescribe,
 		Args:  cobra.MaximumNArgs(1),
-		// N.B. the optional domain has been selected in deployConfigure()
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return deployWebmailRun(cmd.Context(), dctx, true)
 		},
@@ -38,11 +37,6 @@ func deployWebmailRun(ctx context.Context, dctx *DeployContext, finish bool) err
 
 	if err := deployRspamdRun(ctx, dctx, false); err != nil {
 		return err
-	}
-
-	if ui.Dry() {
-		ui.DryShow("deploying webmail")
-		return nil
 	}
 
 	if dctx.Domain != nil {
@@ -98,12 +92,12 @@ func webmailDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	dom := dctx.Domain
 
-	if ui.Dry() {
-		ui.DryShow("deploying Webmail DNS for " + dom.DomainName)
+	if dctx.SkipDNS {
+		ui.Skip("skipping webmail DNS for " + dom.DomainName)
 		return nil
 	}
-	if dctx.SkipDNS {
-		ui.Skip("skipping Webmail DNS for " + dom.DomainName)
+	if ui.Dry() {
+		ui.DryShow("deploying webmail DNS for " + dom.DomainName)
 		return nil
 	}
 
@@ -122,6 +116,27 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying webmail files for " + dom.DomainName)
+		return nil
+	}
+
+	req.AddDirectory(protocol.Directory{
+		Path:    dom.ComposePath(),
+		User:    "root",
+		Group:   "root",
+		DirMode: 0o755,
+	})
+
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
+		Path:    dom.ComposePath(".env"),
+		Content: render.Parse("webmail/dot.env", dom),
+		Mode:    0o600,
+		User:    "root",
+		Group:   "root",
+	})
 
 	if dom.LogoFile != "" {
 		logoData, err := LoadLogo(lyt, dom.LogoFile, 512)
@@ -157,6 +172,11 @@ func webmailDomainCompose(ctx context.Context, dctx *DeployContext) error {
 	dom := dctx.Domain
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Docker for " + dom.DomainName)
+		return nil
+	}
+
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskCompose,
 		Path:    dom.ComposePath("compose.yaml"),
@@ -180,6 +200,11 @@ func webmailDomainCaddy(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Caddy for " + dom.DomainName)
+		return nil
+	}
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,

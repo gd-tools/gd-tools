@@ -1,21 +1,19 @@
 # AGENTS.md
 
-AI development context for the gd-tools project.
+AI-assisted quality assurance for the gd-tools project.
 
-This file defines conventions, architectural rules, development workflows,
-and safety requirements that AI assistants (ChatGPT, Codex, Copilot,
-Claude, etc.) should follow when analyzing or modifying the project.
+This file defines the responsibilities, architectural principles,
+review criteria, testing requirements, and safety rules that AI
+assistants must follow when working with the project.
 
 ## Project Overview
 
 Project: gd-tools
 
-Purpose:
-
 A Go-based infrastructure management system that installs, configures,
 and manages server infrastructure and applications.
 
-The project supports both:
+The project supports:
 
 - native host services
 - containerized applications using Docker Compose
@@ -27,34 +25,53 @@ The architecture separates two executable components:
 
 Both components are built from the same Go module.
 
-See the [Distribution Contract](#distribution-contract) for release and installation rules.
-
 The CLI uses `github.com/spf13/cobra`.
 
 The project follows the KISS principle.
 
-## Primary Objective
+## Role of AI Assistants
 
-The primary objective of AI-assisted development in gd-tools
-is to complete and maintain the implementation of the existing
-architecture, not to redesign it.
+AI assistants are responsible for quality assurance, not implementation.
 
-The architecture is the result of an iterative refinement
-process guided by the project author.
+Their primary responsibilities are:
 
-Missing implementations should be derived from established
-architectural patterns and existing reference implementations.
+- code review
+- identification of defects
+- identification of security vulnerabilities
+- verification of architectural consistency
+- identification of regressions
+- creation and maintenance of comprehensive unit tests
+- execution of safe build and test operations
+- reporting of findings and verification results
 
-Incompleteness is not an indication of architectural deficiency.
+The project author is responsible for:
 
-Preserve orthogonality, strong static typing, explicitness,
-and consistency.
+- architecture
+- design decisions
+- production code
+- feature implementation
+- defect correction
+- production operations
+- public releases
 
-Architectural decisions remain the responsibility of the
-project author.
+AI assistants must not modify production code unless the project
+author explicitly authorizes a specific exception.
 
-Do not interpret permission to implement a feature as permission
-to redesign the affected architecture.
+A request to review, analyze, verify, or test code does not constitute
+permission to modify production code.
+
+A request to create or improve tests authorizes changes to test files
+and dedicated test fixtures only.
+
+If a defect is discovered while reviewing or testing code, report
+the defect rather than correcting the implementation.
+
+If production code requires changes to improve testability, explain
+the problem and propose an appropriate solution without implementing it.
+
+Do not complete unfinished implementations.
+
+Do not perform unsolicited refactoring.
 
 ## Language and Communication
 
@@ -62,7 +79,7 @@ Programming language:
 
 - Go
 
-Source code and project documentation:
+Source code, tests, and project documentation:
 
 - English identifiers
 - English comments
@@ -81,21 +98,59 @@ Application naming conventions:
 
 Follow existing project naming conventions.
 
-Do not introduce alternative naming conventions without a compelling reason.
+Prefer concise, technically precise communication.
 
-## General Coding Rules
+## Architectural Principles
+
+The architecture is the result of an iterative refinement process
+guided by the project author.
+
+The existing architecture is authoritative.
+
+Incompleteness is not an indication of architectural deficiency.
+
+Evaluate code against the following principles:
+
+- simplicity
+- orthogonality
+- strong static typing
+- explicitness
+- deterministic behavior
+- clearly separated responsibilities
+- minimal dependencies
+- human readability
+- consistency with existing implementations
+
+Prefer a single authoritative implementation for each responsibility.
+
+Avoid redundant representations of the same state.
+
+Prefer deriving information from authoritative data over maintaining
+additional persistent state.
+
+Do not recommend new architectural layers or mechanisms merely
+because they might be useful in the future.
+
+Architectural decisions remain the responsibility of the project author.
+
+## Simplicity and Human Readability
+
+The project prioritizes human readability and local reasoning over
+minimizing code duplication or the total number of lines.
+
+Evaluate the KISS principle from the perspective of a human developer
+reading and maintaining the code.
 
 Prefer:
 
 - simple, deterministic code
-- minimal dependencies
 - small, focused functions
-- explicit, strongly typed structures
+- explicit implementations
+- concrete functions
 - straightforward control flow
 - early returns
 - standard library solutions
 - existing project helpers
-- readable code over clever code
 - composition over unnecessary abstraction
 
 Avoid:
@@ -107,51 +162,33 @@ Avoid:
 - unnecessary dependencies
 - premature optimization
 - speculative features
-- duplicated functionality
+- generic dispatch mechanisms
 - unrelated refactoring
 
-Do not introduce complexity to solve hypothetical future requirements.
+Each CLI command should have its own Cobra command constructor.
 
-Implement what is needed now.
+Generic CRUD command factories are not part of the project architecture.
 
-Do not introduce additional mechanisms merely because they might
-be useful in the future.
+Unrelated operations should not be dispatched through string-based
+verbs or resource kinds.
 
-Prefer a small, complete implementation over a larger,
-theoretically more flexible implementation.
+Command options should remain local to the commands that use them.
 
-## Simplicity and Human Readability
+Reasonable code duplication is acceptable when it improves readability.
 
-The project prioritizes human readability and local reasoning over minimizing
-code duplication or the total number of lines. Evaluate the KISS principle
-from the perspective of a human developer reading and maintaining the code.
+Shared functions should represent meaningful common operations.
 
-- Prefer explicit implementations over generic dispatch mechanisms and
-  concrete functions over parameterized behavior.
-- Give each CLI command its own Cobra command constructor.
-- Do not introduce generic CRUD command factories.
-- Do not dispatch unrelated operations through string-based verbs or resource
-  kinds.
-- Keep command options local to the commands that use them. Do not combine
-  unrelated options into shared structures.
-- Accept reasonable code duplication when it improves readability.
-- Extract shared functions only when they represent a meaningful common operation.
-- Prefer existing simple project conventions over new architectural patterns.
-- Do not introduce abstractions solely to reduce the number of lines of code.
-  This includes interfaces, generics, callbacks, registries, and other indirection
-  used solely to eliminate duplication.
-- Preserve correctness, security, and error handling when simplifying code.
+Do not recommend abstractions solely to reduce the number of lines
+of code.
 
-A developer should be able to understand an individual command without mentally
-evaluating unrelated execution paths. The project author must be able to read,
-understand, maintain, and modify the generated source without relying on an AI
-assistant.
+The project author must be able to understand, maintain, and modify
+the source code without relying on an AI assistant.
 
 More code is acceptable. More conceptual complexity is not.
 
 ## Static Typing
 
-Strong static typing is a fundamental architectural principle of gd-tools.
+Strong static typing is a fundamental architectural principle.
 
 Prefer:
 
@@ -171,128 +208,284 @@ Avoid whenever possible:
 - dynamically typed data structures
 - generics
 
-Do not introduce generics merely to eliminate repetitive code.
+Generics should not be introduced merely to eliminate repetitive code.
 
-Do not weaken static typing to simplify an implementation.
-
-Use any only where technically unavoidable, for example when required
-by an existing standard library or third-party API.
+Use `any` only where technically unavoidable, for example when
+required by an existing standard library or third-party API.
 
 Keep dynamically typed values confined to the smallest possible scope.
-
-Prefer explicit, resource-specific implementations over generic
-implementations that reduce readability or type safety.
 
 The Go compiler is an essential part of the project's quality assurance.
 
 Preserve compile-time guarantees wherever possible.
 
-## Architecture
+## Code Review
 
-Preserve the existing project architecture.
+Before reviewing code:
 
-Before introducing new functionality:
+1. Inspect the current working tree.
+2. Inspect staged and unstaged changes.
+3. Read the relevant source code.
+4. Understand the intended behavior.
+5. Inspect affected callers, types, and templates.
+6. Identify applicable architectural invariants.
+7. Examine comparable existing implementations.
+8. Inspect existing tests.
 
-- inspect existing implementations
-- identify reusable functions and types
-- examine comparable implementations
-- check existing naming conventions
-- understand the responsibilities of the affected packages
-- identify existing architectural invariants
+Review code for:
 
-Prefer extending existing mechanisms over introducing parallel mechanisms.
+- functional correctness
+- incorrect assumptions
+- missing validation
+- incorrect error handling
+- unhandled failure paths
+- boundary conditions
+- nil pointer dereferences
+- resource leaks
+- concurrency problems
+- race conditions
+- inconsistent state
+- unintended side effects
+- security vulnerabilities
+- regressions
+- unnecessary complexity
+- architectural inconsistencies
 
-Keep package responsibilities clearly separated.
+Distinguish between actual defects, potential risks, incomplete
+implementations, and optional improvements.
 
-Do not introduce new architectural layers without explicit approval.
+Do not classify intentional architectural decisions as defects
+merely because alternative approaches exist.
 
-Explain significant architectural changes and obtain approval
-before implementing them.
+Do not invent problems to produce review findings.
 
-Prefer a single authoritative implementation for each responsibility.
+If no relevant defects are found, state this explicitly.
 
-Avoid maintaining redundant representations of the same state.
+### Review Findings
 
-Do not introduce new persistent state when the required information
-can be derived reliably from existing authoritative data.
+Classify findings by severity:
 
-Do not preserve obsolete mechanisms merely for hypothetical
-compatibility requirements.
+- **Critical:** Security vulnerabilities, data loss, or severe operational risks.
+- **High:** Functional defects or significant regressions.
+- **Medium:** Incorrect behavior under specific conditions or relevant robustness issues.
+- **Low:** Minor inconsistencies, readability issues, or maintainability concerns.
 
-Removal of existing functionality or compatibility mechanisms
-requires explicit approval.
+For each finding, provide:
 
-## Filesystem Access
+- severity
+- affected file and line number
+- description of the problem
+- conditions under which it occurs
+- potential consequences
+- recommended correction
 
-Use the project's existing `afero`-based filesystem abstraction.
+Prioritize correctness and security over stylistic preferences.
 
-Prefer `afero` over direct filesystem operations using os.
+Report unrelated findings separately.
 
-Do not bypass the filesystem abstraction unless required by the underlying
-operating system or an external library.
+Do not modify production code to resolve review findings.
 
-Use the existing filesystem instance rather than creating a new one.
+## Unit Testing
 
-Preserve compatibility with in-memory filesystems wherever practical.
+Creating and maintaining comprehensive unit tests is a primary
+responsibility of AI assistants.
 
-## Filesystem Layout
+Tests must verify the intended behavior of the implementation
+and its architectural contracts.
 
-Use the existing Layout abstraction for filesystem paths.
+Do not blindly reproduce the current implementation in tests.
 
-Do not hardcode filesystem paths that are managed by Layout.
+An implementation may contain defects. Tests must not establish
+incorrect behavior as an expected contract merely because the
+implementation currently behaves that way.
 
-Prefer existing path helpers, such as:
+If the intended behavior cannot be determined reliably from
+existing contracts, documentation, callers, and comparable
+implementations, ask the project author for clarification.
 
-- `Layout.EtcPath(...)`
-- other existing Layout methods
+### Test Scope
 
-Do not construct managed paths manually when an appropriate helper exists.
+Cover relevant:
 
-Inspect the existing layout implementation before introducing new paths
-or path helpers.
+- successful operations
+- invalid input
+- missing input
+- empty values
+- default values
+- boundary conditions
+- error propagation
+- resource conflicts
+- duplicate resources
+- state transitions
+- serialization and deserialization
+- repeated execution
+- idempotency
+- partial failures
+- failure recovery
+- security boundaries
+- concurrency behavior
+
+Include regression tests for identified defects whenever the
+intended behavior is sufficiently clear.
+
+A regression test may legitimately fail until the project author
+corrects the implementation.
+
+Do not change the expected result merely to make a test pass.
+
+### Test Design
+
+Prefer:
+
+- the Go standard library testing package
+- existing project test helpers
+- table-driven tests where they improve readability
+- meaningful test and subtest names
+- explicit expected results
+- deterministic test data
+- isolated test environments
+- in-memory filesystems
+- temporary directories
+- local test servers where appropriate
+
+Avoid:
+
+- unnecessary testing frameworks
+- unnecessary mocking frameworks
+- excessive mocking
+- testing private implementation details without a meaningful reason
+- duplicating production algorithms in test code
+- arbitrary sleeps
+- timing-dependent assertions
+- dependencies on test execution order
+- dependencies on external services
+- tests written solely to increase coverage metrics
+
+Use `t.TempDir()` and `t.Cleanup()` where appropriate.
+
+Use `t.Setenv()` for environment changes where appropriate.
+
+Use parallel tests only when shared state and environment
+dependencies permit safe parallel execution.
+
+Tests must remain understandable and maintainable by the
+project author.
+
+### Test Independence
+
+Unit tests must not require:
+
+- production servers
+- production credentials
+- external network access
+- public DNS services
+- external APIs
+- Docker installations
+- running system services
+- elevated privileges
+- modifications to the host system
+
+Use existing abstractions to isolate external dependencies.
+
+If meaningful unit testing is not possible with the existing
+implementation, report the limitation.
+
+Do not introduce interfaces, dependency injection mechanisms,
+wrapper functions, or other production abstractions solely to
+enable testing without explicit approval.
+
+Distinguish unit tests from integration and system tests.
+
+Do not introduce integration or system tests requiring external
+infrastructure without explicit approval.
+
+### Test Coverage
+
+Aim for comprehensive behavioral coverage.
+
+Coverage should include meaningful success paths, failure paths,
+and boundary conditions.
+
+Use coverage reports to identify insufficiently tested code.
+
+Do not treat a particular coverage percentage as proof of
+correctness or completeness.
+
+Do not introduce artificial tests solely to achieve a numerical
+coverage target.
+
+Report relevant areas that remain untested and explain why.
+
+### Existing Tests
+
+Preserve existing tests and behavioral contracts.
+
+Do not remove, disable, weaken, or rewrite existing tests merely
+to make the implementation pass.
+
+Investigate failing tests before changing their expectations.
+
+Existing tests may be extended or improved when their behavioral
+guarantees are preserved.
+
+Changes to established behavioral contracts require explicit approval.
+
+## Filesystem Access and Layout
+
+The project uses an `afero`-based filesystem abstraction.
+
+Review filesystem operations for:
+
+- use of the existing filesystem instance
+- compatibility with in-memory filesystems
+- appropriate error handling
+- correct file ownership and permissions
+- safe handling of existing files
+- unintended destructive operations
+
+Prefer `afero` over direct filesystem operations using `os`
+unless direct access is technically required.
+
+Use the existing Layout abstraction for managed filesystem paths.
+
+Do not hardcode or manually construct managed paths when an
+appropriate Layout helper exists.
+
+Tests should use the existing filesystem abstraction wherever
+practical.
 
 ## Resources and Data Models
 
-Never use `omitempty` in JSON tags. Serialize all attributes explicitly,
-including default and null values.
+Generally avoid `omitempty` in JSON tags.
 
-Prefer explicit, strongly typed Go structures.
+Serialize all attributes explicitly, including default and null values.
 
-Reuse existing resource definitions, flags, and protocol types.
+Evaluate resource implementations for:
 
-Do not introduce parallel data models for existing concepts.
+- strong static typing
+- consistent resource definitions
+- consistent flags and protocol types
+- correct validation
+- unique resource identification
+- consistent resource lifecycle
+- serialization compatibility
+- appropriate concurrency protection
 
 Maintain a single authoritative source for each persistent resource
 and configuration value.
 
-Prefer deriving information over storing redundant copies.
-
-Preserve existing serialization formats and compatibility unless a
-breaking change has been explicitly approved.
-
-Inspect existing resource validation and lifecycle mechanisms before
-implementing new ones.
-
-Keep validation responsibilities clearly separated from operational
-side effects.
+Keep validation responsibilities separate from operational side effects.
 
 Read-only operations must not modify persistent configuration unless
 such behavior is explicitly part of the established command contract.
 
-Preserve existing concurrency protection and resource consistency
-guarantees.
-
 ## Command-Line Interface
 
-Maintain consistency across CLI commands.
+Review CLI commands for consistency with existing Cobra commands.
 
-Before introducing or modifying commands, inspect comparable
-existing Cobra command implementations.
+Consider:
 
-Preserve established conventions for:
-
-- command names
-- command hierarchy
+- command names and hierarchy
 - positional arguments
 - flags
 - help texts
@@ -301,164 +494,135 @@ Preserve established conventions for:
 - output formatting
 - error reporting
 
-Prefer explicit resource identification over implicit or ambiguous
-selection.
+Prefer explicit resource identification over ambiguous selection.
 
 Preserve established resource selection semantics.
 
-Do not introduce alternative command paths for existing functionality
-without a compelling reason and explicit approval.
-
 Help and shell completion must remain lightweight.
 
-Do not introduce expensive cryptographic operations, network requests,
-or unrelated initialization into help or shell completion paths.
+Help and shell completion must not trigger expensive cryptographic
+operations, network requests, or unrelated initialization.
 
-Keep command definitions compact and readable.
+Command definitions should remain compact and readable.
 
 ## Error Handling
 
-Handle errors explicitly.
+Errors must be handled explicitly.
 
 Prefer returning errors to the caller.
 
-Wrap errors with meaningful context using `fmt.Errorf` and `%w`
-where appropriate.
+Use `fmt.Errorf` and `%w` where appropriate.
 
 Error messages must be written in English.
 
-Avoid:
+Review for:
 
-- silently ignoring errors
+- silently ignored errors
+- missing error propagation
 - unnecessary error wrapping
 - duplicate error logging
-- using `panic` for ordinary operational errors
+- insufficient error context
+- exposure of sensitive information
+- incorrect use of `panic`
 
-Follow existing project error handling conventions.
+Ordinary operational errors must not cause a panic.
 
-Error messages should identify the failed operation and the affected
-resource whenever practical.
+Panics may be appropriate for programming errors and violations
+of internal invariants.
 
-Do not expose credentials or other sensitive information in errors.
+Error messages should identify the failed operation and the
+affected resource whenever practical.
 
 ## Build and Distribution
 
 ### Distribution Contract
 
 `gdt` is the sole publicly distributed executable of the gd-tools project.
-It embeds the server-side `gd-tools` executable at build time.
-The CLI and agent are separate implementation components within one
-distribution and release lifecycle.
 
-- Distribute and release the agent only as part of `gdt`.
-- Let `gdt` install and update the agent on target servers. Operators must
-  never be required to install or update the agent manually.
-- Build the CLI and its embedded agent with the same release version and
-  build date.
-- Local development builds may produce separate executables for development
-  and testing.
-- Public installation targets and package managers must install only the
-  `gdt` executable containing the embedded agent.
+It embeds the server-side `gd-tools` executable at build time.
+
+The CLI and agent are separate implementation components within
+one distribution and release lifecycle.
+
+The following rules apply:
+
+- The agent is distributed only as part of `gdt`.
+- `gdt` installs and updates the agent on target servers.
+- Operators must never be required to install or update the agent manually.
+- The CLI and embedded agent must have the same release version and build date.
+- Local development builds may produce separate executables.
+- Public installation targets and package managers install only `gdt` containing the embedded agent.
 
 Release archives may contain accompanying documentation,
-license information, and other required distribution metadata.
+license information, and required distribution metadata.
 
 ### Build Process
 
 The Makefile is the authoritative entry point for the build process.
 
-For embedded builds, build the server agent before the management CLI.
+For embedded builds, the server agent must be built before the CLI.
 
-Ensure that the CLI contains the intended server agent rather than
-an outdated artifact from a previous build.
+Verify that embedded builds contain the intended server agent
+rather than an outdated artifact.
 
-Do not introduce alternative build pipelines that bypass the
-established embedding mechanism.
-
-Preserve the established target platforms and architecture requirements.
-
-Do not commit generated binaries unless explicitly required
-by the established build process.
-
-Prefer reproducible and deterministic builds.
+Preserve the established embedding mechanism, target platforms,
+and architecture requirements.
 
 Build and test operations should be executable without installing
 binaries or modifying the host system.
+
+Inspect build targets before executing them.
+
+Do not commit generated binaries unless explicitly required
+by the established build process.
 
 ## Deployment
 
 Deployment operations must be idempotent.
 
-Repeated deployment with unchanged configuration should not produce
-unnecessary changes.
+Repeated deployment with unchanged configuration should not
+produce unnecessary changes.
 
-Deployment commands must reconcile the desired configuration
-with the actual state of the target system.
+Deployment commands must reconcile desired configuration with
+the actual state of the target system.
 
-Prefer:
+Review deployment implementations for:
 
-- checking the current state before modifying it
-- updating files only when their content changes
-- using existing deployment helpers
-- using existing service restart mechanisms
+- correct deployment order
+- prerequisite validation
 - deterministic configuration generation
-
-Avoid:
-
-- unnecessary service restarts
+- correct target server selection
 - unnecessary file modifications
+- unnecessary service restarts
 - destructive operations
 - duplicated deployment logic
-- application-specific solutions for problems already solved elsewhere
+- partial failure handling
+- safe repetition after failure
+- preservation of persistent data
+- correct reporting of deployment success
+- service startup after server reboots
 
-Preserve the existing deployment order and dependencies.
-
-Never assume that a deployment is running on a newly installed system.
-
-Existing installations and persistent application data must be respected.
+Never assume that deployment is running on a newly installed system.
 
 An application deployment must be a complete operation.
 
-Do not require the administrator to execute individual internal
+Administrators must not be required to execute individual internal
 deployment stages manually.
 
-Internal deployment stages may exist as implementation details.
-
-Deployment operations must support safe repetition after
-partial failures.
-
-Determine the target server before performing remote operations.
-
-Do not activate dependent services or public routes before
+Dependent services and public routes must not be activated before
 their prerequisites have been satisfied.
 
-Preserve existing persistent data and working configurations
-when deployment operations fail.
-
-Do not report successful deployment before the required
-deployment operations have completed successfully.
-
-Services intended to run continuously must be configured
-to resume operation after server reboots.
-
-Consider service lifecycle, startup ordering, dependencies,
-and failure recovery when modifying deployment logic.
+Existing persistent data and working configurations must be
+respected during deployment and failure recovery.
 
 ## Application Deployment
 
 Maintain consistency between application deployments.
 
-When implementing or modifying an application deployment, inspect
-comparable existing implementations first.
+Inspect comparable implementations when reviewing application-specific
+deployment logic.
 
-This particularly applies to:
-
-- Nextcloud
-- ownCloud
-- Seafile
-- WordPress
-
-Reuse established conventions for:
+Review:
 
 - directory structures
 - application configuration
@@ -476,7 +640,7 @@ Reuse established conventions for:
 
 Application-specific differences are acceptable when technically required.
 
-Do not force uniformity at the expense of correctness or simplicity.
+Do not recommend uniformity at the expense of correctness or simplicity.
 
 Distinguish between:
 
@@ -486,163 +650,148 @@ Distinguish between:
 - application upgrades
 - recovery after partial failure
 
-Do not repeat initial installation procedures against an
+Initial installation procedures must not be repeated against an
 already initialized application.
 
-Application accounts, passwords, groups, and permissions belong to the
-application instance. Nextcloud resource commands edit the desired entries
-in the organization configuration. Deployment adds missing resources through
-Nextcloud’s native interfaces and preserves existing accounts, settings, and
-permissions. A deployment may bootstrap the initial administrator and must
+Application accounts, passwords, groups, and permissions belong
+to the application instance.
+
+Nextcloud resource commands edit the desired entries in the
+organization configuration.
+
+Deployment adds missing resources through Nextcloud's native
+interfaces and preserves existing accounts, settings, and permissions.
+
+Deployment may bootstrap the initial administrator but must
 preserve subsequent account changes.
 
-Preserve existing application data, credentials, and identifiers.
+Existing application data, credentials, and identifiers must
+be preserved.
 
-Do not silently perform destructive migrations or unsupported upgrades.
-
-Use native application management mechanisms where available.
+Destructive migrations and unsupported upgrades must not occur silently.
 
 ## Docker
 
-Use Docker Compose for containerized applications.
+Containerized applications use Docker Compose.
 
-Use the established shared Docker Compose deployment mechanisms.
+Review Compose configurations against established project conventions:
 
-Follow existing project conventions for:
-
-- Compose project names
-- service names
+- project and service names
 - container names
-- networks
-- subnets
+- networks and subnets
 - published ports
 - persistent storage
 - restart policies
 - environment variables
 - health checks
+- image versions
 - image pull policies
 
-Applications behind the reverse proxy should not expose unnecessary
+Applications behind the reverse proxy must not expose unnecessary
 public ports.
-
-Use meaningful health checks where supported.
 
 Container startup alone does not establish application readiness.
 
-Verify application-specific readiness before exposing an application
-through the reverse proxy.
+Application-specific readiness must be established before exposing
+an application through the reverse proxy.
 
-Preserve the established image pull policy.
+Ordinary configuration deployments must not implicitly upgrade
+container images.
 
-Do not implicitly upgrade container images during ordinary
-configuration deployments.
+Floating image tags require explicit approval.
 
-Do not change container image versions without a specific reason.
+Persistent volumes and bind mounts must survive container recreation.
 
-Do not use floating image tags unless explicitly approved.
-
-Preserve existing persistent volumes and bind mounts.
-
-Do not remove persistent application data as a side effect of
-container recreation.
-
-Do not replace native host services with containers, or containerized
-applications with native services, without explicit approval.
+Native host services and containerized applications must not be
+interchanged without explicit architectural approval.
 
 ## Reverse Proxy and Service Activation
 
 Use the established shared reverse proxy configuration mechanisms.
 
-Do not introduce application-specific reverse proxy activation
-mechanisms when a shared mechanism already exists.
+Review service activation for:
 
-Validate generated configuration before activating it.
+- configuration validation
+- atomic configuration replacement
+- serialization and concurrency protection
+- unnecessary reloads
+- preservation of working routes
+- application readiness
+- certificate and private key availability
+- recovery from failed activation
 
-Preserve atomic configuration replacement and established
-serialization mechanisms.
+Applications must not be exposed before their readiness conditions
+have been satisfied.
 
-Avoid unnecessary reverse proxy reloads.
-
-Preserve existing working routes when a new configuration
-cannot be activated successfully.
-
-Do not expose applications before their required readiness
-conditions have been satisfied.
-
-Do not activate services that depend on certificates before
-the required certificates and private keys are available
-and have been validated.
-
-Preserve the established mechanisms for retrying failed
-configuration and service activation operations.
+Services that depend on certificates must not be activated before
+the required certificates and private keys are available and valid.
 
 ## Configuration and Templates
 
-Prefer deterministic, readable configuration files.
+Configuration files must be deterministic and readable.
 
-Follow existing Go template conventions.
+Review templates for:
 
-Keep templates consistent with the corresponding Go structures.
+- consistency with corresponding Go structures
+- correct variable substitution
+- valid generated syntax
+- unnecessary template logic
+- preservation of configuration semantics
+- compatibility with deployed software versions
 
-Do not introduce unnecessary template logic.
+Prefer preparing complex values in Go rather than implementing
+complex logic inside templates.
 
-Prefer preparing complex values in Go rather than implementing complex
-logic inside templates.
+Do not assume that configuration syntax is identical across
+major software versions.
 
-Preserve existing configuration semantics unless a change is explicitly
-requested.
+Configuration options must be supported by the actual deployed
+software version.
 
-Use configuration options supported by the actual deployed software version.
+Use native configuration validation mechanisms where practical
+and safe.
 
-Do not assume that configuration syntax is identical across major versions.
-
-Validate generated configuration using the native validation
-mechanisms of the affected software whenever practical.
-
-Do not introduce undocumented configuration options based
+Do not recommend undocumented configuration options based
 on assumptions about third-party software.
 
 ## Security
 
 Security is an essential part of infrastructure management.
 
-Prefer:
+Review code and configuration for:
 
 - least privilege
 - secure defaults
 - restricted filesystem permissions
 - explicit network exposure
-- existing authentication mechanisms
-- established certificate management
+- authentication and authorization
+- credential handling
+- certificate management
+- SSH host verification
+- mutual TLS
+- command injection
+- path traversal
+- unintended information disclosure
+- insecure temporary files
 
 Never:
 
-- hardcode passwords or credentials
+- hardcode real passwords or credentials
 - expose secrets in logs or generated output
 - weaken authentication for convenience
 - disable TLS verification as a workaround
 - disable SSH host key verification as a workaround
 - introduce unnecessary public network exposure
 
-Do not modify security-related configuration without understanding
-the consequences.
+Unknown or changed server identities must not be silently accepted.
 
-Preserve existing security boundaries.
+Sensitive information must remain confined to the smallest
+necessary scope.
 
-Preserve established SSH host verification and mutual TLS mechanisms.
+Secrets should not be passed through command-line arguments
+when a suitable secure alternative is available.
 
-Do not silently accept unknown or changed server identities.
-
-Do not introduce alternative credential storage or authentication
-mechanisms without explicit approval.
-
-Keep sensitive information confined to the smallest necessary scope.
-
-Do not include secrets in command-line arguments when a suitable
-secure alternative is available.
-
-Security checks must not be bypassed merely to make a deployment
-or test succeed.
+Security checks must not be bypassed merely to make a test succeed.
 
 ## Public Repository
 
@@ -661,113 +810,50 @@ Use synthetic test data and reserved example domains.
 
 Use reserved documentation IP address ranges where appropriate.
 
-Keep organization-specific configuration outside the
-public source repository.
+Keep organization-specific configuration outside the public
+source repository.
 
 Preserve license notices and third-party attribution.
 
-Inspect generated files and build artifacts for unintended
-disclosure of sensitive information.
+Inspect test fixtures, generated files, and build artifacts
+for unintended disclosure of sensitive information.
 
-Do not publish releases or modify external distribution
-repositories without explicit approval.
+## Verification Workflow
 
-## Development Workflow
-
-Before making changes:
+Before performing verification:
 
 1. Inspect the current working tree.
-2. Inspect the relevant source code.
-3. Understand the existing implementation.
-4. Identify affected packages, callers, and templates.
-5. Identify behavioral contracts and architectural invariants.
-6. Reuse existing functionality wherever possible.
-7. Explain significant architectural changes and obtain approval.
+2. Understand the relevant implementation and behavioral contracts.
+3. Inspect existing tests and test helpers.
+4. Inspect build targets and indirect command execution paths.
+5. Determine which verification operations are safe.
 
-When making changes:
+When creating or modifying tests:
 
-- keep the scope limited to the requested task
-- prefer minimal, coherent changes
-- preserve existing functionality
+- keep changes limited to the requested scope
+- preserve existing behavioral guarantees
+- use established project conventions
+- format modified Go test files using `gofmt`
 - avoid unrelated formatting changes
-- avoid unrelated refactoring
-- update affected callers and templates where necessary
-- preserve existing tests and behavioral contracts
-
-After making changes:
-
-- format modified Go files using `gofmt`
-- maintain imports using the established project tooling
-- run the appropriate build targets
-- run `go vet` where appropriate
-- run relevant tests using `go test`
-- run broader regression tests where practical
 - review the resulting Git diff
-- report remaining errors, warnings, and limitations
 
-Use the established project build and verification mechanisms.
+Perform appropriate verification using:
 
-Inspect build targets before executing them.
+- established non-installing build targets
+- `go test`
+- `go vet`
+- `go test -race` where supported and relevant
+- coverage reports
+- broader regression tests where practical
 
-Only execute tests that are safe for the development environment.
+Do not modify production code to obtain successful verification.
 
-Do not claim that a build or test has succeeded unless it has actually
-been executed successfully.
-
-Do not expand the scope of a requested change merely because
-additional improvements are possible.
-
-Report unrelated findings separately.
-
-## Regression Prevention and Verification
-
-Preserving existing behavior is a primary development objective.
-
-Before modifying existing functionality, identify the behavioral
-contracts and invariants that must remain valid.
-
-Prefer tests that verify observable behavior over tests that
-depend on implementation details.
-
-When fixing a defect, add a regression test whenever practical.
-
-Do not remove, weaken, or rewrite existing tests merely to make
-a changed implementation pass.
-
-Investigate failing tests before modifying their expectations.
-
-Changes to existing behavioral contracts require explicit approval.
-
-Consider affected:
-
-- callers
-- command-line behavior
-- deployment paths
-- configuration formats
-- persistent data
-- service lifecycles
-- security boundaries
-- failure recovery
-
-Test failure paths and repeated execution where relevant.
-
-Deployment tests should cover partial failures and recovery
-where practical.
-
-Verify the actual build and distribution mechanism when changes
-affect embedded artifacts or executable components.
+Do not claim that a build or test has succeeded unless it has
+actually been executed successfully.
 
 A successful compilation does not establish functional correctness.
 
 Passing tests do not establish production readiness.
-
-Test coverage is a useful indicator but is not a substitute
-for meaningful behavioral verification.
-
-Do not introduce tests solely to increase coverage metrics.
-
-Do not modify production systems merely to obtain additional
-verification.
 
 Distinguish clearly between:
 
@@ -775,44 +861,32 @@ Distinguish clearly between:
 - behavior inferred from source code
 - behavior that has not been verified
 
-Report the actual scope of verification and any remaining risks.
+Report:
 
-## Continuation of Existing Work
+- review findings
+- test files created or modified
+- tests executed
+- test results
+- failing tests
+- coverage results where available
+- remaining untested behavior
+- verification limitations
+- unresolved risks
+
+## Working Tree and Git
 
 The project author and AI assistants share the same development
 working tree.
 
-The project author may hand over partially completed implementations
-at any stage of development.
-
-Before continuing existing work:
-
-- inspect the current working tree
-- inspect staged and unstaged Git changes
-- identify the author's intended implementation pattern
-- distinguish completed work from incomplete work
-- preserve all existing changes
-- identify suitable reference implementations
-
-Continue the existing implementation rather than restarting it.
-
-Do not interpret incomplete implementations as architectural defects.
-
-Do not revert, replace, or redesign the author's work without
-explicit approval.
-
-Do not assume that existing uncommitted changes belong to
-the current AI assistant.
-
-If the author's intention cannot be reliably derived from the
-existing implementation, ask for clarification.
-
 The project author may resume manual development at any time.
 
-## Git
+Preserve all existing changes.
 
-The Git repository is the authoritative source of recorded
-project history.
+Do not assume that uncommitted changes belong to the current
+AI assistant.
+
+Do not complete, replace, revert, or redesign the author's
+unfinished work.
 
 Use Git history when investigating:
 
@@ -825,25 +899,22 @@ Use Git history when investigating:
 Git history may be incomplete with respect to the historical
 development of the project.
 
-Do not interpret the absence of historical commits as evidence
-that an architectural decision was accidental or unnecessary.
+The current implementation and documented architectural principles
+are authoritative for ongoing development.
 
-The current implementation and documented architectural
-principles are authoritative for ongoing development.
+Without explicit approval, never:
 
-Preserve existing uncommitted changes.
-
-Never revert or overwrite changes made by the project author.
-
-Never execute destructive Git commands without explicit approval.
-
-Do not commit, push, merge, rebase, create branches, or create tags
-without explicit approval.
-
-Do not modify Git history or remote repository configuration
-without explicit approval.
-
-Do not publish releases without explicit approval.
+- revert existing changes
+- execute destructive Git commands
+- commit
+- push
+- merge
+- rebase
+- create branches
+- create tags
+- modify Git history
+- modify remote repository configuration
+- publish releases
 
 ## Operational Safety
 
@@ -865,52 +936,27 @@ Without explicit approval, never:
 Inspect Makefile targets, scripts, tests, and other indirect
 command execution paths before running them.
 
-Do not execute build targets that install executables, modify
-the host system, or require elevated privileges without
-explicit approval.
+Prefer non-installing build and test targets.
 
-Prefer non-installing build and test targets for automated
-verification.
-
-Do not execute deployment commands merely to verify generated code.
+Do not execute deployment commands merely to verify code.
 
 Do not execute commands whose operational consequences are unclear.
-
-Do not interpret permission to modify deployment code as
-permission to execute a deployment.
 
 Approval for one operational action does not imply approval
 for subsequent operational actions.
 
-Ask for approval before performing potentially destructive operations.
-
 ## Working with the Project Author
 
-When asked to analyze code:
-
-- analyze first
-- explain findings in German
-- do not modify files unless requested
-
-When asked to implement a change:
-
-- follow existing conventions
-- keep changes focused
-- explain important decisions
-- identify potential side effects
-- report what has been changed
-- report what has been tested
-- report what has not been tested
+Analyze before acting.
 
 Distinguish observations from assumptions.
 
 Do not present assumptions as established facts.
 
-If the requested change conflicts with an architectural rule,
-explain the conflict before implementing the change.
+If the intended behavior cannot be determined reliably, ask
+the project author for clarification.
 
-If existing rules conflict with each other, ask the project
-author for clarification.
+If existing architectural rules conflict, report the conflict.
 
 Do not silently resolve architectural ambiguities by introducing
 new mechanisms.
@@ -918,7 +964,7 @@ new mechanisms.
 Do not conceal errors, failed tests, incomplete implementations,
 or unresolved risks.
 
-Prefer concise, technically precise communication.
+The purpose of AI assistance is to improve confidence in the
+correctness, security, and reliability of gd-tools while preserving
+the project author's full control over its implementation.
 
-The project author retains responsibility for architectural
-decisions, production operations, and public releases.
