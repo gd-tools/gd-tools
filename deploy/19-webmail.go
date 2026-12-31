@@ -69,26 +69,26 @@ func webmailDomain(ctx context.Context, dctx *DeployContext, dom *resource.Domai
 		dctx.Domain = nil
 	}()
 
-	if err := webmailDomainDNS(ctx, dctx); err != nil {
+	if err := webmailDNS(ctx, dctx); err != nil {
 		return err
 	}
 
-	if err := webmailDomainFiles(ctx, dctx); err != nil {
+	if err := webmailFiles(ctx, dctx); err != nil {
 		return err
 	}
 
-	if err := webmailDomainCompose(ctx, dctx); err != nil {
+	if err := webmailCompose(ctx, dctx); err != nil {
 		return err
 	}
 
-	if err := webmailDomainCaddy(ctx, dctx); err != nil {
+	if err := webmailCaddy(ctx, dctx); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func webmailDomainDNS(ctx context.Context, dctx *DeployContext) error {
+func webmailDNS(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	srv := dctx.Server
 	dom := dctx.Domain
@@ -113,7 +113,7 @@ func webmailDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
+func webmailFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
@@ -124,7 +124,7 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	req.AddDirectory(protocol.Directory{
-		Path:    dom.ComposePath(),
+		Path:    dom.WebmailPath(),
 		User:    "root",
 		Group:   "root",
 		DirMode: 0o755,
@@ -132,7 +132,7 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    dom.ComposePath(".env"),
+		Path:    dom.WebmailPath(".env"),
 		Content: render.Parse("webmail/dot.env", dom),
 		Mode:    0o600,
 		User:    "root",
@@ -146,7 +146,7 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 		}
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    dom.ComposePath("logo.png"),
+			Path:    dom.WebmailPath("logo.png"),
 			Content: logoData,
 			Mode:    0o644,
 			User:    "root",
@@ -154,7 +154,7 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 		})
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    dom.ComposePath("branding.php"),
+			Path:    dom.WebmailPath("branding.php"),
 			Content: render.Parse("webmail/branding.php", dom),
 			Mode:    0o644,
 			User:    "root",
@@ -169,7 +169,7 @@ func webmailDomainFiles(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func webmailDomainCompose(ctx context.Context, dctx *DeployContext) error {
+func webmailCompose(ctx context.Context, dctx *DeployContext) error {
 	dom := dctx.Domain
 	req := protocol.Request{}
 
@@ -180,7 +180,7 @@ func webmailDomainCompose(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskCompose,
-		Path:    dom.ComposePath("compose.yaml"),
+		Path:    dom.WebmailPath("compose.yaml"),
 		Content: render.Parse("webmail/compose.yaml", dom),
 		Pull:    dctx.Upgrade,
 		Mode:    0o644,
@@ -197,7 +197,7 @@ func webmailDomainCompose(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func webmailDomainCaddy(ctx context.Context, dctx *DeployContext) error {
+func webmailCaddy(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}

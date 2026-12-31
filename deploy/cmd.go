@@ -107,6 +107,7 @@ func DeployCommand(lyt *layout.Layout) *cobra.Command {
 		DeployDovecotCmd(&dctx),
 		DeployRspamdCmd(&dctx),
 		DeployWebmailCmd(&dctx),
+		DeployMailcareCmd(&dctx),
 
 		DeployNextcloudCmd(&dctx),
 
@@ -142,7 +143,7 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 			return fmt.Errorf("there is no mail server")
 		}
 
-	case "12-discovery", "15-smtp2go", "19-webmail":
+	case "12-discovery", "15-smtp2go", "19-webmail", "20-mailcare":
 		if len(args) > 0 {
 			dctx.Domain, _, err = org.FindDomain(args[0])
 			if err != nil {

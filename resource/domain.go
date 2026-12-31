@@ -109,8 +109,8 @@ func (dom Domain) MailHosts() []string {
 		}
 	}
 
-	if alias := dom.Alias; !slices.Contains(hosts, alias) {
-		hosts = append(hosts, alias)
+	if dom.Alias != "" && !slices.Contains(hosts, dom.Alias) {
+		hosts = append(hosts, dom.Alias)
 	}
 
 	return hosts
@@ -156,7 +156,15 @@ func (dom Domain) DiscoveryPath(paths ...string) string {
 	return lyt.DataPath(elems...)
 }
 
-func (dom Domain) ComposePath(paths ...string) string {
+func (dom Domain) MailcarePath(paths ...string) string {
+	lyt := layout.Prod()
+
+	elems := append([]string{dom.FQDN()}, paths...)
+
+	return lyt.DataPath(elems...)
+}
+
+func (dom Domain) WebmailPath(paths ...string) string {
 	lyt := layout.Prod()
 
 	elems := append([]string{dom.WebmailFQDN()}, paths...)

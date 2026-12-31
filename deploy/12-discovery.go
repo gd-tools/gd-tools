@@ -47,7 +47,8 @@ func deployDiscoveryRun(ctx context.Context, dctx *DeployContext, finish bool) e
 		dctx.Domain = dom
 	} else {
 		for index := range org.Domains {
-			if err := discoveryDomain(ctx, dctx, &org.Domains[index]); err != nil {
+			dom := &org.Domains[index]
+			if err := discoveryDomain(ctx, dctx, dom); err != nil {
 				return err
 			}
 		}
@@ -68,18 +69,18 @@ func discoveryDomain(ctx context.Context, dctx *DeployContext, dom *resource.Dom
 		dctx.Domain = nil
 	}()
 
-	if err := discoveryDomainDNS(ctx, dctx); err != nil {
+	if err := discoveryDNS(ctx, dctx); err != nil {
 		return err
 	}
 
-	if err := discoveryDomainFiles(ctx, dctx); err != nil {
+	if err := discoveryFiles(ctx, dctx); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
+func discoveryDNS(ctx context.Context, dctx *DeployContext) error {
 	srv := dctx.Server
 	dom := dctx.Domain
 
@@ -111,7 +112,7 @@ func discoveryDomainDNS(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func discoveryDomainFiles(ctx context.Context, dctx *DeployContext) error {
+func discoveryFiles(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}

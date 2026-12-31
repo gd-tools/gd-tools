@@ -97,15 +97,18 @@ func serverUpdate(ctx context.Context, dctx *DeployContext) error {
 		if err := postfixDNS(ctx, dctx); err != nil {
 			return err
 		}
+
+		// This includes the mailcare certificates.
 		if err := dovecotDNS(ctx, dctx); err != nil {
 			return err
 		}
+
 		for index := range org.Domains {
 			dctx.Domain = &org.Domains[index]
-			if err := discoveryDomainDNS(ctx, dctx); err != nil {
+			if err := discoveryDNS(ctx, dctx); err != nil {
 				return err
 			}
-			if err := webmailDomainDNS(ctx, dctx); err != nil {
+			if err := webmailDNS(ctx, dctx); err != nil {
 				return err
 			}
 		}

@@ -4,7 +4,7 @@
 # https://hub.docker.com/r/roundcube/roundcubemail/
 # https://github.com/roundcube/roundcubemail-docker
 
-name: {{ .FQDN }}
+name: {{ .WebmailFQDN }}
 
 services:
   roundcube:
@@ -18,6 +18,6 @@ services:
       - .env
 
     volumes:
-      - {{ .ComposePath "data" }}:/var/roundcube/db
-      - {{ .ComposePath "logo.png" }}:/var/www/html/logo.png:ro
-      - {{ .ComposePath "branding.php" }}:/var/roundcube/config/branding.php:ro
+      - {{ .WebmailPath "data" }}:/var/roundcube/db
+      - {{ .WebmailPath "logo.png" }}:/var/www/html/logo.png:ro
+      - {{ .WebmailPath "branding.php" }}:/var/roundcube/config/branding.php:ro

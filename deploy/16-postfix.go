@@ -90,7 +90,7 @@ func postfixDNS(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	for _, dom := range org.Domains {
-		// N.B. the records for the Origin domain were set by 03-dns.
+		// the records for the Origin domain were set by 03-dns.
 		if dom.FQDN() != org.MailFQDN() {
 			if err := dns.SetCNAME(ctx, dom.Provider, dom.DomainName, org.MailHost, srv.FQDN()); err != nil {
 				return err
