@@ -2,7 +2,7 @@ version: 2
 
 before:
   hooks:
-    - make embedded-agent VERSION={{ .Version }} DATE={{ .Date }}
+    - make embedded VERSION={{ .Version }} DATE={{ .Date }}
 
 builds:
   - id: gdt

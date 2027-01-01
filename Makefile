@@ -12,18 +12,19 @@ SELFCARE = deploy/artifacts/gd-selfcare-linux-amd64
 PROJECT  = github.com/gd-tools/gd-tools
 LICENSES = MIT,BSD-2-Clause,BSD-3-Clause,Apache-2.0
 
-.PHONY: all binaries embedded-agent embedded-selfcare install clean \
-        format format-check check vet test test-race cover \
+.PHONY: all binaries embedded embedded-agent embedded-selfcare install \
+        clean format format-check check vet test test-race cover \
         license completion pull push
 
 all: binaries
 
 binaries:
 	$(MAKE) format
-	$(MAKE) embedded-agent VERSION="$(VERSION)" DATE="$(DATE)"
-	$(MAKE) embedded-selfcare VERSION="$(VERSION)" DATE="$(DATE)"
+	$(MAKE) embedded VERSION="$(VERSION)" DATE="$(DATE)"
 	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/gdt ./gdt
 	ctags -R --languages=Go .
+
+embedded: embedded-agent embedded-selfcare
 
 embedded-agent:
 	mkdir -p $(dir $(AGENT))
@@ -49,24 +50,24 @@ format-check:
 
 check: vet test
 
-vet:
+vet: embedded
 	$(GO) vet ./...
 
-test:
+test: embedded
 	$(GO) test -vet=off ./...
 
-test-race:
+test-race: embedded
 	CGO_ENABLED=1 $(GO) test -race -vet=off ./...
 
-cover:
+cover: embedded
 	$(GO) test -cover ./...
 
-license:
+license: embedded
 	go-licenses check --ignore=$(PROJECT) \
 		--allowed_licenses=$(LICENSES) ./gdt ./gd-tools ./gd-selfcare
 	rm -rf bin/licenses
 	go-licenses save --ignore=$(PROJECT) \
-		--save_path=bin/licenses ./gdt ./gd-tools
+		--save_path=bin/licenses ./gdt ./gd-tools ./gd-selfcare
 	echo "THIRD-PARTY NOTICES" > THIRD-PARTY-NOTICES.txt
 	find bin/licenses -type f | sort | while read -r file; do \
 		echo; \
