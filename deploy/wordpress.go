@@ -207,9 +207,9 @@ func wordpressCaddy(ctx context.Context, dctx *DeployContext) error {
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.CaddySitesPath(wpr.FQDN()) + ".caddy",
 		Content: render.Parse("wordpress/caddy", wpr),
-		Mode:    0o644,
+		Mode:    0o640,
 		User:    "root",
-		Group:   "root",
+		Group:   "caddy",
 		Service: "caddy",
 	})
 

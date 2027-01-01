@@ -140,9 +140,9 @@ func nextcloudCaddy(ctx context.Context, dctx *DeployContext) error {
 		Task:    protocol.FileTaskWrite,
 		Path:    lyt.CaddySitesPath(nxt.FQDN()) + ".caddy",
 		Content: render.Parse("nextcloud/caddy", nxt),
-		Mode:    0o644,
+		Mode:    0o640,
 		User:    "root",
-		Group:   "root",
+		Group:   "caddy",
 		Service: "caddy",
 	})
 

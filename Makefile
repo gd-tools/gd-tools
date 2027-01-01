@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2026 Volker Wiegand
+# Copyright (c) 2025-2027 Volker Wiegand
 
 GO      ?= go
 VERSION ?= $(shell git describe --tags --always --dirty)
@@ -8,10 +8,11 @@ LDFLAGS = -X github.com/gd-tools/gd-tools/version.Version=$(VERSION) \
           -X github.com/gd-tools/gd-tools/version.Date=$(DATE)
 
 AGENT    = deploy/artifacts/gd-tools-linux-amd64
+SELFCARE = deploy/artifacts/gd-selfcare-linux-amd64
 PROJECT  = github.com/gd-tools/gd-tools
 LICENSES = MIT,BSD-2-Clause,BSD-3-Clause,Apache-2.0
 
-.PHONY: all binaries embedded-agent install clean \
+.PHONY: all binaries embedded-agent embedded-selfcare install clean \
         format format-check check vet test test-race cover \
         license completion pull push
 
@@ -20,20 +21,23 @@ all: binaries
 binaries:
 	$(MAKE) format
 	$(MAKE) embedded-agent VERSION="$(VERSION)" DATE="$(DATE)"
-	CGO_ENABLED=0 $(GO) build -trimpath \
-		-ldflags "$(LDFLAGS)" -o bin/gdt ./gdt
+	$(MAKE) embedded-selfcare VERSION="$(VERSION)" DATE="$(DATE)"
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/gdt ./gdt
 	ctags -R --languages=Go .
 
 embedded-agent:
 	mkdir -p $(dir $(AGENT))
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 $(GO) build \
-		-trimpath -ldflags "$(LDFLAGS)" -o $(AGENT) ./gd-tools
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $(AGENT) ./gd-tools
+
+embedded-selfcare:
+	mkdir -p $(dir $(SELFCARE))
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $(SELFCARE) ./gd-selfcare
 
 install:
 	sudo install bin/gdt /usr/local/bin
 
 clean:
-	rm -f bin/gdt $(AGENT) tags
+	rm -f bin/gdt $(AGENT) $(SELFCARE) tags
 	rm -rf dist
 
 format:
@@ -59,7 +63,7 @@ cover:
 
 license:
 	go-licenses check --ignore=$(PROJECT) \
-		--allowed_licenses=$(LICENSES) ./gdt ./gd-tools
+		--allowed_licenses=$(LICENSES) ./gdt ./gd-tools ./gd-selfcare
 	rm -rf bin/licenses
 	go-licenses save --ignore=$(PROJECT) \
 		--save_path=bin/licenses ./gdt ./gd-tools

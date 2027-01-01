@@ -12,9 +12,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const deployDovecotDescribe = `Deploy Dovecot on the organization's mail server
+const deployDovecotDescribe = `Deploy the Dovecot IMAP server
 
-The command configures IMAP, local mail delivery and mail self-service.`
+The command configures IMAP and local mail delivery.`
 
 func DeployDovecotCmd(dctx *DeployContext) *cobra.Command {
 	cmd := &cobra.Command{
@@ -36,11 +36,6 @@ func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return err
 	}
 
-	if ui.Dry() {
-		ui.DryShow("deploying dovecot")
-		return nil
-	}
-
 	if err := dovecotDNS(ctx, dctx); err != nil {
 		return err
 	}
@@ -53,9 +48,11 @@ func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) err
 		return err
 	}
 
+	/* TODO move to deploy/20-selfcare.go
 	if err := dovecotSelfcare(ctx, dctx); err != nil {
 		return err
 	}
+	*/
 
 	if finish {
 		if err := restartServices(ctx, dctx); err != nil {
@@ -69,12 +66,12 @@ func deployDovecotRun(ctx context.Context, dctx *DeployContext, finish bool) err
 func dovecotDNS(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 
-	if ui.Dry() {
-		ui.DryShow("deploying Dovecot DNS")
-		return nil
-	}
 	if dctx.SkipDNS {
 		ui.Skip("skipping Dovecot DNS")
+		return nil
+	}
+	if ui.Dry() {
+		ui.DryShow("deploying Dovecot DNS")
 		return nil
 	}
 
@@ -82,11 +79,6 @@ func dovecotDNS(ctx context.Context, dctx *DeployContext) error {
 		domains := dom.MailFQDNs()
 
 		if err := DeployCertificate(ctx, dctx, "dovecot", dom.Provider, domains...); err != nil {
-			return err
-		}
-
-		// This is for the mail-selfcare user interface.
-		if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, domains...); err != nil {
 			return err
 		}
 	}
@@ -98,6 +90,11 @@ func dovecotConfig(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	srv := dctx.Server
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Dovecot config files")
+		return nil
+	}
 
 	confFiles := []string{
 		"10-auth.conf",
@@ -141,6 +138,11 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 	org := dctx.Organization
 	req := protocol.Request{}
 
+	if ui.Dry() {
+		ui.DryShow("deploying Dovecot domain files")
+		return nil
+	}
+
 	req.AddDirectory(protocol.Directory{
 		Path:     lyt.VmailPath("dovecot"),
 		DirMode:  0o770,
@@ -174,7 +176,7 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 			DomainOffset:  org.DomainOffset,
 			HasFavicon:    favicon != "",
 			Language:      org.Language,
-			SelfcareHost:  dom.FQDN(),
+			SelfcareFQDN:  dom.SelfcareFQDN(),
 			SelfcarePort:  dom.SelfcarePort(),
 			WebmailFQDN:   dom.WebmailFQDN(),
 			DisplayName:   dom.DisplayName,
@@ -267,9 +269,15 @@ func dovecotDomains(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
+// TODO move to deploy/20-selfcare.go
 func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	req := protocol.Request{}
+
+	if ui.Dry() {
+		ui.DryShow("deploying Dovecot selfcare files")
+		return nil
+	}
 
 	// The writable directory must exist before systemd starts Selfcare.
 	req.AddDirectory(protocol.Directory{
@@ -305,11 +313,11 @@ func dovecotSelfcare(ctx context.Context, dctx *DeployContext) error {
 
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    lyt.CaddySitesPath(dom.FQDN()) + ".caddy",
+			Path:    lyt.CaddySitesPath(dom.SelfcareFQDN()) + ".caddy",
 			Content: render.Parse("selfcare/caddy", dom),
-			Mode:    0o644,
+			Mode:    0o640,
 			User:    "root",
-			Group:   "root",
+			Group:   "caddy",
 			Service: "caddy",
 		})
 	}

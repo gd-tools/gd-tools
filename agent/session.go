@@ -72,7 +72,7 @@ func NewSessionManager(lyt *layout.Layout, domServ domainServer) *SessionManager
 		Language:      domServ.Language,
 		Layout:        lyt,
 
-		HostName:    domServ.SelfcareHost,
+		HostName:    domServ.SelfcareFQDN,
 		WebmailFQDN: webmail,
 		DisplayName: domServ.DisplayName,
 		ImprintURL:  domServ.ImprintURL,

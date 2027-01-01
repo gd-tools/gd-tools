@@ -98,7 +98,7 @@ func serverUpdate(ctx context.Context, dctx *DeployContext) error {
 			return err
 		}
 
-		// This includes the mailcare certificates.
+		// This includes the selfcare certificates.
 		if err := dovecotDNS(ctx, dctx); err != nil {
 			return err
 		}

@@ -68,7 +68,7 @@ func renderAccountLetter(lyt *layout.Layout, acct *resource.Account) ([]byte, er
 		Language:    ui.OrganizationLanguage(org.Language),
 		DisplayName: dom.DisplayName,
 		Domain:      dom.DomainName,
-		FQDN:        dom.FQDN(),
+		FQDN:        dom.SelfcareFQDN(),
 		Date:        time.Now().Format("02.01.2006"),
 
 		Email:    acct.Email,
@@ -77,7 +77,7 @@ func renderAccountLetter(lyt *layout.Layout, acct *resource.Account) ([]byte, er
 		Recovery: acct.Recovery,
 		Aliases:  acct.AliasList(),
 
-		PortalURL: "https://" + dom.FQDN(),
+		PortalURL: "https://" + dom.SelfcareFQDN(),
 	}
 
 	if data.DisplayName == "" {

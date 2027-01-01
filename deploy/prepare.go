@@ -33,6 +33,10 @@ var newSFTPClient = func(client *ssh.Client) (*sftp.Client, error) {
 	return sftp.NewClient(client)
 }
 
+var (
+	dialSSH = transport.DialSSH
+)
+
 // DeployPrepare uses the agent when its version matches and otherwise bootstraps it over SSH.
 func DeployPrepare(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
@@ -60,7 +64,7 @@ func DeployPrepare(ctx context.Context, dctx *DeployContext) error {
 
 	// Use SSH to upload or verify the agent.
 	ui.Action("no compatible agent found - installation/update required")
-	client, err := transport.DialSSH(srv.IPv4Addr, srv.SSHPort, []byte(org.DeployPrivate))
+	client, err := dialSSH(srv.FQDN(), srv.IPv4Addr, srv.SSHPort, []byte(org.DeployPrivate))
 	if err != nil {
 		return err
 	}

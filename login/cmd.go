@@ -45,7 +45,7 @@ func loginRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	client, err := dialSSH(srv.FQDN(), srv.SSHPort, []byte(org.DeployPrivate))
+	client, err := dialSSH(srv.FQDN(), srv.IPv4Addr, srv.SSHPort, []byte(org.DeployPrivate))
 	if err != nil {
 		return err
 	}

@@ -51,6 +51,13 @@ func deployDirectoriesRun(ctx context.Context, dctx *DeployContext, finish bool)
 	})
 
 	req.AddDirectory(protocol.Directory{
+		Path:    lyt.DownloadsPath(),
+		DirMode: 0o755,
+		User:    "root",
+		Group:   "root",
+	})
+
+	req.AddDirectory(protocol.Directory{
 		Path:    lyt.DataPath(),
 		DirMode: 0o755,
 		User:    "root",

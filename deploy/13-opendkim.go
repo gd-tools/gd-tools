@@ -89,7 +89,7 @@ func openDKIMDNS(ctx context.Context, dctx *DeployContext) error {
 				return err
 			}
 			if dom.DomainName == srv.DomainName {
-				if err := dns.SetSPF(ctx, dom.Provider, dom.DomainName, dom.MailHost(), dom.GetSPF()); err != nil {
+				if err := dns.SetSPF(ctx, dom.Provider, dom.DomainName, dom.SelfcareHost(), dom.GetSPF()); err != nil {
 					return err
 				}
 			}

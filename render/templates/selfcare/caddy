@@ -1,10 +1,10 @@
 #
-# Caddy configuration for mail selfcare
+# Caddy configuration for Roundcube webmail
 #
 # Created by gd-tools - do not edit.
 #
-{{ .FQDN }} {
-	tls {{ .Layout.CaddyTLSPath .FQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .FQDN "privkey.pem" }}
+{{ .SelfcareFQDN }} {
+	tls {{ .Layout.CaddyTLSPath .SelfcareFQDN "pubcert.pem" }} {{ .Layout.CaddyTLSPath .SelfcareFQDN "privkey.pem" }}
 
 	reverse_proxy 127.0.0.1:{{ .SelfcarePort }}
 }

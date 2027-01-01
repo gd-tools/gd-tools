@@ -2,28 +2,33 @@ package deploy
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 
 	"github.com/gd-tools/gd-tools/protocol"
+	"github.com/gd-tools/gd-tools/render"
 	"github.com/gd-tools/gd-tools/resource"
 	"github.com/gd-tools/gd-tools/ui"
 	"github.com/spf13/cobra"
 )
 
-const deployMailcareDescribe = `Deploy mailcare self-care
+//go:embed artifacts/gd-selfcare-linux-amd64
+var embeddedSelfcare []byte
 
-The command configures mailcare for a given or all email domains.`
+const deploySelfcareDescribe = `Deploy email selfcare
 
-func DeployMailcareCmd(dctx *DeployContext) *cobra.Command {
+The command configures selfcare for a given or all email domains.`
+
+func DeploySelfcareCmd(dctx *DeployContext) *cobra.Command {
 	org, _ := resource.GetOrganization(false)
 
 	cmd := &cobra.Command{
-		Use:   "20-mailcare [domain]",
-		Short: "Deploy mailcare self-care",
-		Long:  deployMailcareDescribe,
+		Use:   "20-selfcare [domain]",
+		Short: "Deploy email selfcare",
+		Long:  deploySelfcareDescribe,
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return deployMailcareRun(cmd.Context(), dctx, true)
+			return deploySelfcareRun(cmd.Context(), dctx, true)
 		},
 		ValidArgsFunction: org.CompleteDomains,
 	}
@@ -31,31 +36,37 @@ func DeployMailcareCmd(dctx *DeployContext) *cobra.Command {
 	return cmd
 }
 
-func deployMailcareRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	org := dctx.Organization
+func deploySelfcareRun(ctx context.Context, dctx *DeployContext, finish bool) error {
+	// org := dctx.Organization
 
 	if err := deployWebmailRun(ctx, dctx, false); err != nil {
 		return err
 	}
 
-	if err := mailcareUser(ctx, dctx); err != nil {
+	if err := selfcareUser(ctx, dctx); err != nil {
 		return err
 	}
 
+	if err := selfcareBinary(ctx, dctx); err != nil {
+		return err
+	}
+
+	/* TODO enable step-by-step
 	if dctx.Domain != nil {
 		dom := dctx.Domain
-		if err := mailcareDomain(ctx, dctx, dom); err != nil {
+		if err := selfcareDomain(ctx, dctx, dom); err != nil {
 			return err
 		}
 		dctx.Domain = dom
 	} else {
 		for index := range org.Domains {
 			dom := &org.Domains[index]
-			if err := mailcareDomain(ctx, dctx, dom); err != nil {
+			if err := selfcareDomain(ctx, dctx, dom); err != nil {
 				return err
 			}
 		}
 	}
+	*/
 
 	if finish {
 		if err := restartServices(ctx, dctx); err != nil {
@@ -66,20 +77,20 @@ func deployMailcareRun(ctx context.Context, dctx *DeployContext, finish bool) er
 	return nil
 }
 
-func mailcareUser(ctx context.Context, dctx *DeployContext) error {
+func selfcareUser(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	org := dctx.Organization
 	srv := dctx.Server
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying mailcare user")
+		ui.DryShow("deploying selfcare user")
 		return nil
 	}
 
 	req.SystemUser = &protocol.SystemUser{
-		Name:    "mailcare",
-		Comment: "mail self-care User",
+		Name:    "selfcare",
+		Comment: "email selfcare User",
 		System:  true,
 		Shell:   "/usr/sbin/nologin",
 		HomeDir: lyt.VmailPath(),
@@ -91,11 +102,11 @@ func mailcareUser(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	if resp.UserID.Name == "" {
-		return fmt.Errorf("failed to create mailcare user")
+		return fmt.Errorf("failed to create selfcare user")
 	}
 
-	if srv.MailcareUser != resp.UserID {
-		srv.MailcareUser = resp.UserID
+	if srv.SelfcareUser != resp.UserID {
+		srv.SelfcareUser = resp.UserID
 		if err := org.SaveOrganization(); err != nil {
 			return err
 		}
@@ -104,54 +115,87 @@ func mailcareUser(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func mailcareDomain(ctx context.Context, dctx *DeployContext, dom *resource.Domain) error {
-	dctx.Domain = dom
-	defer func() {
-		dctx.Domain = nil
-	}()
+func selfcareBinary(ctx context.Context, dctx *DeployContext) error {
+	lyt := dctx.Layout
+	req := protocol.Request{}
 
-	if err := mailcareDomainFiles(ctx, dctx); err != nil {
-		return err
+	if ui.Dry() {
+		ui.DryShow("transferring selfcare binary")
+		return nil
 	}
 
-	if err := mailcareDomainCompose(ctx, dctx); err != nil {
-		return err
-	}
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskWrite,
+		Path:    lyt.DownloadsPath("gd-selfcare"),
+		Content: embeddedSelfcare,
+		Mode:    0o755,
+		User:    "root",
+		Group:   "root",
+	})
 
-	if err := mailcareDomainCaddy(ctx, dctx); err != nil {
+	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func mailcareDomainFiles(ctx context.Context, dctx *DeployContext) error {
-	// lyt := dctx.Layout
+func selfcareDomain(ctx context.Context, dctx *DeployContext, dom *resource.Domain) error {
+	dctx.Domain = dom
+	defer func() {
+		dctx.Domain = nil
+	}()
+
+	// selfcareDNS has been handled by 17-dovecot.
+
+	if err := selfcareFiles(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := selfcareCompose(ctx, dctx); err != nil {
+		return err
+	}
+
+	if err := selfcareCaddy(ctx, dctx); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func selfcareFiles(ctx context.Context, dctx *DeployContext) error {
 	dom := dctx.Domain
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying mailcare files for " + dom.DomainName)
+		ui.DryShow("deploying selfcare files for " + dom.DomainName)
 		return nil
 	}
 
 	req.AddDirectory(protocol.Directory{
-		Path:    dom.MailcarePath(),
+		Path:    dom.SelfcarePath(),
 		User:    "root",
 		Group:   "root",
 		DirMode: 0o755,
 	})
 
-	/* TODO enable step-by-step
+	req.AddDirectory(protocol.Directory{
+		Path:    dom.SelfcarePath("api"),
+		User:    "root",
+		Group:   "selfcare",
+		DirMode: 0o750,
+	})
+
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    dom.MailcarePath(".env"),
-		Content: render.Parse("mailcare/dot.env", dom),
+		Path:    dom.SelfcarePath(".env"),
+		Content: render.Parse("selfcare/dot.env", dom),
 		Mode:    0o600,
 		User:    "root",
 		Group:   "root",
 	})
 
+	/* TODO enable step-by-step
 	if dom.LogoFile != "" {
 		logoData, err := LoadLogo(lyt, dom.LogoFile, 512)
 		if err != nil {
@@ -159,7 +203,7 @@ func mailcareDomainFiles(ctx context.Context, dctx *DeployContext) error {
 		}
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    dom.MailcarePath("logo.png"),
+			Path:    dom.SelfcarePath("logo.png"),
 			Content: logoData,
 			Mode:    0o644,
 			User:    "root",
@@ -167,8 +211,8 @@ func mailcareDomainFiles(ctx context.Context, dctx *DeployContext) error {
 		})
 		req.AddFile(protocol.File{
 			Task:    protocol.FileTaskWrite,
-			Path:    dom.MailcarePath("branding.php"),
-			Content: render.Parse("mailcare/branding.php", dom),
+			Path:    dom.SelfcarePath("branding.php"),
+			Content: render.Parse("selfcare/branding.php", dom),
 			Mode:    0o644,
 			User:    "root",
 			Group:   "root",
@@ -183,7 +227,7 @@ func mailcareDomainFiles(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func mailcareDomainCompose(ctx context.Context, dctx *DeployContext) error {
+func selfcareCompose(ctx context.Context, dctx *DeployContext) error {
 	/* TODO enable step-by-step
 	dom := dctx.Domain
 	req := protocol.Request{}
@@ -195,8 +239,8 @@ func mailcareDomainCompose(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskCompose,
-		Path:    dom.MailcarePath("compose.yaml"),
-		Content: render.Parse("mailcare/compose.yaml", dom),
+		Path:    dom.SelfcarePath("compose.yaml"),
+		Content: render.Parse("selfcare/compose.yaml", dom),
 		Pull:    dctx.Upgrade,
 		Mode:    0o644,
 		User:    "root",
@@ -213,8 +257,7 @@ func mailcareDomainCompose(ctx context.Context, dctx *DeployContext) error {
 	return nil
 }
 
-func mailcareDomainCaddy(ctx context.Context, dctx *DeployContext) error {
-	/* TODO enable step-by-step
+func selfcareCaddy(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
 	dom := dctx.Domain
 	req := protocol.Request{}
@@ -226,8 +269,8 @@ func mailcareDomainCaddy(ctx context.Context, dctx *DeployContext) error {
 
 	req.AddFile(protocol.File{
 		Task:    protocol.FileTaskWrite,
-		Path:    lyt.CaddySitesPath(dom.MailcareFQDN() + ".caddy"),
-		Content: render.Parse("mailcare/caddy", dom),
+		Path:    lyt.CaddySitesPath(dom.SelfcareFQDN() + ".caddy"),
+		Content: render.Parse("selfcare/caddy", dom),
 		Mode:    0o640,
 		User:    "root",
 		Group:   "caddy",
@@ -237,7 +280,6 @@ func mailcareDomainCaddy(ctx context.Context, dctx *DeployContext) error {
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
-	*/
 
 	return nil
 }

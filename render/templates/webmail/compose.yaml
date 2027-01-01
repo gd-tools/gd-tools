@@ -4,7 +4,7 @@
 # https://hub.docker.com/r/roundcube/roundcubemail/
 # https://github.com/roundcube/roundcubemail-docker
 
-name: {{ .WebmailFQDN }}
+name: webmail-{{ .WebmailPort }}
 
 services:
   roundcube:

@@ -20,6 +20,7 @@ const (
 	DefaultDMARC = "v=DMARC1; p=quarantine; pct=100; adkim=s; aspf=s"
 )
 
+// TODO remove after update
 type Webmail struct {
 	Port int `json:"port"`
 }
@@ -77,16 +78,6 @@ func (dom Domain) SelfcarePort() int {
 	return dom.DockerPort + 1
 }
 
-// MailHost returns the configured relative name for mail and selfcare.
-func (dom Domain) MailHost() string {
-	return dom.Organization.MailHost
-}
-
-// FQDN returns the public mail and selfcare name for the domain.
-func (dom Domain) FQDN() string {
-	return protocol.MakeFQDN(dom.MailHost(), dom.DomainName)
-}
-
 // WebmailHost returns the configured relative name for webmail.
 func (dom Domain) WebmailHost() string {
 	return dom.Organization.WebmailHost
@@ -97,9 +88,19 @@ func (dom Domain) WebmailFQDN() string {
 	return protocol.MakeFQDN(dom.WebmailHost(), dom.DomainName)
 }
 
+// SelfcareHost returns the configured relative name for mail and selfcare.
+func (dom Domain) SelfcareHost() string {
+	return dom.Organization.MailHost
+}
+
+// SelfcareFQDN returns the public mail and selfcare name for the domain.
+func (dom Domain) SelfcareFQDN() string {
+	return protocol.MakeFQDN(dom.SelfcareHost(), dom.DomainName)
+}
+
 // MailHosts returns the relative names served by the mail server and its certificates.
 func (dom Domain) MailHosts() []string {
-	hosts := []string{dom.MailHost()}
+	hosts := []string{dom.SelfcareHost()}
 
 	if dom.Legacy {
 		for _, host := range []string{"imap", "smtp"} {
@@ -156,10 +157,10 @@ func (dom Domain) DiscoveryPath(paths ...string) string {
 	return lyt.DataPath(elems...)
 }
 
-func (dom Domain) MailcarePath(paths ...string) string {
+func (dom Domain) SelfcarePath(paths ...string) string {
 	lyt := layout.Prod()
 
-	elems := append([]string{dom.FQDN()}, paths...)
+	elems := append([]string{dom.SelfcareFQDN()}, paths...)
 
 	return lyt.DataPath(elems...)
 }

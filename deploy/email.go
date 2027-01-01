@@ -26,7 +26,7 @@ func DeployEmailCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deployEmailRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	if err := deployMailcareRun(ctx, dctx, false); err != nil {
+	if err := deploySelfcareRun(ctx, dctx, false); err != nil {
 		return err
 	}
 

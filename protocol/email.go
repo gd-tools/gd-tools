@@ -29,7 +29,7 @@ type DomainInfo struct {
 	DomainOffset  string `json:"domain_offset"`
 	HasFavicon    bool   `json:"has_favicon"`
 	Language      string `json:"language"`
-	SelfcareHost  string `json:"selfcare_host"`
+	SelfcareFQDN  string `json:"selfcare_fqdn"`
 	SelfcarePort  int    `json:"selfcare_port"`
 	WebmailFQDN   string `json:"webmail_fqdn"`
 
