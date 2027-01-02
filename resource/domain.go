@@ -70,6 +70,14 @@ func (dom Domain) PostmasterEmail() string {
 	return "postmaster@" + dom.DomainName
 }
 
+func (dom Domain) SelfcareUID() string {
+	return dom.Server.SelfcareUser.UID
+}
+
+func (dom Domain) SelfcareGID() string {
+	return dom.Server.SelfcareUser.GID
+}
+
 func (dom Domain) WebmailPort() int {
 	return dom.DockerPort
 }

@@ -31,8 +31,8 @@ func FileHandler(lyt *layout.Layout, file protocol.File) (string, bool, error) {
 		return handleFilePostmap(lyt, file)
 	case protocol.FileTaskService:
 		return handleFileService(lyt, file)
-	case protocol.FileTaskCompose:
-		return handleFileCompose(lyt, file)
+	case protocol.FileTaskDocker:
+		return handleFileDocker(lyt, file)
 	}
 
 	return "", false, fmt.Errorf("unsupported file task %q", file.Task)
@@ -214,34 +214,48 @@ func handleFileService(lyt *layout.Layout, file protocol.File) (string, bool, er
 	return fmt.Sprintf("[ok] service %q is active", service), false, nil
 }
 
-func handleFileCompose(lyt *layout.Layout, file protocol.File) (string, bool, error) {
+func handleFileDocker(lyt *layout.Layout, file protocol.File) (string, bool, error) {
+	var args []string
+
+	switch file.Policy {
+	case "build":
+		args = []string{
+			"build",
+			"-t", file.Target,
+			"-f", file.Path,
+			filepath.Dir(file.Path),
+		}
+	case "never", "missing", "always":
+		args = []string{
+			"compose",
+			"--env-file", filepath.Join(filepath.Dir(file.Path), ".env"),
+			"-f", file.Path,
+			"up",
+			"--pull", file.Policy,
+			"--wait",
+			"--wait-timeout", "180",
+		}
+	default:
+		return "", false, fmt.Errorf("invalid Docker policy %q for project %q", file.Policy, file.Path)
+	}
+
 	_, changed, err := handleFileWrite(lyt, file)
 	if err != nil {
 		return "", false, err
 	}
 
-	policy := "missing"
-	if file.Pull {
-		policy = "always"
-	}
-
-	args := []string{
-		"compose",
-		"--env-file", filepath.Join(filepath.Dir(file.Path), ".env"),
-		"-f", file.Path,
-		"up",
-		"--pull", policy,
-		"--wait",
-		"--wait-timeout", "180",
-	}
-
 	if err := lyt.RunCommand("docker", args...); err != nil {
-		return "", false, fmt.Errorf("failed to start Compose project %q: %w", file.Path, err)
+		return "", false, fmt.Errorf("failed to start Docker project %q: %w", file.Path, err)
 	}
 
-	if changed {
-		return fmt.Sprintf("[do] Compose project %q has been configured", file.Path), true, nil
+	var status string
+	if file.Policy == "build" {
+		status = fmt.Sprintf("[ok] Docker image %q is available", file.Target)
+	} else if changed {
+		status = fmt.Sprintf("[do] Docker project %q has been configured", file.Path)
+	} else {
+		status = fmt.Sprintf("[ok] Docker project %q is running", file.Path)
 	}
 
-	return fmt.Sprintf("[ok] Compose project %q is running", file.Path), false, nil
+	return status, changed, nil
 }

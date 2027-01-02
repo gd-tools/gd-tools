@@ -111,7 +111,7 @@ func nextcloudCompose(ctx context.Context, dctx *DeployContext) error {
 	})
 
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskCompose,
+		Task:    protocol.FileTaskDocker,
 		Path:    lyt.DataPath(nxt.FQDN(), "compose.yaml"),
 		Content: render.Parse("nextcloud/compose.yaml", nxt),
 		Mode:    0o600,

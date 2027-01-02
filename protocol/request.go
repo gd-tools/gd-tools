@@ -1,29 +1,8 @@
 package protocol
 
-import (
-	"time"
-)
-
 const (
 	SelectionsName = "debconf.selections"
 )
-
-// AppComposeTimeout bounds pull and container startup. The request budget
-// also covers a short diagnostic probe after a failed start.
-const (
-	AppComposeTimeout        = 10 * time.Minute
-	AppComposeRequestTimeout = AppComposeTimeout + 15*time.Second
-)
-
-// Compose describes a Docker container to be started.
-type Compose struct {
-	Path  string `json:"path"`
-	Pull  bool   `json:"pull"`
-	Build bool   `json:"build"`
-
-	// The Domain marker is special for Selfcare.
-	Domain string `json:"domain"`
-}
 
 // Request is the shared protocol message between dev and prod.
 //
@@ -63,9 +42,6 @@ type Request struct {
 	// General: services to (re)start or enable
 	Services Builder     `json:"services"`
 	Reload   ServiceList `json:"reload"`
-
-	// Apps: Docker container management
-	Compose *Compose `json:"compose"`
 
 	// General: firewall rules
 	Firewall Builder `json:"firewall"`

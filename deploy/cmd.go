@@ -44,6 +44,7 @@ type DeployContext struct {
 	SkipMX      bool
 	SkipSmtp2go bool
 	Upgrade     bool
+	Policy      string
 
 	Breakpoint string
 	Services   protocol.Builder
@@ -136,6 +137,12 @@ func deployConfigure(cmd *cobra.Command, args []string, dctx *DeployContext) err
 	dctx.SkipMX, _ = flags.GetBool(FlagSkipMX)
 	dctx.SkipSmtp2go, _ = flags.GetBool(FlagSkipSmtp2go)
 	dctx.Upgrade, _ = flags.GetBool(FlagUpgrade)
+
+	if dctx.Upgrade {
+		dctx.Policy = "always"
+	} else {
+		dctx.Policy = "missing"
+	}
 
 	switch cmd.Name() {
 	case "email", "11-unbound", "13-opendkim", "14-postsrsd", "16-postfix", "17-dovecot", "18-rspamd":

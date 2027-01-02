@@ -174,15 +174,15 @@ func webmailCompose(ctx context.Context, dctx *DeployContext) error {
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying Docker for " + dom.DomainName)
+		ui.DryShow("deploying webmail Docker for " + dom.DomainName)
 		return nil
 	}
 
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskCompose,
+		Task:    protocol.FileTaskDocker,
 		Path:    dom.WebmailPath("compose.yaml"),
 		Content: render.Parse("webmail/compose.yaml", dom),
-		Pull:    dctx.Upgrade,
+		Policy:  dctx.Policy,
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
@@ -203,7 +203,7 @@ func webmailCaddy(ctx context.Context, dctx *DeployContext) error {
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying Caddy for " + dom.DomainName)
+		ui.DryShow("deploying webmail Caddy for " + dom.DomainName)
 		return nil
 	}
 

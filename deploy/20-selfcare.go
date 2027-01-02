@@ -37,7 +37,7 @@ func DeploySelfcareCmd(dctx *DeployContext) *cobra.Command {
 }
 
 func deploySelfcareRun(ctx context.Context, dctx *DeployContext, finish bool) error {
-	// org := dctx.Organization
+	org := dctx.Organization
 
 	if err := deployWebmailRun(ctx, dctx, false); err != nil {
 		return err
@@ -51,7 +51,6 @@ func deploySelfcareRun(ctx context.Context, dctx *DeployContext, finish bool) er
 		return err
 	}
 
-	/* TODO enable step-by-step
 	if dctx.Domain != nil {
 		dom := dctx.Domain
 		if err := selfcareDomain(ctx, dctx, dom); err != nil {
@@ -66,7 +65,6 @@ func deploySelfcareRun(ctx context.Context, dctx *DeployContext, finish bool) er
 			}
 		}
 	}
-	*/
 
 	if finish {
 		if err := restartServices(ctx, dctx); err != nil {
@@ -117,6 +115,7 @@ func selfcareUser(ctx context.Context, dctx *DeployContext) error {
 
 func selfcareBinary(ctx context.Context, dctx *DeployContext) error {
 	lyt := dctx.Layout
+	srv := dctx.Server
 	req := protocol.Request{}
 
 	if ui.Dry() {
@@ -129,6 +128,17 @@ func selfcareBinary(ctx context.Context, dctx *DeployContext) error {
 		Path:    lyt.DownloadsPath("gd-selfcare"),
 		Content: embeddedSelfcare,
 		Mode:    0o755,
+		User:    "root",
+		Group:   "root",
+	})
+
+	req.AddFile(protocol.File{
+		Task:    protocol.FileTaskDocker,
+		Path:    lyt.DownloadsPath("Dockerfile.gd-selfcare"),
+		Content: render.Parse("selfcare/Dockerfile", srv),
+		Policy:  "build",
+		Target:  "gd-selfcare",
+		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
 	})
@@ -146,7 +156,9 @@ func selfcareDomain(ctx context.Context, dctx *DeployContext, dom *resource.Doma
 		dctx.Domain = nil
 	}()
 
-	// selfcareDNS has been handled by 17-dovecot.
+	if err := selfcareDNS(ctx, dctx); err != nil {
+		return err
+	}
 
 	if err := selfcareFiles(ctx, dctx); err != nil {
 		return err
@@ -157,6 +169,25 @@ func selfcareDomain(ctx context.Context, dctx *DeployContext, dom *resource.Doma
 	}
 
 	if err := selfcareCaddy(ctx, dctx); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func selfcareDNS(ctx context.Context, dctx *DeployContext) error {
+	dom := dctx.Domain
+
+	if dctx.SkipDNS {
+		ui.Skip("skipping gd-selfcare DNS")
+		return nil
+	}
+	if ui.Dry() {
+		ui.DryShow("deploying gd-selfcare DNS")
+		return nil
+	}
+
+	if err := DeployCertificate(ctx, dctx, "caddy", dom.Provider, dom.SelfcareFQDN()); err != nil {
 		return err
 	}
 
@@ -195,31 +226,6 @@ func selfcareFiles(ctx context.Context, dctx *DeployContext) error {
 		Group:   "root",
 	})
 
-	/* TODO enable step-by-step
-	if dom.LogoFile != "" {
-		logoData, err := LoadLogo(lyt, dom.LogoFile, 512)
-		if err != nil {
-			return err
-		}
-		req.AddFile(protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    dom.SelfcarePath("logo.png"),
-			Content: logoData,
-			Mode:    0o644,
-			User:    "root",
-			Group:   "root",
-		})
-		req.AddFile(protocol.File{
-			Task:    protocol.FileTaskWrite,
-			Path:    dom.SelfcarePath("branding.php"),
-			Content: render.Parse("selfcare/branding.php", dom),
-			Mode:    0o644,
-			User:    "root",
-			Group:   "root",
-		})
-	}
-	*/
-
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
@@ -228,31 +234,27 @@ func selfcareFiles(ctx context.Context, dctx *DeployContext) error {
 }
 
 func selfcareCompose(ctx context.Context, dctx *DeployContext) error {
-	/* TODO enable step-by-step
 	dom := dctx.Domain
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying Docker for " + dom.DomainName)
+		ui.DryShow("deploying selfcare Docker for " + dom.DomainName)
 		return nil
 	}
 
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskCompose,
+		Task:    protocol.FileTaskDocker,
 		Path:    dom.SelfcarePath("compose.yaml"),
 		Content: render.Parse("selfcare/compose.yaml", dom),
-		Pull:    dctx.Upgrade,
+		Policy:  "never",
 		Mode:    0o644,
 		User:    "root",
 		Group:   "root",
 	})
 
-	// N.B. The data directory will be created by the docker compose command
-
 	if _, err := Send(ctx, dctx, &req); err != nil {
 		return err
 	}
-	*/
 
 	return nil
 }
@@ -263,7 +265,7 @@ func selfcareCaddy(ctx context.Context, dctx *DeployContext) error {
 	req := protocol.Request{}
 
 	if ui.Dry() {
-		ui.DryShow("deploying Caddy for " + dom.DomainName)
+		ui.DryShow("deploying selfcare Caddy for " + dom.DomainName)
 		return nil
 	}
 

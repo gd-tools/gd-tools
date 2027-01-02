@@ -178,7 +178,7 @@ func wordpressCompose(ctx context.Context, dctx *DeployContext) error {
 	}
 
 	req.AddFile(protocol.File{
-		Task:    protocol.FileTaskCompose,
+		Task:    protocol.FileTaskDocker,
 		Path:    lyt.DataPath(wpr.FQDN(), "compose.yaml"),
 		Content: render.Parse("wordpress/compose.yaml", wpr),
 		Mode:    0o600,

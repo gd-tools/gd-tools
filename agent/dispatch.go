@@ -123,17 +123,6 @@ func Dispatch(lyt *layout.Layout, req *protocol.Request, resp *protocol.Response
 		resp.Info(status)
 	}
 
-	// ----------- Docker container -----------
-
-	if req.Compose != nil {
-		status, err := ComposeHandler(lyt, req.Compose)
-		if err != nil {
-			return err
-		}
-
-		resp.Info(status)
-	}
-
 	// ----------- Dovecot credentials -----------
 
 	if req.Credentials != nil {

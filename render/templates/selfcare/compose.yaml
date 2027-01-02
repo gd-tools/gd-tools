@@ -1,0 +1,20 @@
+# Created by gd-tools - do not edit.
+#
+# This image will be built only locally.
+
+name: selfcare-{{ .SelfcarePort }}
+
+services:
+  selfcare:
+    image: gd-selfcare:latest
+    pull_policy: never
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:{{ .SelfcarePort }}:80"
+
+    env_file:
+      - .env
+
+    volumes:
+      - ./api:/run/selfcare:ro
